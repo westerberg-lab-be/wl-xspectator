@@ -112,7 +112,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,calibrate]"
       - run: python -m playwright install --with-deps chromium  # where the runner has no Chrome
       - run: cmake -S . -B build -G Ninja -DXSPECTATOR_GPU=OFF
       - run: cmake --build build

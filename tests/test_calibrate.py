@@ -763,4 +763,5 @@ def test_ci_runs_these_tests():
     text = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     assert 'WLXS_REQUIRE_OPENCV: "1"' in text
     installs = [line for line in text.splitlines() if "pip install -e" in line]
-    assert len(installs) == 4 and sum(".[dev,calibrate]" in line for line in installs) >= 3
+    assert len(installs) == text.count("actions/setup-python@") > 0
+    assert [line for line in installs if ".[dev,calibrate]" not in line] == []
