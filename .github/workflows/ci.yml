@@ -75,11 +75,11 @@ jobs:
       - run: ctest --test-dir build -LE gpu --output-on-failure --no-tests=error
       - run: pytest -q
 
-  mutation:
-    # Part of the full check, never of a push. It changes files in place, so it has a checkout of its own.
+  mutation-map:
+    # One run of the whole suite that notes which tests reach which function; the parts below start from it.
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -89,7 +89,38 @@ jobs:
       - run: python -m playwright install --with-deps chromium  # where the runner has no Chrome
       - run: cmake -S . -B build -G Ninja -DXSPECTATOR_GPU=OFF
       - run: cmake --build build
-      - run: python tools/mutation_gate.py --all
+      - run: python tools/mutate.py --build-map "$RUNNER_TEMP/mutation-map.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mutation-map
+          path: ${{ runner.temp }}/mutation-map.json
+          retention-days: 3
+
+  mutation:
+    # Part of the full check, never of a push. In ten parts side by side, since one job met its two hours on 2026-12-25
+    # with 451 functions to break. Each part changes files in place, so it has a checkout of its own.
+    needs: mutation-map
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: python -m playwright install --with-deps chromium  # where the runner has no Chrome
+      - run: cmake -S . -B build -G Ninja -DXSPECTATOR_GPU=OFF
+      - run: cmake --build build
+      - uses: actions/download-artifact@v8
+        with:
+          name: mutation-map
+          path: ${{ runner.temp }}
+      - run: python tools/mutation_gate.py --all --shard ${{ matrix.part }}/10 --map "$RUNNER_TEMP/mutation-map.json"
 
   gpu-build:
     # Part of the full check, never of a push: the build with XSPECTATOR_GPU=ON compiles, warnings as errors, and every
