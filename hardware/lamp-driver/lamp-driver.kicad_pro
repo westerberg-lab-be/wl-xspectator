@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "filename": "lamp-driver.kicad_pro",
+    "version": 3
+  },
+  "sheets": [
+    [
+      "36148dc4-1518-5203-8bcd-44795af70c51",
+      "Root"
+    ],
+    [
+      "326a3e9a-1e6a-5b80-98bf-db46790a7cad",
+      "Input, limit 2, store and 5 V"
+    ],
+    [
+      "ff960fac-9242-5af7-8065-f11f08aa0af7",
+      "Trigger and hold-off"
+    ],
+    [
+      "9827209f-8934-5a0f-9a62-03c98a3d45b7",
+      "Row 1"
+    ],
+    [
+      "f07a2c49-ae0d-5bb0-8c5c-d1571dae5362",
+      "Row 2"
+    ],
+    [
+      "13ee1aa5-3af0-5fba-a266-58b12ffb1974",
+      "Check, row 1"
+    ],
+    [
+      "d3279086-2e36-5225-8704-9ba99e23a66a",
+      "Check, row 2"
+    ]
+  ]
+}
