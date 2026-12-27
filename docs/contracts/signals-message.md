@@ -24,6 +24,7 @@ One message is one UDP datagram on the direct link to wl-xcon, **little-endian**
 two kinds: a **table**, which names what the rows hold, and **pulses**, which carry one or two records laid out by a
 table.
 
+- **The port** is a setting of the rig's configuration, without a default: the program refuses to start without it.
 - A table is sent when the program opens, at every change (a new model, a changed list of signals), and once a
   second. The program sends a new table **before** any record laid out by it.
 - Each pulses message carries the newest record and the one before it, **newest first**, so one lost message costs

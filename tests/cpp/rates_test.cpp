@@ -128,7 +128,7 @@ TEST(Rates, NoIntervalOfBeforeABreakCounts) {
 
 TEST(Rates, EveryReasonTakesItAwayAtOnce) {
   for (const BodyWhy why : {BodyWhy::card, BodyWhy::sentinel, BodyWhy::no_barcode, BodyWhy::flat, BodyWhy::clipped,
-                            BodyWhy::unsteady, BodyWhy::starting}) {
+                            BodyWhy::unsteady, BodyWhy::starting, BodyWhy::reward, BodyWhy::rewards_unknown}) {
     Rates rates = measured();
     expect_rate(rates, 120);
     rates.change(said_at(1700, why));

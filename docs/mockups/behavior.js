@@ -37,7 +37,7 @@ const WHY = {1: "no picture from the camera", 2: "the lamp is not right", 3: "th
   10: "hidden by the stereoscope", 11: "too rough", [NO_ANSWER]: "no answer from wl-xcon", [NO_LAB_TIME]: "lab time unknown"};
 // Why a rate of the body is not measured. These numbers are the body message's own: a 6 is another thing here than above.
 const BODY_WHY = {1: "sensor box not heard", 2: "input not in use", 3: "sync signal missing", 4: "nothing found: is it on the animal?",
-  5: "signal too large", 6: "unsteady", 7: "starting", [NO_DATA]: WHY[NO_DATA]};
+  5: "signal too large", 6: "unsteady", 7: "starting", [NO_DATA]: WHY[NO_DATA], 9: "juice was given", 10: "reward times not heard"};
 /** The body's sensors, by their keys in a step's `body`. `own` is the range a row starts at, `grow` the steps it widens in. */
 const SENSORS = [{key: "heart", short: "Heart", name: "Heart rate", own: {low: 90, high: 150}, grow: 30, least: 10},
   {key: "breath", short: "Breath", name: "Breathing", own: {low: 10, high: 50}, grow: 10, least: 5}];

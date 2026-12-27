@@ -24,7 +24,8 @@ STEP = golden.example_step()
 
 NAMES = ("table_example", "table_escapes", "table_numbers", "step_example", "step_every_why", "step_two_states",
          "step_lab_unknown", "step_nulls", "step_numbers", "step_out_and_usual", "step_head", "step_head_left",
-         "step_head_turned", "step_body", "step_body_one", "step_body_alone")
+         "step_head_turned", "step_body", "step_body_one", "step_body_alone", "step_body_reward",
+         "step_body_rewards_unknown")
 
 
 def _bytes(name: str) -> bytes:
@@ -247,7 +248,7 @@ RATE, NO_RATE = p.PageRate(0, 0, 124.0, 2.6), p.PageRate(2, 6, None, None)
 @pytest.mark.parametrize("sensor", ["heart", "breath"])
 @pytest.mark.parametrize(("rate", "change", "match"), [
     (RATE, dict(state=1), "0 or 2"), (RATE, dict(state=3), "state"), (RATE, dict(state=2), "state 2 with why 0"),
-    (RATE, dict(why=6), "state 0 with why 6"), (NO_RATE, dict(why=0), "state 2 with why 0"), (NO_RATE, dict(why=9), "why"),
+    (RATE, dict(why=6), "state 0 with why 6"), (NO_RATE, dict(why=0), "state 2 with why 0"), (NO_RATE, dict(why=11), "why"),
     (RATE, dict(rate=None), "rate"), (RATE, dict(rate_error=None), "rate_error"), (RATE, dict(rate=0.0), "above 0"),
     (RATE, dict(rate=0.00004), "above 0"), (RATE, dict(rate=-1.0), "above 0"), (RATE, dict(rate=math.nan), "rate"),
     (RATE, dict(rate=1e11), "rate"), (RATE, dict(rate="124"), "rate"), (RATE, dict(rate_error=0.0), "above 0"),
@@ -275,9 +276,18 @@ def test_a_step_whose_body_was_forgotten_is_refused():
 
 def test_the_bodys_whys_are_the_body_messages_and_no_data():
     assert {w.name: int(w) for w in p.BodyWhy} == {**{w.name: int(w) for w in bodyref.Why}, "NO_DATA": 8}
-    for why in range(1, 9):
-        step = dataclasses.replace(STEP, body=p.PageBody(p.PageRate(2, why, None, None), None))
+    for why in range(1, 11):
+        step = dataclasses.replace(STEP, body=p.PageBody(None, p.PageRate(2, why, None, None)))
         assert p.unpack(p.pack_step(step)).body == step.body
+
+
+@pytest.mark.parametrize("why", [9, 10])
+def test_the_reasons_of_a_reward_are_the_breaths_alone(why):
+    lost = p.PageRate(2, why, None, None)
+    with pytest.raises(p.PageFormatError, match=f"heart: why {why}"):
+        p.pack_step(dataclasses.replace(STEP, body=p.PageBody(lost, None)))
+    with pytest.raises(p.PageFormatError, match=f"heart: why {why}"):
+        p.unpack(_changed("step_body_one", lambda d: d["body"].update(heart=d["body"]["breath"] | {"why": why})))
 
 
 @pytest.mark.parametrize(("why", "name"), [(10, "BLOCKED"), (11, "TOO_ROUGH")])

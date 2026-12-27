@@ -22,8 +22,16 @@ namespace xspectator {
 
 enum class BodyKind : std::uint8_t { beat = 1, breath_in = 2, breath_out = 3 };
 enum class BodySensor : std::uint8_t { pulse, breath };
-/// Why nothing is measured; `none` while it is. The numbers are bodyref's `Why`.
-enum class BodyWhy : std::uint8_t { none, card, sentinel, no_barcode, flat, clipped, unsteady, starting };
+/// Why nothing is measured; `none` while it is. The numbers are bodyref's `Why`. 8 is left out: it is the page message's own
+/// "no data". `reward` (juice was given, and the probe is not dry) and `rewards_unknown` (the reward link is set up, and not
+/// heard) are the breath probe's alone, and `Body` says neither yet.
+enum class BodyWhy : std::uint8_t { none, card, sentinel, no_barcode, flat, clipped, unsteady, starting, reward = 9, rewards_unknown = 10 };
+/// Whether the number is a reason that this sensor can have, or `none`: what a message may say of it.
+constexpr bool body_why_ok(std::uint8_t why, BodySensor sensor) noexcept {
+  return why <= static_cast<std::uint8_t>(BodyWhy::starting) ||
+         (sensor == BodySensor::breath &&
+          (why == static_cast<std::uint8_t>(BodyWhy::reward) || why == static_cast<std::uint8_t>(BodyWhy::rewards_unknown)));
+}
 
 /// The console's numbers for one sensor (the contract, "Finding beats and breaths"). None has a default that works.
 struct BodySettings {

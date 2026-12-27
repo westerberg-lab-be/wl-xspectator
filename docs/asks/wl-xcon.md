@@ -93,19 +93,38 @@ the camera computer, and who may open it.
 **Adopt the format, then own it,** as with the signals message: [the message of heartbeats and breaths](../contracts/body-message.md),
 version 1, 80 bytes, with the golden files in `tests/golden/body-v1/`. One message for each heartbeat, for each start of a breath in and
 out, and for each change of why nothing is measured. What the numbers mean: [the finder's contract](../contracts/beats-and-breaths.md).
-- **Go by `sequence`, not by the times.** After a number left out, what holds is not known until the next change.
+- **Go by `sequence`, not by the times.** After a number left out, what holds is not known until the next change, or until the last one comes again at its second.
 - **"Not measured" always has its reason,** and is never shown as calm. Until the first message has come it is not measured.
 - **`next_ns` is when the next one is expected, with its error;** 0 is none. A task may wait for any point between two beats: that is asked
-  of the finder here (`Body::at`), so say how such a request is to reach this program.
+  of the finder here (`Body::at`). There is no way in for such a request yet: the PI sees the task's words first.
+- **The reasons 9 and 10, new on 2026-12-27 in version 1,** since you do not read it yet: juice was given, and reward times are not heard. The breath probe's alone. 8 is not used.
 - **Lab time may be unknown** (`lab_ns` 0); it is then never guessed.
 - **A new `run`** means that the finder was made anew: every count starts again.
 
-**Not settled:** how the messages travel (the same link as the signals message is our proposal; the port and whether each is
-repeated are open). Nothing sends them yet. **No sensor has been measured:** [the record](../measurements/simulation/2026-12-26-beats-and-breaths.md)
+**How they travel, agreed on 2026-12-27** ([Transport](../contracts/body-message.md)): one UDP datagram each on the direct link, to a port of its own that the rig's configuration
+names; each twice, a few ms apart; and each sensor's last change again once a second, the same bytes, which says what holds now and is no new message.
+**Not settled:** how a task's request for a point between two beats reaches this program (XA-037). Nothing sends the messages yet. **No sensor has been measured:** [the record](../measurements/simulation/2026-12-26-beats-and-breaths.md)
 is of simulated animals.
 
 **Two lines on the behavior page:** "heart" and "breath", as rows of their own, whose look the PI approved on 2026-12-26. Each beat and each
 breath at its time, and every stretch not measured drawn as such with its reason.
 
 **New in each step of the page message, 2026-12-27:** `body`, the heart's and the breath's rate, each with its error, or `null` for a sensor not set up ([the rates](../contracts/page-message.md)).
-Its `why` has the numbers of the message of heartbeats and breaths and 8 "no data", not a signal's. The version stays 2.
+Its `why` has the numbers of the message of heartbeats and breaths and 8 "no data", not a signal's. The version stays 2. The breath's may be 9 or 10 as well:
+"juice was given" and "reward times not heard" in the page's words.
+
+## 5. When juice is given (agreed on 2026-12-27)
+
+A drop of juice on the breath probe looks like a breath. So that none is taken for one, wl-xcon tells this program of each reward.
+
+**What wl-xcon builds: the sender** of [the message of a reward](../contracts/reward-message.md), version 1, 64 bytes, held to the golden files in `tests/golden/reward-v1/`
+(the reference writer and reader: `wl_xspectator.rewardmsg`).
+- **One message when a reward begins and one when it has ended,** for a task's, an operator's and the button's on the pump. We ask that the begin goes out at the request, before
+  the pump moves: breath is not measured from its arrival on, so one sent late leaves the first drop seen as a breath.
+- **Every begin has its end,** also when doses were not given or nobody knows (`not_given`, `unsure`).
+- **Each twice, a few ms apart, and the last again once a second** from the sender's start on, state 0 before any reward. Without it breath is "not measured, reward times not
+  heard", since silence cannot be told from a lost link.
+- **The lab time is that of the request, so the juice comes later.** By how much is not measured here. Of an end it is the end's; of the button's the best wl-xcon knows.
+- **The port** is the rig's configuration's, on the direct link to the camera computer.
+
+Nothing reads it in a session yet: here is the format, with its reader in C++ and in Python.

@@ -18,7 +18,7 @@ from enum import IntEnum
 from pathlib import Path
 
 from wl_xspectator.bodyref import Kind as Found
-from wl_xspectator.bodyref import Settings, Why
+from wl_xspectator.bodyref import BREATH_ONLY, Settings, Why
 from wl_xspectator.message import UNKNOWN_ERROR
 
 MAGIC, FILE_MAGIC = b"XSBM", b"XSBF"
@@ -110,6 +110,7 @@ def _check(m: Message) -> None:
     """The rules on what a message says."""
     _require(m.lab_ns >= 0, f"lab time {m.lab_ns}: before 1970")
     _require(m.lab_ns != 0 or m.lab_error_ns == UNKNOWN_ERROR, "lab time is unknown, but its error is not")
+    _require(m.sensor is Sensor.BREATH or m.why not in BREATH_ONLY, f"the reason {m.why.name} of the sensor {m.sensor.name}")
     no_next = m.next_ns == 0 and math.isnan(m.next_error_ms)
     if m.kind is Kind.CHANGE:
         _require(m.found_ns == 0 and no_next and math.isnan(m.error_ms) and math.isnan(m.period_ms), "a change with an event's numbers")

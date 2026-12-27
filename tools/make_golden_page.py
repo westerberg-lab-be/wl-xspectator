@@ -164,6 +164,17 @@ def _body_alone() -> p.PageStep:
     return _with_body(None, p.PageRate(p.State.NOT_MEASURED, p.BodyWhy.NO_DATA, None, None))
 
 
+def _body_reward() -> p.PageStep:
+    """The heart measured, the breath not: juice was given."""
+    return _with_body(p.PageRate(p.State.OFF, p.BodyWhy.NONE, 124, 2.5),
+                      p.PageRate(p.State.NOT_MEASURED, p.BodyWhy.REWARD, None, None))
+
+
+def _body_rewards_unknown() -> p.PageStep:
+    """No pulse clip on this rig; of the breath, the times of rewards are not heard."""
+    return _with_body(None, p.PageRate(p.State.NOT_MEASURED, p.BodyWhy.REWARDS_UNKNOWN, None, None))
+
+
 def _nulls() -> p.PageStep:
     rows = [p.PageSignal(p.State.OFF, p.Why.NONE, None, None) for _ in SIGNALS]
     drowsy = p.PageState(p.State.ON, p.Why.NONE, 0, (p.PageSource('the "left" é', None, None),))
@@ -204,7 +215,8 @@ def goldens() -> dict[str, bytes]:
         "step_lab_unknown": _lab_unknown(), "step_nulls": _nulls(), "step_numbers": _numbers_step(),
         "step_out_and_usual": _out_and_usual(), "step_head": _head(), "step_head_left": _head_left(),
         "step_head_turned": _head_turned(), "step_body": _body(), "step_body_one": _body_one(),
-        "step_body_alone": _body_alone(),
+        "step_body_alone": _body_alone(), "step_body_reward": _body_reward(),
+        "step_body_rewards_unknown": _body_rewards_unknown(),
     }
     return {**{k: p.pack_table(v) for k, v in tables.items()}, **{k: p.pack_step(v) for k, v in steps.items()}}
 

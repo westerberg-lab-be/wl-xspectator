@@ -32,6 +32,7 @@ MESSAGES = golden.session()
 BEAT = MESSAGES[8]  # everything measured and known
 MISSED = next(m for m in MESSAGES if m.flags & b.ONE_MISSED)
 CHANGE = MESSAGES[0]
+BREATHS_CHANGE = MESSAGES[1]
 NAN = math.nan
 
 
@@ -115,7 +116,8 @@ def test_the_files_header_is_as_documented():
 WRONG = [
     (BEAT, "magic", b"XSSG"), (BEAT, "version", 0), (BEAT, "version", 2), (BEAT, "zero", 1), (BEAT, "zero", 0x100),
     (BEAT, "kind", 0), (BEAT, "kind", 5), (BEAT, "kind", 2), (MISSED, "kind", 1), (BEAT, "sensor", 1), (BEAT, "sensor", 2),
-    (MISSED, "sensor", 0), (CHANGE, "sensor", 2), (CHANGE, "why", 8), (BEAT, "why", 1), (BEAT, "kind", 4),
+    (MISSED, "sensor", 0), (CHANGE, "sensor", 2), (CHANGE, "why", 8), (BREATHS_CHANGE, "why", 8), (CHANGE, "why", 9), (CHANGE, "why", 10),
+    (BREATHS_CHANGE, "why", 11), (MISSED, "why", 9), (BEAT, "why", 1), (BEAT, "kind", 4),
     (BEAT, "flags", 0x08), (BEAT, "flags", 0x80), (BEAT, "flags", b.ONE_MISSED), (CHANGE, "flags", b.ONE_MISSED), (CHANGE, "kind", 1),
     (BEAT, "found_ns", BEAT.time_ns - 1), (CHANGE, "found_ns", 1),
     (BEAT, "next_ns", 0), (BEAT, "next_ns", BEAT.found_ns), (BEAT, "next_ns", -1), (CHANGE, "next_ns", 1),
@@ -156,7 +158,7 @@ def test_both_languages_take_and_refuse_the_same(tmp_path):
     """Good messages with one or two fields written over by edge values and by chance."""
     rng = np.random.default_rng(5)
     table = {k: v for k, v in _documented("The message").items() if k != "crc"}
-    edges = {"B": [0, 1, 2, 3, 4, 5, 7, 8, 255], "H": [0, 1, 2], "I": [0, 1, 2**32 - 1], "Q": [0, 2**64 - 1],
+    edges = {"B": [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 255], "H": [0, 1, 2], "I": [0, 1, 2**32 - 1], "Q": [0, 2**64 - 1],
              "q": [0, 1, -1, 2**63 - 1, -(2**63), BEAT.time_ns, BEAT.found_ns, BEAT.next_ns],
              "f": [0.0, -0.0, 1e-45, 3e38, -1.0, NAN, math.inf, -math.inf, 5.0], "4s": [b"XSBM", b"XSBF"]}
     made = []
@@ -195,6 +197,16 @@ def test_any_time_of_a_message_has_its_lab_time_or_none():
     assert replace(BEAT, lab_ns=0, lab_error_ns=b.UNKNOWN_ERROR).lab_of(BEAT.found_ns) is None
 
 
+@pytest.mark.parametrize("why, name", [(9, "REWARD"), (10, "REWARDS_UNKNOWN")])
+def test_the_reasons_of_a_reward_are_the_breath_probes_alone(why, name):
+    """8 is the page's own "no data", and stays free here."""
+    assert Why[name] == why and 8 not in set(Why)
+    data = b.encode(replace(BREATHS_CHANGE, why=Why(why)))
+    assert data[72] == why and b.decode(data).why is Why(why)
+    with pytest.raises(b.FormatError, match="PULSE"):
+        b.encode(replace(CHANGE, why=Why(why)))
+
+
 # ---- The session's file ----------------------------------------------------------------------------------------------
 
 
@@ -208,7 +220,7 @@ def test_a_file_is_read_as_it_was_written():
 
 
 def test_a_cut_file_is_read_up_to_its_last_whole_message_and_says_so(tmp_path):
-    with pytest.raises(b.CutShort, match="40 bytes into message 17") as cut:
+    with pytest.raises(b.CutShort, match="40 bytes into message 19") as cut:
         b.read(golden.FOLDER / "body_cut.bin")
     assert cut.value.session.sensors == golden.SENSORS and _same(cut.value.session.messages, MESSAGES[:-1])
     whole, path = (golden.FOLDER / "body.bin").read_bytes(), tmp_path / "body.bin"

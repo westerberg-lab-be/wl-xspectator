@@ -306,6 +306,40 @@
    "period_ms": null,
    "why": 4,
    "flags": 3
+  },
+  {
+   "kind": 4,
+   "sensor": 1,
+   "run": 195948557,
+   "sequence": 8,
+   "number": 5,
+   "time_ns": 987688321000123,
+   "found_ns": 0,
+   "next_ns": 0,
+   "lab_ns": 1798300834000000123,
+   "lab_error_ns": 400000,
+   "error_ms": null,
+   "next_error_ms": null,
+   "period_ms": null,
+   "why": 9,
+   "flags": 3
+  },
+  {
+   "kind": 4,
+   "sensor": 1,
+   "run": 195948557,
+   "sequence": 9,
+   "number": 6,
+   "time_ns": 987695321000123,
+   "found_ns": 0,
+   "next_ns": 0,
+   "lab_ns": 1798300841000000123,
+   "lab_error_ns": 400000,
+   "error_ms": null,
+   "next_error_ms": null,
+   "period_ms": null,
+   "why": 10,
+   "flags": 3
   }
  ]
 }

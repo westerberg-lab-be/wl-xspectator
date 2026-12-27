@@ -147,7 +147,7 @@ def _judge(said: dict, kind: Kind, true: np.ndarray, script: simbody.Script) -> 
 def _why_s(said: dict) -> np.ndarray:
     """The seconds of the session each reason held, by its number."""
     at = [(Why.CARD, 0.0), *((why, _seconds(ns)) for why, ns in said["changes"]), (None, tb.SECONDS)]
-    held = np.zeros(len(Why))
+    held = np.zeros(max(Why) + 1)
     for (why, start), (_, end) in zip(at, at[1:]):
         held[why] += end - start
     return held
@@ -298,7 +298,7 @@ def found_tables(machine: str) -> list[str]:
         for sensor, kind in (("pulse", Kind.BEAT), ("breath", Kind.BREATH_IN)):
             why = np.array([s["why_s"] for s in of[kind]]) / tb.SECONDS
             lines.append(f"| {name} | {sensor} | {_pct(1 - why[:, 0].mean())} ({_pct(1 - why[:, 0].min())}) | " + " | ".join(
-                _pct(x) for x in why.mean(0)[1:]) + " |")
+                _pct(why[:, w].mean()) for w in Why if w is not Why.NONE) + " |")
     lines += ["", "## 6. The next one, foretold", "", "`next`: the first foot still to come when an event is found, against the nearest true one. `at(0.5)`: the "
               "moment half way between two feet, asked for when an event is found; it is not given for breaths out.", "", *_rows(even, [
                   ("`next`: 95 % lie within, ms", lambda of, k: f"{_p95(_all(of, 'next_off')):.0f}"),

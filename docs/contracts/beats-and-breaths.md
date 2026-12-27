@@ -217,7 +217,7 @@ difference could be told from chance. What each choice costs and gains: `docs/me
 **Drops of juice at an even pace look like breaths.** Each cools the probe further than a breath does and it warms again as it dries. When a finder starts among them, their size
 becomes the usual one, and the breaths between are too small to count. All drops that come at a rate from `slowest` to `fastest` can be taken for breaths so, and
 are then sent as breaths, **with nothing to show it.** `slowest` 15 instead of 10 a minute only narrows this: every 5 s is now too slow, every 4 s would
-still pass. What cures it is to know when juice was given (XA-041).
+still pass. What cures it is to know when juice was given (XA-041): wl-xcon will say it by [the message of a reward](reward-message.md).
 
 ## Predicting
 
@@ -252,6 +252,9 @@ Then, of the undone signal:
 | `flat` | no rise found for longer than the longest interval, by any one finder (one too early does not count); or too little range at a start |
 | `unsteady` | three of a finder's last eight intervals outside the allowed rates; or a jump |
 | `starting` | not enough events of each kind yet: fewer than eight, or after a short break fewer than `after_break` in line; or the card's clock is not believed ("The card's clock") |
+
+**Two more have their numbers, and no finder says them yet** (XA-041): `reward` (9), juice was given and the probe is not dry, and `rewards_unknown` (10), the
+link that tells of rewards is set up and not heard. Both are the breath probe's alone. 8 is left out, being the page message's own.
 
 `flat` and `unsteady` are gaps too: the finders start afresh. Each is said until an event is found, then `starting` until each
 kind has enough; the last of these is sent. **A drop of juice** on the probe is a jump, and so `unsteady`, until breaths in line come again.

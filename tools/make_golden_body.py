@@ -71,6 +71,7 @@ def session() -> list[b.Message]:
         _change(B, 7, 4, 22_202, Why.UNSTEADY),  # the same millisecond ended it
         _change(P, 6, 4, 30_000, Why.SENTINEL), _change(P, 7, 5, 30_500, Why.CLIPPED), _change(P, 8, 6, 31_000, Why.STARTING),
         _change(P, 9, 7, 33_000, Why.FLAT),
+        _change(B, 8, 5, 34_000, Why.REWARD), _change(B, 9, 6, 41_000, Why.REWARDS_UNKNOWN),
     ]
     return [_known(m) if m.time_ns >= START_NS + 8_000_000_000 else m for m in made]
 

@@ -63,6 +63,8 @@ class BodyWhy(IntEnum):
     UNSTEADY = 6
     STARTING = 7
     NO_DATA = 8
+    REWARD = 9  # these two: the breath's alone
+    REWARDS_UNKNOWN = 10
 
 
 class PageFormatError(ValueError):
@@ -343,6 +345,8 @@ def _rate_document(rate: PageRate | None, name: str) -> dict | None:
     state, why = _state_and_why(rate.state, rate.why, name, BodyWhy)
     if state == State.ON:
         raise PageFormatError(f"{name}: state 1; 0 or 2")
+    if name == "heart" and why in (BodyWhy.REWARD, BodyWhy.REWARDS_UNKNOWN):
+        raise PageFormatError(f"{name}: why {why}; the breath's alone")
     numbers_ = {}
     for key, least in (("rate", 0.0), ("rate_error", LEAST_ERROR)):
         value = getattr(rate, key)

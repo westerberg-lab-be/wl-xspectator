@@ -249,6 +249,13 @@ class Why(IntEnum):
     CLIPPED = 5
     UNSTEADY = 6
     STARTING = 7
+    # 8 is the page message's own "no data". The next two are the breath probe's alone, and no finder says them yet.
+    REWARD = 9  # juice was given, and the probe is not dry
+    REWARDS_UNKNOWN = 10  # the reward link is set up, and not heard
+
+
+#: What only the breath probe can say.
+BREATH_ONLY = frozenset({Why.REWARD, Why.REWARDS_UNKNOWN})
 
 
 @dataclass(frozen=True)

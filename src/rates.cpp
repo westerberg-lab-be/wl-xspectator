@@ -5,7 +5,8 @@
 
 namespace xspectator {
 
-static_assert(static_cast<std::uint8_t>(BodyWhy::starting) + 1 == page::kWhyNoData, "the page's own why follows the body's");
+static_assert(!body_why_ok(page::kWhyNoData, BodySensor::pulse) && !body_why_ok(page::kWhyNoData, BodySensor::breath),
+              "the page's own why is none of the body's");
 
 void Rates::change(const BodyChange& change) noexcept {
   why_ = change.why;

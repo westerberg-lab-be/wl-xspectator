@@ -1340,6 +1340,15 @@ def test_each_reason_of_the_body_is_said_in_its_own_words(stage, show, why, word
     assert PAPER not in map(line_or, colors(page, "values", value_y(page, "Heart rate", 124, 90, 150), *(stage.at(-40 + k) for k in range(30))))
 
 
+@pytest.mark.parametrize("why, words", [(9, "juice was given"), (10, "reward times not heard")])
+def test_the_reasons_of_a_reward_are_said_of_the_breath(stage, show, why, words):
+    """A signal's 9 and 10 are other things, "learning its usual" and "hidden by the stereoscope"."""
+    stage.begin(body=lambda t: m.PageBody(rate(124.0), no_rate(why)))
+    page = show()
+    comes(page, lambda: said_rates(page)[1:], [f"Breath not measured, {words}"])
+    assert f"Breathing {words}" in text(page, "#gaps")
+
+
 def test_a_rate_is_a_line_in_a_band_of_twice_its_error_and_a_gap_is_amber(stage, show):
     body = lambda t: m.PageBody(rate(120.0, 5.0), no_rate(6) if -30 <= t < -26 or -15 <= t < -14 else rate(30.0, 5.0))  # noqa: E731
     stage.begin(body=body)

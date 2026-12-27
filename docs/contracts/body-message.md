@@ -7,7 +7,18 @@ One message for each heartbeat, each start of a breath in or out, and each chang
   the golden files in `tests/golden/body-v1/`, which `tools/make_golden_body.py` writes and `--check` compares.
 - **The tables below are read by `tests/test_body_message.py`**, which checks that each field sits at its offset.
 - It follows [the signals message](signals-message.md) for byte order, version, checksum (zlib's CRC-32), clocks, zero bytes and
-  refusals, and is a format of its own: its version moves by itself. How it travels to other programs is not settled here.
+  refusals, and is a format of its own: its version moves by itself.
+
+## Transport
+
+Agreed with wl-xcon on 2026-12-27. **Nothing sends these messages yet:** the sockets are the camera program's, which is not built.
+
+- **One message is one UDP datagram** on the direct link to wl-xcon, to a port of its own. **The port is a setting of the rig's
+  configuration, without a default:** the program refuses to start without it.
+- **Each is sent twice,** the second a few ms after the first (a setting), the same bytes. A reader drops the second by `run`, `sensor` and `sequence`.
+- **Once a second each sensor's last change is sent again,** the same bytes, with the `sequence` it had. It means "this holds now", and is no
+  new message. So a reader that starts late, or lost both copies of a change, knows the state again; it does not learn what happened between.
+- **What holds is the change with the highest `sequence` heard in the newest run.** A second copy that comes after a newer change changes nothing.
 
 ## The message
 
@@ -33,7 +44,7 @@ allowed, more than 32 bits of ns hold.
 | 60 | `error_ms` | f32 | the event's error, ms, one standard deviation; NaN in a change |
 | 64 | `next_error_ms` | f32 | the next one's error, the same; NaN exactly when `next_ns` is 0 |
 | 68 | `period_ms` | f32 | the median of the last five intervals, ms; NaN in a change |
-| 72 | `why` | u8 | what holds from a change on: 0 measured, 1 card, 2 sentinel, 3 no barcode, 4 flat, 5 clipped, 6 unsteady, 7 starting. 0 in an event |
+| 72 | `why` | u8 | what holds from a change on: 0 measured, 1 card, 2 sentinel, 3 no barcode, 4 flat, 5 clipped, 6 unsteady, 7 starting; of the breath probe alone 9 reward, 10 rewards unknown. 8 is not used. 0 in an event |
 | 73 | `flags` | u8 | bit 0: the times are on the rig's clock, which is trusted; bit 1: the card's delay is not stated, and so is still in them; bit 2: a breath before this one was missed. Other bits 0 |
 | 74 | zero | u16 | 0 |
 | 76 | `crc` | u32 | CRC-32 (zlib's) of the 76 bytes before it |
@@ -46,8 +57,13 @@ times are there all the same. `found_ns` and `next_ns` in lab time are `lab_ns` 
 
 `error_ms` does not hold lab time's error. What it holds, and what it does not: `beats-and-breaths.md`.
 
+**The reasons 9 and 10 came on 2026-12-27, and the version is still 1:** no program outside this repository reads the message yet, and no
+file of it has been kept. **9, `reward`:** juice was given, and the probe is not dry. **10, `rewards_unknown`:** the link that tells of
+rewards ([the message of a reward](reward-message.md)) is set up, and is not heard. Both are the breath probe's alone, and **no finder says either yet**.
+8 stays free, since 8 is the page message's own "no data".
+
 **A message is refused** when it is not 80 bytes; the magic, the version or the checksum is not these; the zero bytes are not 0; the
-kind, the sensor, the reason or a flag is not one named above; a beat is not the pulse's or a breath not the breath probe's; lab
+kind, the sensor, the reason or a flag is not one named above; a beat is not the pulse's or a breath not the breath probe's; a change of the pulse's says 9 or 10; lab
 time is below 0, or is 0 while its error is not 4294967295. **An event,** when its `why` is not 0; it was found before it was; its
 error is not a finite number from 0 up, or its period not one above 0; `next_ns` is not after `found_ns` with such an error, nor 0
 with NaN; or a beat has flag bit 2. **A change,** when it has flag bit 2, or a number where the table says 0 or NaN. A packer refuses
@@ -62,7 +78,8 @@ what a reader would.
   change that ends the measuring in the millisecond of an event goes after it.
 - A change's time is its millisecond's first sample, an event's `found_ns` its last, and an event's `time_ns` lies earlier than both. So the
   times do not rise from message to message: **go by `sequence`.**
-- What a reader knows ends with a lost message. After a hole in `sequence` the state is not known until the next change.
+- What a reader knows ends with a lost message. After a hole in `sequence` the state is not known until the next change, or until the last one
+  is sent again at its second ("Transport"). A second copy that comes a few ms after its first is not that.
 
 ## The session's file
 
@@ -88,6 +105,7 @@ what a reader would.
 - **`settings` is every number the finder was made with** ([the finder's settings](beats-and-breaths.md), "Finding beats and breaths"), so with
   the sensor's file and the card's samples the finding can be made again. Settings that a finder would refuse are refused here too, written
   or read. Each number has the fewest digits, from 6 on, that read back as the same double, in the form of C's `%g`: `90`, `0.2`, `1e-07`.
+- **Each message stands in it once,** not as often as it is sent.
 - **Each sensor's first message is a change,** all its messages are of one `run`, and its `sequence` only rises; whatever breaks this is
   refused, written or read. A finder made anew in a session needs a file, and so a folder, of its own.
 - **Never over a finding that is there.** A second finding made later goes into a folder of its own; both writers refuse a path
@@ -113,11 +131,12 @@ Every name and number in them is a fixture.
 
 | File | What |
 |---|---|
-| `messages.bin` | eighteen messages of both sensors, one after another: each kind, each reason, lab time known and not, a next and none, a breath missed, an event whose millisecond also ended the measuring |
+| `messages.bin` | twenty messages of both sensors, one after another: each kind, each reason, lab time known and not, a next and none, a breath missed, an event whose millisecond also ended the measuring |
 | `messages.json` | their fields by name, NaN as null |
 | `body.bin` | the same as a session's file |
 | `body_cut.bin` | the same, cut in the middle of the last message |
 
 ## Changing it
 
-Any change takes a new format version and new golden files in a new directory.
+Any change takes a new format version and new golden files in a new directory. The one exception, the reasons 9 and 10 of 2026-12-27, is
+told above: nobody read the message yet.

@@ -11,11 +11,11 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
-#include <type_traits>
 #include <utility>
 
 #include <nlohmann/json.hpp>
 
+#include "little_endian.hpp"
 #include "xspectator/crc32.hpp"
 #include "xspectator/daq.hpp"
 #include "xspectator/sha256.hpp"
@@ -32,21 +32,6 @@ constexpr std::size_t kVersionAt = 4, kKind = 6, kSensor = 7, kRun = 8, kSequenc
                       kNext = 40, kLab = 48, kLabError = 56, kError = 60, kNextError = 64, kPeriod = 68, kWhy = 72, kFlags = 73,
                       kZero = 74, kCrc = 76;
 static_assert(kCrc + 4 == kBytes);
-
-template <class T>
-void put(std::byte* p, T value) noexcept {
-  const auto u = static_cast<std::make_unsigned_t<T>>(value);
-  for (std::size_t i = 0; i < sizeof(T); ++i) p[i] = static_cast<std::byte>(static_cast<std::uint8_t>(u >> (8 * i)));
-}
-
-template <class T>
-T get(const std::byte* p) noexcept {
-  using U = std::make_unsigned_t<T>;
-  U u = 0;
-  for (std::size_t i = 0; i < sizeof(T); ++i)
-    u = static_cast<U>(u | (static_cast<U>(std::to_integer<std::uint8_t>(p[i])) << (8 * i)));
-  return static_cast<T>(u);
-}
 
 void put_float(std::byte* p, float value) noexcept {
   put(p, std::isnan(value) ? 0x7FC00000u : std::bit_cast<std::uint32_t>(value));  // one NaN, so that one message has one form
@@ -124,7 +109,7 @@ std::optional<Message> decode(std::span<const std::byte> bytes) noexcept {
   if (get<std::uint32_t>(p + kCrc) != crc32(bytes.first(kCrc)) || get<std::uint16_t>(p + kZero) != 0) return std::nullopt;
   const auto kind = get<std::uint8_t>(p + kKind), sensor = get<std::uint8_t>(p + kSensor), why = get<std::uint8_t>(p + kWhy),
              flags = get<std::uint8_t>(p + kFlags);
-  if (kind < 1 || kind > 4 || sensor > 1 || why > static_cast<std::uint8_t>(BodyWhy::starting)) return std::nullopt;
+  if (kind < 1 || kind > 4 || sensor > 1 || !body_why_ok(why, static_cast<BodySensor>(sensor))) return std::nullopt;
   if ((flags & ~(kRigClock | kByArrival | kOneMissed)) != 0) return std::nullopt;
   Message m;
   m.kind = static_cast<Kind>(kind);

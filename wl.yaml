@@ -210,3 +210,14 @@ publishes:
       For wl-xcon (docs/asks/wl-xcon.md) and wl-xsavefile
       (docs/asks/wl-xpreproc.md). Built in simulation; nothing sends or
       writes it in a session yet.
+  - name: reward-times
+    kind: document
+    at: docs/contracts/reward-message.md
+    stability: provisional
+    what: >-
+      The message of 64 bytes by which wl-xcon says that a reward begins or
+      has ended, with its number, its lab time and its doses, so that juice
+      on the breath probe is not taken for a breath. wl-xcon sends it, this
+      package reads it. Format version 1. Golden files in
+      tests/golden/reward-v1/; the reference is wl_xspectator.rewardmsg.
+      Nothing sends or reads it in a session yet (docs/asks/wl-xcon.md).

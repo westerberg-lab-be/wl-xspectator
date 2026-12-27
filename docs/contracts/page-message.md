@@ -7,7 +7,7 @@ states judged here, where the head points, and the heart's and the breath's rate
 
 **Version 2 replaces version 1, which is withdrawn:** no reader of it was built outside this repository, and a version 1
 message is refused. No other program reads version 2 yet, so `head_still` came into its table (2026-12-26)
-and `body` into its step (2026-12-27) with no new number; a step without `body` is refused. New: a fifth camera, the reasons 10 (blocked) and 11 (too rough), and
+and `body` into its step (2026-12-27), then two reasons of the breath's (9 and 10, the same day), with no new number; a step without `body` is refused. New: a fifth camera, the reasons 10 (blocked) and 11 (too rough), and
 `head` and `body` in each step.
 
 - **Who owns it:** this repository, until wl-xcon adopts it; a change is then made there first.
@@ -142,12 +142,13 @@ sensor is not set up on this rig, else:
 **`why` here has numbers of its own. They are the [body message's](body-message.md), not a signal's:** a 6 is *unsteady* here and *not set* in a
 signal, a state or the head. A reader needs two lists.
 
-| `why` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
-|---|---|---|---|---|---|---|---|---|---|
-| | measured | card | sentinel | no barcode | flat | clipped | unsteady | starting | no data |
+| `why` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| | measured | card | sentinel | no barcode | flat | clipped | unsteady | starting | no data | reward | rewards unknown |
 
 1 to 7 are said by the finder ([what is not measured, and why](beats-and-breaths.md)); **8 is this message's own**: nothing says anything of that time, as in a step
-that never came.
+that never came. **9 and 10 are the breath's alone,** and the heart's with one is refused: juice was given and the probe is not dry, or the times of rewards are not
+heard. No finder says either yet.
 
 C++ `include/xspectator/rates.hpp` (`Rates`, one for each sensor's `Body`); Python `wl_xspectator/ratesref.py`, the reference and the judge.
 `tests/test_rates.py` holds the two together.
@@ -249,4 +250,6 @@ the last step before the sets stop is not given. Its caller fills `run`, `table_
 | `step_body.json` | heart and breath measured, an error that would round to 0 |
 | `step_body_one.json` | the heart measured, the breath not: unsteady |
 | `step_body_alone.json` | no pulse clip set up; of the breath no data |
+| `step_body_reward.json` | the heart measured, the breath not: juice was given |
+| `step_body_rewards_unknown.json` | no pulse clip set up; of the breath, the times of rewards are not heard |
 | `step_numbers.json` | numbers of many sizes and the cases of rounding, under `table_numbers.json` |

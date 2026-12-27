@@ -106,6 +106,8 @@ both again (below).
   page message carries both rates (`body`; `include/xspectator/rates.hpp`, `wl_xspectator/ratesref.py`). The page shows them
   at the top and as two rows, made up (`make_page_session.py --serve`; `--no-sensors` for a rig without).
   Reviewed, and its findings fixed: a rate rests only on what came since the last break (`docs/measurements/simulation/2026-12-27-rates.md`). Next: merge.
+- **Built on `body-link`: Task 1 of the way to wl-xcon and back** (`docs/superpowers/plans/2026-12-27-body-link.md`): how beats and breaths travel, two new reasons, and
+  wl-xcon's message of a reward (`docs/contracts/reward-message.md`). Formats only: nothing sends or reads them yet. Next: its Task 2, the finder.
 - **Approved as a design: the sensor suite** (heartbeat, breath, force, heat camera, radar trial, day notes; `docs/superpowers/specs/2026-12-25-sensor-suite-design.md`), with its bench
   tests (`2026-12-25-sensor-bench-tests.md` beside it). The parts are on the lab's order list, for the PI to order. Nothing goes on an animal before the PI approves its §5 as built.
 - The design: `docs/superpowers/specs/2026-12-16-wl-xcamacq-design.md`. The PI's decisions: `docs/decisions.md`.

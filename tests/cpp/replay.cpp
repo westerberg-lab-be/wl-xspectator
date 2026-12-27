@@ -36,6 +36,8 @@
 //   xspectator_replay --body-messages FILE --out FILE
 //                     `bodymsg::decode` over each 80 bytes: a u8, taken or refused, and then what `encode` makes of it (0s
 //                     when refused)
+//   xspectator_replay --reward-messages FILE --out FILE
+//                     the same of `rewardmsg::decode`, over each 64 bytes
 //   xspectator_replay --rates FILE --out FILE
 //                     `Rates` told what the file's JSON list says (tests/test_rates.py writes it): [why, time_ns], a change, or
 //                     [kind, found_ns, time_ns, error_ms, one_missed], an event. After each a page step with it as the heart, one a line
@@ -65,6 +67,7 @@
 #include "xspectator/message.hpp"
 #include "xspectator/sensor.hpp"
 #include "xspectator/rates.hpp"
+#include "xspectator/reward_message.hpp"
 #include "xspectator/signals.hpp"
 #include "xspectator/sound.hpp"
 #include "xspectator/states.hpp"
@@ -424,13 +427,14 @@ int say_body(std::map<std::string, std::string>& args) {
   return 0;
 }
 
-int say_body_messages(std::map<std::string, std::string>& args) {
-  const std::vector<std::byte> bytes = bytes_of(args["--body-messages"]);
+/// `bytes` as messages of `kBytes` each, read and written again.
+template <std::size_t kBytes>
+int say_messages(const std::vector<std::byte>& bytes, std::map<std::string, std::string>& args, auto&& decode, auto&& encode) {
   std::ofstream out(args["--out"], std::ios::binary);
-  for (std::size_t at = 0; at + bodymsg::kBytes <= bytes.size(); at += bodymsg::kBytes) {
-    const auto message = bodymsg::decode(std::span(bytes).subspan(at, bodymsg::kBytes));
-    std::array<std::byte, bodymsg::kBytes> again{};
-    if (message && !bodymsg::encode(*message, again)) throw std::runtime_error("a message read cannot be written");
+  for (std::size_t at = 0; at + kBytes <= bytes.size(); at += kBytes) {
+    const auto message = decode(std::span(bytes).subspan(at, kBytes));
+    std::array<std::byte, kBytes> again{};
+    if (message && !encode(*message, again)) throw std::runtime_error("a message read cannot be written");
     out.put(message ? 1 : 0);
     out.write(reinterpret_cast<const char*>(again.data()), again.size());
   }
@@ -478,7 +482,10 @@ int main(int argc, char** argv) {
     if (args.count("--barcode")) return say_barcode(args);
     if (args.count("--body")) return say_body(args);
     if (args.count("--rates")) return say_rates(args);
-    if (args.count("--body-messages")) return say_body_messages(args);
+    if (args.count("--body-messages"))
+      return say_messages<bodymsg::kBytes>(bytes_of(args["--body-messages"]), args, bodymsg::decode, bodymsg::encode);
+    if (args.count("--reward-messages"))
+      return say_messages<rewardmsg::kBytes>(bytes_of(args["--reward-messages"]), args, rewardmsg::decode, rewardmsg::encode);
     return run(args);
   } catch (const SignalsError& e) {
     return refused(e);

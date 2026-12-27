@@ -7,6 +7,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "xspectator/body.hpp"
 #include "xspectator/crc32.hpp"
 
 // The JSON is written here by hand, key by key: the numbers' form is the contract's, not a library's. Built with
@@ -132,10 +133,10 @@ void head_of(Writer& w, const PageHead& h) {
   w.raw(!h.side ? ",\"side\":null}" : *h.side == Side::left ? ",\"side\":\"left\"}" : ",\"side\":\"right\"}");
 }
 
-void rate_of(Writer& w, const std::optional<PageRate>& r) {
+void rate_of(Writer& w, const std::optional<PageRate>& r, BodySensor sensor) {
   if (!r) return w.raw("null");
-  w.state_and_why(r->state, r->why, kWhyNoData);
-  w.require(r->state != kOn);
+  w.state_and_why(r->state, r->why, 255);  // its whys are a list of their own
+  w.require(r->state != kOn && (r->why == kWhyNoData || body_why_ok(r->why, sensor)));
   w.raw("{\"state\":");
   w.integer(r->state);
   w.raw(",\"why\":");
@@ -294,9 +295,9 @@ std::string pack(const PageStep& s) {
   w.require(s.body.has_value());
   const PageBody body = s.body.value_or(PageBody{});
   w.raw(",\"body\":{\"heart\":");
-  rate_of(w, body.heart);
+  rate_of(w, body.heart, BodySensor::pulse);
   w.raw(",\"breath\":");
-  rate_of(w, body.breath);
+  rate_of(w, body.breath, BodySensor::breath);
   w.raw("}}");
   return w.ok ? std::move(w.out) : std::string{};
 }
