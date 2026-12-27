@@ -95,20 +95,22 @@ At the lamp's 24 V input, simulated. The spread is over all tolerances and 22.8 
 - **Steady: 0.72 A at the least.**
 - **At the input:** C1, 220 µF aluminum, 0.20 Ω of its own. Ahead of it: the lead (0.11 to 0.32 Ω for 1 to 3 m of 22 AWG, both wires), F1 0.04 Ω, D1 and R19, 2 Ω.
 - **From the trigger's edge to 10, 50 and 90 % of the LED current:** (being simulated). No overshoot.
-- **At a start the box fills C1 and C2, 1,220 µF, and sees nothing else but the rest current** (10 of its 130 mA). That is 22 % more than the 1,000 µF its side counted with, so its start takes about 0.23 s instead of 0.19 (COMPUTED). A second row needs **no more capacitance**.
+- **At a start** the box's output climbs as a ramp, 116 V/s, 71 to 185 over its tolerances, and it takes up to 2,200 µF (its side, calculated). C1 and C2 are 1,220 µF, so the lamp draws 0.15 A for 0.2 s (simulated), and 0.10 A for 0.33 s at the slowest. A second row needs **no more capacitance**.
 - **The units' test, if it is built (§8), delays no flash.** The marks are read all the time. The comparison's current flows whenever the driver is off, and it goes on watching while the lamp is lit. The only wait is the hold-off of 300 ms (180 to 420) after power or
   after a refusal, in which the units have to look right all the time. That is the test's length.
 
-**Start and dips** (simulated, trigger already high, the box as its side describes it):
+**Start and dips** (simulated, two rows, trigger already high; the box also holds the trigger low for its first 0.5 s, which is not counted on here):
 
 | Case | What the light does |
 |---|---|
-| 24 V comes on | dark while the store fills (0.16 s), on once at 0.42 s, stays |
+| 24 V comes on, ramp and hold-off typical | dark while the store fills (0.20 s), on once at 0.46 s, stays |
+| slowest ramp, shortest hold-off (180 ms) | full at 0.33 s, on once at 0.44 s: **0.11 s to spare** |
+| fastest ramp | full at 0.13 s, on once at 0.28 to 0.53 s |
 | dip to 20 V | nothing: the light stays |
-| dip to 15 V for 5 ms, or to 0 V for 2 to 100 ms | dark, and on again once, about 0.3 s after the supply is back |
-| the same start **without** U4 | the lamp never gets going: it takes all of the box's 0.13 A and glows at 0.14 A for good |
+| dip to 15 V for 5 ms, or to 0 V for 2 to 100 ms | dark, and on again once, 0.44 to 0.47 s after the supply is back |
+| the first start **without** U4 | lit from 0.09 s, while the store still fills; the box has to give 0.79 A at once |
 
-So a dip that a person would not notice costs a third of a second of pictures. It does not repeat.
+U4 counts from 18 V on, not from 24, and at the slowest ramp the rest of the climb takes about 0.1 s of its 180 ms or more. A dip that a person would not notice costs half a second of pictures. It does not repeat.
 
 ## 4. Faults
 
@@ -143,9 +145,21 @@ the fault table (C3 to C7 short). If the layout shows that one is needed across 
 
 U1 may have 40 V between its input and its output, and with the store empty that is the whole input. **The first version of this circuit failed here:** one SMBJ36CA, which itself lets 58 V through at 10 A, and 47 µF put up to about 80 V across U1 in
 simulation when a shorted lead was let go. Now two 5 kW clamps, 2 Ω (R19) and 220 µF of low resistance stand in the way. The highest voltages over all cases (§6a of the tables): plugged in live at 25.2 and 28.3 V with 1 and 3 m of lead; the lead shorted
-at the lamp for 0.2 ms and let go, with the store full and empty; both rows switched off at full current; each with C1 new, cold (5 times its resistance) and aged (5 times its resistance, half its value; both ASSUMED).
+at the lamp for 0.2 ms and let go, with the store full and empty; a dead short in the lamp and then the box opening; both rows switched off at full current; a unit pulled while lit; a row's lead shorted
+across the units or to ground and let go; each with the clamps at their highest voltage, and C1 new, cold (5 times its resistance) and aged (5 times its resistance, half its value; both ASSUMED).
 
-(being simulated)
+| Part | Highest | Its rating | Where |
+|---|---|---|---|
+| U1A, U1B, input to output | **34.7 V** | 40 V (13 % left) | short let go, store still empty, 1 m, C1 aged. 23.5 V when only plugged in live |
+| C1, and U1's input | 37.6 V | 63 V | short let go, 1 m, C1 cold or aged |
+| D1, backward | 27.9 V | 100 V | lead shorted, store full |
+| the plug, at D2, D5 and F1 (without the box's own clamp, see below) | 67.7 V | no part there but these: F1 125 V, D1 forward | short let go, 1 m |
+| U4's SENSE, behind R17 and R18 | 1.5 V | 7 V | the same |
+| Q1's drain | 32.4 V | 100 V | dead short in the lamp, then the box opens. Pulling or shorting a unit's lead: 26.7 V |
+| C2 | 26.3 V | 63 V | |
+
+**A damper of 1.5 Ω and 4.7 µF film, as in the eye box, is not needed:** R19 and C1 are one already, with 220 µF. Live plugging alone does not come near a rating here. What this leaves open: the inductance of lead and rows is ASSUMED (0.7 µH/m, 10 µH a row), and the box's own output is not in it: a limit of 0.92 A, about 0.3 µF and an
+SMAJ26A right behind its socket, which clamps at about 42 V (its side). With it the plug's 67.7 V would be lower. The eye box's side simulates the two together.
 
 The supply in these runs has no limit and no resistance of its own, which is harder than the box or any bench supply. R19 takes 1.2 W in steady out of U1's share, so the box gets no warmer. U4 senses ahead of R19: behind it, a supply of 19 to 20 V would have made the lamp blink.
 

@@ -20,7 +20,8 @@ The PI's choice. **The figures of §3 below are for the OSRAM LED and are worked
 - **The circuit is worked out, PROPOSED:** [the lamp's driver and its two limits](2026-12-27-lamp-circuit.md), with its simulated tables. What it changes here:
   - **Limit 1, in the box: 0.92 A, by tolerance 0.87 to 0.98 A** (the eye box's side, calculated, not measured). **Limit 2, in the lamp, is always the lower one:** under 0.86 A with all else the lamp draws; 0.76 A nominal, 0.72 to 0.80 A. Limit 2 sets the steady level, and limit 1 is
     the backup. This replaces "0.9 A for both" above and "the one at the lamp may be set a little higher" in §6.
-  - **Start:** the box fills the lamp's 1,000 µF in about 0.19 s at 0.13 A (its side, calculated). The lamp stays dark until its supply has been up for 300 ms, also when the trigger is already high.
+  - **Start:** the box's output climbs to 24 V in 0.13 to 0.34 s, and it takes up to 2,200 µF in the lamp (its side, calculated); this lamp has 1,220. It holds the trigger low for its first 0.5 s, and the lamp by itself stays dark until its supply has been up for
+    300 ms, also when the trigger is already high.
   - **The highest voltage at the lamp's socket is 28.3 V,** for as long as the 24 V supply's fault lasts (its side, calculated and simulated). Every part stands 36 V.
   - **Heat:** one row in steady leaves about 12 W in the lamp's driver box at 24 V.
   - **Whether the driver can tell its own units** is worked out there in §8 and is not decided.
