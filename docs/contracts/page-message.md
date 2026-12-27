@@ -156,7 +156,8 @@ C++ `include/xspectator/rates.hpp` (`Rates`, one for each sensor's `Body`); Pyth
   (for an even number the mean of the middle two). `Rates` keeps them itself, and drops them at every change. An event's own `period_ms` is not
   used: after a short break the finder's still holds intervals of before it.
 - **There is no rate until enough came: 3 intervals for beats, 1 for breaths** (`kEnoughBeats`, `kEnoughBreaths`). One missed beat doubles an
-  interval, and a median of three forgives one; a missed breath is told by the finder.
+  interval, and a median of three forgives one; of a missed breath the finder tells, if it saw half of it. **A whole breath that went unseen, in and
+  out, is not told:** as the first interval after a break it would show half the true rate until the next breaths came. Shown by hand, and not seen in 24 simulated sessions.
 - **The breath's intervals are from one breath in to the next.** One does not count when a breath in was missed in it, which `one_missed` on a
   breath *out* between the two says: two breaths out came in a row. On a breath *in* the flag says that a breath out was missed, and the
   interval is whole. A breath out itself gives no rate and no interval.

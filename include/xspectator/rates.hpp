@@ -28,7 +28,7 @@ class Rates {
   /// A rate is the median of the last intervals, at most this many.
   static constexpr std::size_t kIntervals = 5;
   /// There is none until so many came. One missed beat doubles an interval, and a median of three forgives one; a missed breath
-  /// is told by the finder (`one_missed`). The choice, measured: docs/measurements/simulation/2026-12-27-rates.md.
+  /// is told by the finder (`one_missed`), unless neither half of it was seen. The choice, measured: docs/measurements/simulation/2026-12-27-rates.md.
   static constexpr std::size_t kEnoughBeats = 3, kEnoughBreaths = 1;
 
   /// Whatever holds from now on, the rate and the intervals of before are gone.
