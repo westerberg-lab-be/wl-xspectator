@@ -52,6 +52,9 @@ Four cameras, one fanless switch in the booth, one 10G fiber, one network card i
   for again. Packets asked for again are counted and shown.
 - **Unproven:** the switch's electrical noise beside neural recording. Its power brick stays outside the booth if the lead
   reaches.
+- **Copper in the booth (the PI, 2026-12-27):** the lab's rule is fiber there. The camera has only a copper port (MAKER, read 2026-12-27), so short copper cables
+  to the switch in the booth are an exception; only fiber passes the wall. **Before any animal:** a recording in the empty booth with the cameras, the switch and their
+  supplies off and on. **Open:** shielded cables, which the maker recommends, or unshielded, the lab's standard, which joins no grounds: the maker is asked, and the test compares both.
 
 ## 4. What each picture carries (settles §3.3's "needed of each camera")
 The camera attaches these to each picture (MAKER; UNVERIFIED on a real one):

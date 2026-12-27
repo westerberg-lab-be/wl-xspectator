@@ -38,6 +38,9 @@ before any result is seen; those marked **[call]** are this document's. Each tes
 | **H** | **Radar in the empty booth.** As B, with the radar off, on but silent, sending into an absorber, and sending at the chest's place, at 0.3, 0.6 and 1 m, on a battery of its own. Its tuning pin holds it above 24.15 GHz, as the EU rules need | as B |
 | **I** | **Broken wires**, asked for by wl-xmultitap's add-on board design (its §10). Clip and accelerometer: supply current and outputs with each wire cut, each pair shorted, ground cut and unplugged; the clip also worn, idle, dark, knocked, and after power goes. Load cells: zero and full scale of each, the chair's four at 2.5 V too, and what the empty chair puts on each. Probe: its plug, resistance, slowest drift. Air tube: blocked and wet. Radar: output range and tuning voltage | no limit: the numbers decide which faults the board can recognize |
 
+**B is also done with the network parts in the empty booth** (the PI, 2026-12-27, the condition for copper network cables there): the five cameras, their switch and supplies, and the heat camera with its
+converter: all off, then each group on, sending pictures, with shielded and with unshielded cables. It passes as B does.
+
 **B is repeated once the sensors hang on the multitap's add-on board,** at its full load: the added current could change the noise at the electrodes.
 
 **G, by wl-xtilt's advice.** The evaluation board is mounted where the chair sensor will sit, at the same bolt: metal to metal on a small thick plate with short metal standoffs, one of them close to the sensor, insulated
