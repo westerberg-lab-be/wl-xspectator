@@ -1,5 +1,6 @@
 #include "xspectator/rates.hpp"
 
+#include <algorithm>
 #include <numbers>
 
 namespace xspectator {
@@ -9,7 +10,9 @@ static_assert(static_cast<std::uint8_t>(BodyWhy::starting) + 1 == page::kWhyNoDa
 void Rates::change(const BodyChange& change) noexcept {
   why_ = change.why;
   since_ns_ = change.time_ns;
-  begun_ = false;
+  begun_ = missed_ = false;
+  last_ns_.reset();
+  came_ = 0;
   rate_.reset();
 }
 
@@ -18,8 +21,20 @@ void Rates::event(const BodyEvent& event) noexcept {
   // their times are not asked again, since the card's clock may be set back.
   if (why_ != BodyWhy::none || !(begun_ || event.found_ns >= since_ns_)) return;
   begun_ = true;
-  if (event.kind == BodyKind::breath_out) return;  // each kind has its own period
-  const double period_ms = event.period_ms, rate = 60000.0 / period_ms;
+  if (event.kind == BodyKind::breath_out) {  // it gives no interval, but knows of a breath in missed before it
+    missed_ = missed_ || event.one_missed;
+    return;
+  }
+  // What a breath in says was missed is a breath out: from breath in to breath in is whole. A clock set back makes no interval.
+  if (last_ns_ && !missed_ && event.time_ns > *last_ns_)
+    intervals_ms_[came_++ % kIntervals] = static_cast<double>(event.time_ns - *last_ns_) / 1e6;
+  last_ns_ = event.time_ns;
+  missed_ = false;
+  if (came_ < (event.kind == BodyKind::beat ? kEnoughBeats : kEnoughBreaths)) return;
+  std::array<double, kIntervals> sorted = intervals_ms_;
+  const std::size_t held = std::min(came_, kIntervals);
+  std::sort(sorted.begin(), sorted.begin() + held);
+  const double period_ms = (sorted[(held - 1) / 2] + sorted[held / 2]) / 2, rate = 60000.0 / period_ms;
   rate_ = {rate, rate * std::numbers::sqrt2 * event.error_ms / period_ms};
 }
 

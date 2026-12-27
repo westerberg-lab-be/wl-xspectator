@@ -8,17 +8,14 @@ import json
 import math
 import subprocess
 import tempfile
-from collections import deque
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import replace
 from pathlib import Path
-from unittest import mock
 
 import numpy as np
 import pytest
 
 import signals_replay as rp
-from test_body import BREATHS, CARD, HEART, REACH_S, SECONDS, _cpp, drawn
+from test_body import BREATH, BREATHS, CARD, HEART, PULSE, REACH_S, SECONDS, _body, _cpp, drawn
 from wl_xspectator import bodyref, simbody
 from wl_xspectator import pagemsg as p
 from wl_xspectator.bodyref import Event, Kind, Why
@@ -27,62 +24,88 @@ from wl_xspectator.ratesref import Rates
 LOST = p.PageRate(2, Why.STARTING, None, None)
 
 
-def _event(found_ms: float, period_ms: float, error_ms: float = 5.0, kind: Kind = Kind.BEAT) -> Event:
-    return Event(kind, 0, found_ms / 1000 - 0.15, error_ms, found_ms / 1000, period_ms, None, None, False)
+def _event(foot_ms: float, kind: Kind = Kind.BEAT, missed: bool = False, error_ms: float = 5.0, found_ms: float | None = None) -> Event:
+    """Found 150 ms after its foot if not said. The finder's own period may hold intervals of before a break: 77 is never used."""
+    found = foot_ms + 150.5 if found_ms is None else found_ms
+    return Event(kind, 0, foot_ms / 1000, error_ms, found / 1000, 77.0, None, None, missed)
+
+
+def _after(rates: Rates, *feet_ms: float, kind: Kind = Kind.BEAT) -> Rates:
+    for foot in feet_ms:
+        rates.event(_event(foot, kind))
+    return rates
 
 
 def _measured() -> Rates:
+    """From 100 ms on, a beat each 500: the last is at 1500."""
     rates = Rates()
     rates.change(Why.NONE, 0.1)
-    rates.event(_event(100.5, 500))
-    return rates
+    return _after(rates, 0, 500, 1000, 1500)
 
 
 # ---- The rules --------------------------------------------------------------------------------------------------------
 
 
-def test_a_rate_is_the_newest_events_with_its_error():
+def test_a_rate_is_the_median_of_the_last_five_intervals_with_the_newest_events_error():
     rates = Rates()
     assert rates.now() == p.PageRate(2, Why.CARD, None, None), "nothing has come"
     rates.change(Why.NONE, 0.1)
     assert rates.now() == LOST, "no event with that why yet"
-    rates.event(_event(100.5, 500, 5))
-    assert rates.now() == p.PageRate(0, 0, 120.0, pytest.approx(120 * math.sqrt(2) * 5 / 500))
-    rates.event(_event(600, 400))
-    assert rates.now().rate == 150
+    for foot in (0, 400, 1400):
+        assert _after(rates, foot).now() == LOST, "of two intervals one may be a missed beat's"
+    rates.event(_event(1900, error_ms=7))
+    assert rates.now() == p.PageRate(0, 0, pytest.approx(120), pytest.approx(120 * math.sqrt(2) * 7 / 500)), "a missed beat is forgiven"
+    assert _after(rates, 2500).now().rate == pytest.approx(60000 / 550), "four: the mean of the middle two"
+    assert [_after(rates, foot).now().rate for foot in (2800, 3100, 3400)] == pytest.approx([120, 120, 200])
 
 
 @pytest.mark.parametrize("why", [w for w in Why if w])
-def test_every_reason_takes_the_rate_away_until_a_new_event(why):
+def test_every_reason_takes_the_rate_away_until_there_are_enough_new_intervals(why):
     rates = _measured()
-    rates.change(why, 0.7)
-    rates.event(_event(800, 500))
-    assert rates.now() == p.PageRate(2, why, None, None)
-    rates.change(Why.NONE, 0.9)
-    rates.event(_event(600, 500))  # of the same block, found before the break
-    assert rates.now() == LOST
-    rates.event(_event(900.5, 400))
-    assert rates.now().rate == 150
+    assert rates.now().rate == pytest.approx(120)
+    rates.change(why, 1.7)
+    assert _after(rates, 2000).now() == p.PageRate(2, why, None, None)
+    rates.change(Why.NONE, 2.3)
+    # The first was found before the break, of the same block.
+    assert [_after(rates, foot).now() for foot in (1500, 2400, 2800, 3200)] == [LOST] * 4
+    assert _after(rates, 3600).now().rate == pytest.approx(150)
 
 
-def test_a_breath_out_gives_none_and_an_event_that_also_ended_it_neither():
+def test_a_breath_needs_one_interval_and_a_breath_out_gives_none():
     rates = Rates()
     rates.change(Why.NONE, 0.1)
-    rates.event(_event(100.5, 1000, kind=Kind.BREATH_OUT))
+    rates.event(_event(0, Kind.BREATH_OUT))
+    rates.event(_event(1000, Kind.BREATH_IN))
+    rates.event(_event(1700, Kind.BREATH_OUT))
     assert rates.now() == LOST
-    rates.event(_event(50, 2000, kind=Kind.BREATH_IN))  # found later, by a clock set back
-    assert rates.now().rate == 30
-    rates.change(Why.NONE, 3.0)
-    rates.change(Why.UNSTEADY, 3.0)
-    rates.event(_event(3000.5, 2000, kind=Kind.BREATH_IN))
-    assert rates.now() == p.PageRate(2, Why.UNSTEADY, None, None)
+    assert _after(rates, 3000, kind=Kind.BREATH_IN).now().rate == pytest.approx(30)
+    rates.change(Why.NONE, 5.0)
+    rates.change(Why.UNSTEADY, 5.0)
+    assert _after(rates, 5000, 7000, kind=Kind.BREATH_IN).now() == p.PageRate(2, Why.UNSTEADY, None, None)
+
+
+def test_an_interval_with_a_breath_in_missed_in_it_does_not_count():
+    rates = Rates()
+    rates.change(Why.NONE, 0.1)
+    for one in ((0, Kind.BREATH_IN), (700, Kind.BREATH_OUT), (2700, Kind.BREATH_OUT, True), (4000, Kind.BREATH_IN)):
+        rates.event(_event(*one))
+    assert rates.now() == LOST, "the breath in at 2000 was missed"
+    rates.event(_event(6000, Kind.BREATH_IN, True))
+    assert rates.now().rate == pytest.approx(30), "what a breath in says is missing is a breath out"
+
+
+def test_a_clock_set_back_makes_no_interval():
+    rates = Rates()
+    rates.change(Why.NONE, 5.0)
+    assert _after(rates, 5000, 3000, 3000, kind=Kind.BREATH_IN).now() == LOST
+    assert _after(rates, 5000, kind=Kind.BREATH_IN).now().rate == pytest.approx(30)
 
 
 # ---- C++ writes the same bytes ------------------------------------------------------------------------------------------
 
 
 def _bytes_of_both(folder: Path, told: list) -> list[tuple[bytes, bytes]]:
-    """After each change [why, time_ns] and each event [kind, found_ns, period_ms, error_ms]: the step C++ writes, and Python's."""
+    """After each change [why, time_ns] and each event [kind, found_ns, time_ns, error_ms, one_missed]: the step C++ writes, and Python's."""
     (folder / "told.json").write_text(json.dumps(told))
     done = subprocess.run([rp.REPLAY, "--rates", folder / "told.json", "--out", folder / "steps"], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
@@ -92,7 +115,8 @@ def _bytes_of_both(folder: Path, told: list) -> list[tuple[bytes, bytes]]:
         if len(one) == 2:
             rates.change(Why(one[0]), one[1] / 1e9)
         else:
-            rates.event(_event(one[1] / 1e6, *one[2:], Kind(one[0])))
+            kind, found_ns, time_ns, error_ms, missed = one
+            rates.event(_event(time_ns / 1e6, Kind(kind), missed, error_ms, found_ns / 1e6))
         steps.append(p.pack_step(p.PageStep(0, 1, 0, 0, (), off, None, p.PageBody(rates.now(), None))))
     lines = (folder / "steps").read_bytes().split(b"\n")[:-1]
     assert len(lines) == len(steps)
@@ -101,27 +125,31 @@ def _bytes_of_both(folder: Path, told: list) -> list[tuple[bytes, bytes]]:
 
 def test_both_languages_write_2000_random_rates_the_same(tmp_path):
     rng = np.random.default_rng(27)
-    periods = np.exp(rng.uniform(math.log(60), math.log(60_000), 2000)).astype(np.float32)
+    periods = np.exp(rng.uniform(math.log(60), math.log(60_000), 2000))
     errors = np.exp(rng.uniform(math.log(1e-6), math.log(1e3), 2000)).astype(np.float32)
-    told = [[0, 0], *([1, i, float(period), float(error)] for i, (period, error) in enumerate(zip(periods, errors)))]
+    told = []
+    for period, error in zip(periods, errors):  # two breaths in after a break: one interval
+        told += [[0, 0], [2, 1, 0, 5.0, False], [2, 2, round(period * 1e6), float(error), False]]
     both = _bytes_of_both(tmp_path, told)
     assert all(cpp == python for cpp, python in both)
-    seen = {cpp for cpp, _ in both}
-    assert len(seen) > 1900 and any(b'"rate_error":0.0001}' in one for one in seen)
+    seen = {cpp for cpp, _ in both[2::3]}
+    assert len(seen) > 1900 and any(b'"rate_error":0.0001}' in one for one in seen) and not any(b'"rate":null' in one for one in seen)
 
 
-def test_both_languages_say_the_same_of_any_order(tmp_path):
+@pytest.mark.parametrize("kinds", [(1,), (2, 3)])
+def test_both_languages_say_the_same_of_any_order(tmp_path, kinds):
+    """A sensor's events and changes as they fall, breaths missed, and a clock that is set back now and then."""
     rng = np.random.default_rng(28)
     told, now = [], 0
-    for _ in range(3000):
-        now += int(rng.integers(-2, 5)) * 1_000_000
-        if rng.random() < 0.4:
+    for _ in range(6000):
+        now += int(rng.integers(-2, 9)) * 100_000_000
+        if rng.random() < 0.1:
             told.append([int(rng.choice([0, 0, 0, *range(1, 8)])), now])
         else:
-            told.append([int(rng.integers(1, 4)), now, float(rng.integers(200, 3000)), 5.0])
+            told.append([int(rng.choice(kinds)), now, now - int(rng.integers(100, 300)) * 1_000_000, 5.0, 2 in kinds and bool(rng.random() < 0.3)])
     both = _bytes_of_both(tmp_path, told)
     assert all(cpp == python for cpp, python in both)
-    assert 300 < sum(b'"rate":null' not in one for one, _ in both) < 2700
+    assert 600 < sum(b'"rate":null' not in one for one, _ in both) < 5000
 
 
 # ---- The standard session ------------------------------------------------------------------------------------------------
@@ -130,67 +158,90 @@ SEEDS = 6
 HELD = 0.90  # the plan's
 
 
-class _Rises(bodyref._Rises):
-    """The finder, which also keeps the two feet of each of its last five intervals, in samples since the session's start."""
-
-    start = 0
-
-    def __init__(self, *args):
-        super().__init__(*args)
-        self.between = deque(maxlen=self.intervals.maxlen)
-
-    def step(self, y, n):
-        done = super().step(y, n)
-        if done == "rise" and self.count > 1:
-            self.between.append((_Rises.start + self.feet[-2][0], _Rises.start + self.feet[-1][0]))
-        return done
-
-
-class _Judge(bodyref.BodyRef):
-    """The reference, which also keeps the feet between which each event's period was measured: `between`."""
-
-    def __init__(self, *args):
-        self.between: list[list[tuple[float, float]]] = []
-        with mock.patch.object(bodyref, "_Rises", _Rises):
-            super().__init__(*args)
-
-    def _stretch(self, a, b):
-        _Rises.start = a
-        super()._stretch(a, b)
-
-    def _counted(self, finder, now):
-        before = len(self.events)
-        super()._counted(finder, now)
-        if len(self.events) > before:
-            self.between.append([tuple(self._seconds(finder.kind, n) for n in pair) for pair in finder.between])
-
-
-def _told(run: _Judge) -> list[tuple[int, p.PageRate]]:
-    """The rate after each millisecond of samples that told something."""
+def by_ms(changes, events) -> list[tuple[int, list, list]]:
+    """What each millisecond told: (which, its changes [(why, from s)], its events), as a block of that length gives them."""
     by: dict[int, tuple[list, list]] = {}
-    for at, why in run.changes:
-        by.setdefault(at, ([], []))[0].append(why)
-    for e in run.events:
-        by.setdefault((round(e.found_s * run.rate) + 1) // run.group - 1, ([], []))[1].append(e)
-    rates, out = Rates(), []
-    for at in sorted(by):
-        for why in by[at][0]:
-            rates.change(why, at / bodyref.STEP_HZ)
-        for e in by[at][1]:
+    for why, at_s in changes:
+        by.setdefault(math.floor(at_s * 1000 + 1e-3), ([], []))[0].append((why, at_s))
+    for e in events:
+        by.setdefault(math.floor(e.found_s * 1000 + 1e-3), ([], []))[1].append(e)
+    return [(at, *by[at]) for at in sorted(by)]
+
+
+def followed(told, **enough):
+    """The rate after each millisecond that told something, [(which, rate)]; and each rate an event gave, [(which, rate, the feet
+    of the intervals it stands for)]. The intervals are counted here again, by the contract, not asked of `Rates`."""
+    rates, after, given = Rates(**enough), [], []
+    before, missed, pairs = None, False, []
+    for at, changes, events in told:
+        for change in changes:
+            rates.change(*change)
+            before, missed, pairs = None, False, []
+        for e in events:
             rates.event(e)
-        out.append((at, rates.now()))
-    return out
+            if rates.why is not Why.NONE:
+                continue
+            if e.kind is Kind.BREATH_OUT:
+                missed |= e.one_missed
+                continue
+            if before is not None and not missed:
+                pairs = [*pairs, (before, e.time_s)][-5:]
+            before, missed = e.time_s, False
+            if rates.now().rate is not None:
+                given.append((at, rates.now(), pairs))
+        after.append((at, rates.now()))
+    return after, given
 
 
-def _true_rate(between, true: np.ndarray, reach_s: float) -> float | None:
-    """The mean rate, a minute, of the true events between the same feet; none when a foot is no true event's."""
-    count, seconds = 0, 0.0
-    for pair in between:
+def _of_reference(run: bodyref.BodyRef) -> list:
+    return by_ms([(why, at / bodyref.STEP_HZ) for at, why in run.changes], run.events)
+
+
+def true_rates(pairs, true: np.ndarray, reach_s: float) -> tuple[float, float] | None:
+    """The mean and the median rate, a minute, of the true intervals between the same feet; none when a foot is no true event's."""
+    lengths = []
+    for pair in pairs:
         first, last = (int(np.abs(true - foot).argmin()) for foot in pair)
         if any(abs(true[i] - foot) > reach_s for i, foot in zip((first, last), pair)) or last <= first:
             return None
-        count, seconds = count + last - first, seconds + true[last] - true[first]
-    return 60 * count / seconds
+        lengths += np.diff(true[first : last + 1]).tolist()
+    return 60 / float(np.mean(lengths)), 60 / float(np.median(lengths))
+
+
+def _assert_cpp_rates(after, channel, body, facts, settings, frames: int, group: int, least: int) -> None:
+    """At each block's end C++'s rate is the one Python held then."""
+    with tempfile.TemporaryDirectory() as folder:
+        rated = _cpp(Path(folder), channel, body.volts, body.gaps, facts, settings, block_frames=frames)["rates"]
+    assert len(rated) == len(after) if frames == group else len(rated) >= least
+    at = np.array([a for a, _ in after])
+    for frame, *got in rated:
+        want = after[int(np.searchsorted(at, (frame + 1) // group - 1, "right")) - 1][1]
+        assert got[:2] == [want.state, want.why], (channel, frames, frame, got, want)
+        assert got[2:] == ([None, None] if want.rate is None else pytest.approx([want.rate, want.rate_error], rel=1e-4))
+
+
+BREAK_S = (60.0, 75.0)
+
+
+@pytest.mark.parametrize("seed", [1, 2])
+@pytest.mark.parametrize("channel", ["PULSE", "BREATH"])
+def test_after_a_break_the_rate_is_that_of_after_it(channel, seed):
+    """The review's case: the rate changes while the box says "not measured". Held against the true events of after the break alone."""
+    script = simbody.Script(heart=((0, 120), (60, 120), (61, 180)), breath=((0, 30), (60, 30), (61, 50)),
+                            events=(simbody.Event("sentinel", *BREAK_S),))
+    body = _body(script, 100.0, seed)
+    facts, settings, kind, true = ((PULSE, HEART, Kind.BEAT, body.beats_s) if channel == "PULSE" else
+                                   (BREATH, BREATHS, Kind.BREATH_IN, body.breath_in_s))
+    run = bodyref.BodyRef(body.volts[channel], CARD.rate_hz, facts, settings, body.volts["BARCODE_RAW"], body.gaps)
+    after, given = followed(_of_reference(run))
+    _assert_cpp_rates(after, channel, body, facts, settings, 100, run.group, 20)
+    true = true[true > BREAK_S[1]]
+    new = [(now, pairs) for at, now, pairs in given if at / 1000 > BREAK_S[1]]
+    assert len(new) > 10
+    for now, pairs in new[:6]:
+        assert pairs, "a rate that rests on nothing since the break"
+        truly = true_rates(pairs, true, REACH_S[kind])
+        assert truly is not None and abs(now.rate - truly[1]) <= 2 * now.rate_error, (now, truly)
 
 
 def _session(seed: int) -> dict[str, list[bool]]:
@@ -199,32 +250,22 @@ def _session(seed: int) -> dict[str, list[bool]]:
     out = {}
     for channel, facts, settings, kind, true in (("PULSE", pulse, HEART, Kind.BEAT, body.beats_s),
                                                  ("BREATH", breath, BREATHS, Kind.BREATH_IN, body.breath_in_s)):
-        run = _Judge(body.volts[channel], CARD.rate_hz, facts, settings, body.volts["BARCODE_RAW"], body.gaps)
-        told = _told(run)
-        at = np.array([a for a, _ in told])
+        run = bodyref.BodyRef(body.volts[channel], CARD.rate_hz, facts, settings, body.volts["BARCODE_RAW"], body.gaps)
+        after, given = followed(_of_reference(run))
         # Never a rate where nothing is measured
         for span in run.spans:
             a, b = (round(s * bodyref.STEP_HZ) for s in (span.start_s, span.end_s))
             if span.why is not Why.NONE and b > a:
-                said = [r for m, r in told if a <= m < b]
+                said = [r for m, r in after if a <= m < b]
                 assert said and all(r == p.PageRate(2, span.why, None, None) for r in said), (channel, span)
-        # C++, its blocks a millisecond, a page's step, and seven seconds long: at each block's end what Python held then
+        # C++, its blocks a millisecond, a page's step, and seven seconds long
         for frames in (run.group, 100, 14_000):
-            with tempfile.TemporaryDirectory() as folder:
-                rated = _cpp(Path(folder), channel, body.volts, body.gaps, facts, settings, block_frames=frames)["rates"]
-            assert len(rated) == len(told) if frames == run.group else len(rated) > 20
-            for frame, *got in rated:
-                want = told[int(np.searchsorted(at, (frame + 1) // run.group - 1, "right")) - 1][1]
-                assert got[:2] == [want.state, want.why], (channel, frames, frame, got, want)
-                assert got[2:] == ([None, None] if want.rate is None else pytest.approx([want.rate, want.rate_error], rel=1e-4))
+            _assert_cpp_rates(after, channel, body, facts, settings, frames, run.group, 21)
         # Against the truth
-        holds, rates = [], Rates()
-        rates.change(Why.NONE, 0.0)
-        for e, between in zip(run.events, run.between):
-            if e.kind is kind:
-                rates.event(e)
-                now, mean = rates.now(), _true_rate(between, true, REACH_S[kind])
-                holds.append(mean is not None and abs(now.rate - mean) <= 2 * now.rate_error)
+        holds = []
+        for _, now, pairs in given:
+            true_ones = true_rates(pairs, true, REACH_S[kind])
+            holds.append(true_ones is not None and abs(now.rate - true_ones[0]) <= 2 * now.rate_error)
         out[channel] = holds
     return out
 
@@ -237,7 +278,7 @@ def standard_session(seeds=range(SEEDS)) -> dict[str, tuple[int, float]]:
 
 
 def test_the_true_rate_lies_within_twice_the_stated_error():
-    """The mean rate over the same five intervals. The plan's limit is for beats. For breaths, whose lengths vary more from one to
+    """The mean rate over the same intervals, up to five. The plan's limit is for beats. For breaths, whose lengths vary more from one to
     the next, a median of five lies further from their mean, which the stated error does not hold: their share is printed."""
     said = standard_session()
     print(said)

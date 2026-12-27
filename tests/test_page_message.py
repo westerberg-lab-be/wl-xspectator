@@ -115,6 +115,7 @@ def test_the_bytes_are_these():
         (p.PageState(1, 0, 100_000, (p.PageSource("left", "today", 2.4),), (p.PageOut("right", 1),), ("past", "today"),
                      90_000),
          p.PageState(2, 9, 0, (), (p.PageOut("left", 9),)), p.PageState(0, 0, 0, ())),
+        body=p.PageBody(None, None),
     )
     assert p.pack_step(step) == (
         b'{"v":2,"kind":"step","run":7,"table_id":%d,"step":3,"lab_us":150000,"signals":[[1,0,5.0,-0.0001]],'
@@ -261,6 +262,15 @@ def test_a_rate_that_breaks_a_rule_is_refused_by_its_sensor(sensor, rate, change
     packed(rate)
     with pytest.raises(p.PageFormatError, match=f"{sensor}: .*{match}"):
         packed(dataclasses.replace(rate, **change))
+
+
+def test_a_step_whose_body_was_forgotten_is_refused():
+    """As one without its states: "no sensor on this rig" is said by both being null, never by nobody having asked."""
+    forgotten = p.PageStep(STEP.run, STEP.table_id, STEP.step, STEP.lab_us, STEP.signals, STEP.states, STEP.head)
+    with pytest.raises(p.PageFormatError, match="body: not given"):
+        p.pack_step(forgotten)
+    said = dataclasses.replace(forgotten, body=p.PageBody(None, None))
+    assert json.loads(p.pack_step(said))["body"] == {"heart": None, "breath": None}
 
 
 def test_the_bodys_whys_are_the_body_messages_and_no_data():

@@ -236,6 +236,9 @@ TEST(PageMessage, RefusesWhatAReaderWould) {
   const PageSource x{"x", std::nullopt, std::nullopt};
   EXPECT_TRUE(refused_step([](PageStep& s) { s.states.pop_back(); }));
   EXPECT_TRUE(refused_step([](PageStep& s) { s.states.clear(); }));
+  EXPECT_TRUE(refused_step([](PageStep& s) { s.body.reset(); }));  // forgotten, as the states above
+  EXPECT_FALSE(refused_step([](PageStep& s) { s.body.emplace(); }));  // neither sensor on this rig
+  EXPECT_FALSE(PageStep{}.body);
   EXPECT_TRUE(refused_step([](PageStep& s) { s.signals.resize(65); }));
   EXPECT_TRUE(refused_step([](PageStep& s) { s.table_id = 0; }));
   EXPECT_TRUE(refused_step([](PageStep& s) { s.step = -1; }));
@@ -316,7 +319,7 @@ TEST(PageMessage, RefusesWhatAReaderWould) {
     const auto refused_rate = [heart](PageRate r, auto&& change) {
       PageStep s = example_step();
       change(r);
-      (heart ? s.body.heart : s.body.breath) = r;
+      (heart ? s.body->heart : s.body->breath) = r;
       return pack(s).empty();
     };
     const PageRate rate{kOff, kNone, 124.0, 2.6}, none{kNot, 6, std::nullopt, std::nullopt};

@@ -197,7 +197,7 @@ class Stage:
 
     def begin(self, states=None, signals=None, missing=lambda t: False, lab=True, until=None, first=-60.0, slots=(0, 1, 2, 3, 4),
               kept=None, table=None, usual=("past", "today"), out=lambda t: ((), ()), today_from=None,
-              head=lambda t: HEAD, body=lambda t: m.PageBody(), **console):
+              head=lambda t: HEAD, body=lambda t: m.PageBody(None, None), **console):
         """Times `t` are seconds from now, the past below 0.
 
         `states(t)` gives a step's three states; `signals(t)` {name: (state, why, value)}; `missing(t)` leaves a step out;
@@ -516,8 +516,8 @@ def rates(stage):
 def rates_and_states(stage):
     """Four states and the longest reasons at once, beside the longest words."""
     face, body = (m.PageOut("face_right", 7),), (m.PageOut("body_right", 1),)
-    held = (on(stage.at(-30)), on(stage.at(-30), *FACTORS, ("shaking", "today", 3.2)), on(stage.at(-30)))
-    return stage.begin(states=lambda t: held, out=lambda t: (face, body), body=lambda t: m.PageBody(no_rate(4), no_rate(1)),
+    return stage.begin(states=lambda t: (on(stage.at(-30)), on(stage.at(-30), *FACTORS, ("shaking", "today", 3.2)), on(stage.at(-30))),
+                       out=lambda t: (face, body), body=lambda t: m.PageBody(no_rate(4), no_rate(1)),
                        not_drinking={"judged_from_us": 1, "spans": [{"from_us": 1, "to_us": 2**52}]})
 
 
@@ -1410,7 +1410,8 @@ def test_the_range_goes_back_after_a_minute_that_fits(stage, show):
 
 
 def test_both_rates_rows_zoom_and_hide_while_their_gaps_go_on(stage, show):
-    stage.begin(body=lambda t: BODY if t < -20 else m.PageBody(no_rate(4), no_rate(6)))
+    body = lambda t: BODY if t < -20 else m.PageBody(no_rate(4), no_rate(6))  # noqa: E731
+    stage.begin(body=body)
     page = show()
     comes(page, lambda: value_names(page), ["Heart rate", "Breathing"] + HEADS)
     zoomed_heart(page)
@@ -1431,14 +1432,27 @@ def test_both_rates_rows_zoom_and_hide_while_their_gaps_go_on(stage, show):
     gaps = text(page, "#gaps")
     assert "Heart rate nothing found: is it on the animal?" in gaps and "Breathing unsteady" in gaps
     assert said_rates(page) == ["Heart not measured, nothing found: is it on the animal?", "Breath not measured, unsteady"]
-    # Kept for the next visit, by the sensors' names; and the minute before is there again.
+    # Kept for the next visit, by the sensors' names; and the minute before is there again. Played anew without a step after it, and with
+    # the page's clock held, so that the minute does not run out while the page is waited for.
+    stage.begin(body=body, until=0.0)
+    page.add_init_script("const held = performance.now(); performance.now = () => held;")
     page.reload()
     comes(page, lambda: text(page, "#hidden-count"), "2 rows hidden")
     page.click("#show-all")
     comes(page, lambda: value_names(page), ["Heart rate", "Breathing"] + HEADS)
-    page.wait_for_timeout(120)
-    assert line_or(colors(page, "values", value_y(page, "Heart rate", 124, 90, 150), stage.at(-30))[0]) == PAPER
-    assert colors(page, "values", value_y(page, "Heart rate", 120, 90, 150), stage.at(-10)) == [AMBER_SOFT]
+    until(page, "newest !== null && newest.step === 4999 && steps.size >= 1200")
+    page.evaluate("draw()")
+    places = page.evaluate("(steps) => steps.map((n) => (n * STEP - shownFrom) / MINUTE)", [5000 - 30 * 20, 5000 - 10 * 20])
+    assert line_or(shares(page, "values", value_y(page, "Heart rate", 124, 90, 150), places[0])[0]) == PAPER
+    assert shares(page, "values", value_y(page, "Heart rate", 120, 90, 150), places[1]) == [AMBER_SOFT]
+
+
+def test_a_zoomed_rate_does_not_go_below_0(stage, show):
+    stage.begin(body=lambda t: m.PageBody(None, rate(8.0, 6.0)))
+    page = show()
+    comes(page, lambda: value_names(page), ["Breathing"] + HEADS)
+    page.click("[aria-label='Show Breathing'] + button")
+    comes(page, lambda: ends(page), ["20 a minute", "0 a minute"])
 
 
 def test_a_missing_step_is_a_gap_in_the_rates_and_silence_leaves_none_standing(stage, show):
@@ -1463,6 +1477,20 @@ def test_a_sensor_set_up_later_gets_its_place_and_one_taken_away_loses_it(stage,
     stage.begin(first=-1.0)
     comes(page, lambda: value_names(page), HEADS)
     assert page.locator("#shares .kv").count() == 13 and page.locator("#rates").is_hidden()
+
+
+def test_a_sensor_that_comes_while_a_row_is_zoomed_gets_its_share(stage, show):
+    """The rows are laid out by the click, before the next drawing: that must not pass for the shares too."""
+    stage.begin(body=lambda t: m.PageBody(None, rate(31.0)))
+    page = show()
+    comes(page, lambda: value_names(page), ["Breathing"] + HEADS)
+    names = page.evaluate("""() => {
+        keep({...newest, step: newest.step + 1, body: {heart: newest.body.breath, breath: newest.body.breath}});
+        zoom("body:breath");
+        draw();
+        return [...document.querySelectorAll("#shares .kv span:first-child")].map((n) => n.textContent).slice(13);
+    }""")
+    assert names == ["Heart rate", "Breathing"]
 
 
 # ---- Zooming a row, and hiding one ------------------------------------------------------------------------------------
@@ -1734,7 +1762,7 @@ def step_of(stage, table, seen, number=None, **said):
              "confidence": m.PageSignal(0, 0, 0.1, 0.5)}
     rows = tuple(said.get(s.name, plain[s.line]) for s in table.signals)
     at = stage.zero + (number - 5000) * 50_000
-    return m.pack_step(m.PageStep(table.run, m.table_id(table), number, at, rows, (off(), off(), off(5)), seen))
+    return m.pack_step(m.PageStep(table.run, m.table_id(table), number, at, rows, (off(), off(), off(5)), seen, m.PageBody()))
 
 
 def test_a_step_is_read_only_by_the_table_it_came_with(stage, show):

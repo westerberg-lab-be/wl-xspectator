@@ -38,7 +38,7 @@
 //                     when refused)
 //   xspectator_replay --rates FILE --out FILE
 //                     `Rates` told what the file's JSON list says (tests/test_rates.py writes it): [why, time_ns], a change, or
-//                     [kind, found_ns, period_ms, error_ms], an event. After each a page step with it as the heart, one a line
+//                     [kind, found_ns, time_ns, error_ms, one_missed], an event. After each a page step with it as the heart, one a line
 
 #include <algorithm>
 #include <array>
@@ -256,6 +256,7 @@ int run(std::map<std::string, std::string>& args) {
         else
           step->states.assign(page::kStates.size(), {static_cast<std::uint8_t>(message::State::not_measured),
                                                     page::kWhyNoData, 0, {}});
+        step->body.emplace();  // no sensor of the body is set up in the replay
         const std::string packed = page::pack(*step);
         if (packed.empty()) throw std::runtime_error("a step breaks a rule of the page message");
         messages << packed << '\n';
@@ -450,11 +451,13 @@ int say_rates(std::map<std::string, std::string>& args) {
       BodyEvent e;
       e.kind = static_cast<BodyKind>(one.at(0).get<int>());
       e.found_ns = one.at(1).get<std::int64_t>();
-      e.period_ms = one.at(2).get<float>();
+      e.time_ns = one.at(2).get<std::int64_t>();
+      e.period_ms = 77;  // the finder's own: not used
       e.error_ms = one.at(3).get<float>();
+      e.one_missed = one.at(4).get<bool>();
       rates.event(e);
     }
-    step.body.heart = rates.now();
+    step.body = page::PageBody{rates.now(), std::nullopt};
     out << page::pack(step) << "\n";
   }
   return out ? 0 : 1;

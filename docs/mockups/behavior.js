@@ -364,7 +364,7 @@ function upright(c, x, height, color, width, dash) {
 /** The rows of the last minute, in order, hidden ones too: {key, name, group, chart, says(step) -> [state, why], signal's `i`
  *  or a value's `read`, ...}. `key` is what the browser keeps. While drawn a row has its `top` and `high` in its chart. */
 let rows = [];
-let laid = "";  // what of the rig they were laid out for
+let laid = "", shared = "";  // what of the rig they, and the shares, were laid out for: a click lays out the rows alone
 const fitted = () => [headFree(), ...worn.map((s) => s.key)].join();
 const drawn = (chart) => rows.filter((r) => r.chart === chart && !hidden.has(r.key));
 const highOf = (row) => zoomed && zoomed.key === row.key ? OPEN : row.chart === "rows" ? ROW : HIGH;
@@ -587,7 +587,8 @@ function drawMarks(marks, from, width) {
 let stateStretches = [], sessionStretches = [], shownFrom = 0, sessionFrom = 0, shownNow = 0;
 
 function draw() {
-  if (laid !== fitted()) { layRows(); layShares(); }
+  if (laid !== fitted()) layRows();
+  if (shared !== fitted()) layShares();
   const now = present();
   const at = now === null ? 0 : now;
   const from = at - MINUTE;
@@ -1264,6 +1265,7 @@ let shares = [];  // {of: its list in wl-xcon's answer, name: its name there, no
 /** The signals' shares and the body's, in two lists: a signal may be called "heart" too. */
 function layShares() {
   const lines = [...page.signals.map((s) => ["not_measured_percent", s.name, s.label]), ...worn.map((s) => ["body_not_measured_percent", s.key, s.name])];
+  shared = fitted();
   shares = lines.map(([of, name]) => ({of, name, node: make("span", "num", "not known")}));
   $("shares").replaceChildren(...lines.map(([, , label], i) => {
     const row = make("div", "kv");

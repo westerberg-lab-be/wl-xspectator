@@ -154,10 +154,10 @@ STEPS_RUN = 1  # the run the replay's page messages carry
 
 def filled(step: pagemsg.PageStep, table: pagemsg.PageTable, states=None) -> pagemsg.PageStep:
     """`Steps`' step as `xspectator_replay` sends it: the table's run and id, and `states`, or without `--states` three
-    not measured, no data."""
+    not measured, no data. No sensor of the body is set up in the replay."""
     unknown = pagemsg.PageState(pagemsg.State.NOT_MEASURED, pagemsg.Why.NO_DATA, 0, ())
     states = (unknown,) * len(pagemsg.STATES) if states is None else tuple(states)
-    return replace(step, run=table.run, table_id=pagemsg.table_id(table), states=states)
+    return replace(step, run=table.run, table_id=pagemsg.table_id(table), states=states, body=pagemsg.PageBody(None, None))
 
 
 def table_message(table: message.Table) -> bytes:

@@ -291,10 +291,12 @@ std::string pack(const PageStep& s) {
     head_of(w, *s.head);
   else
     w.raw("null");
+  w.require(s.body.has_value());
+  const PageBody body = s.body.value_or(PageBody{});
   w.raw(",\"body\":{\"heart\":");
-  rate_of(w, s.body.heart);
+  rate_of(w, body.heart);
   w.raw(",\"breath\":");
-  rate_of(w, s.body.breath);
+  rate_of(w, body.breath);
   w.raw("}}");
   return w.ok ? std::move(w.out) : std::string{};
 }

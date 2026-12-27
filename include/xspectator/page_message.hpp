@@ -94,7 +94,7 @@ struct PageRate {
   std::optional<double> rate_error{};  // one standard deviation
 };
 
-/// None for a sensor that is not set up on this rig.
+/// None for a sensor that is not set up on this rig: a step says so with both none, not by leaving its body out.
 struct PageBody {
   std::optional<PageRate> heart{}, breath{};
 };
@@ -107,7 +107,7 @@ struct PageStep {
   std::vector<PageSignal> signals;  // the table's order
   std::vector<PageState> states;    // kStates' order: three, or `pack` refuses
   std::optional<PageHead> head{};   // none only when the signals message's table names no head shape and no calibration
-  PageBody body{};                  // `Rates::now` of each sensor (rates.hpp)
+  std::optional<PageBody> body{};   // `Rates::now` of each sensor (rates.hpp); given, or `pack` refuses
 };
 
 /// CRC-32 of the table's JSON with `table_id` absent, 1 where that is 0; 0 if the table breaks a rule.

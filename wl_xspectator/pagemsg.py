@@ -160,7 +160,7 @@ class PageStep:
     signals: tuple[PageSignal, ...]  # the table's order
     states: tuple[PageState, ...]  # STATES' order
     head: PageHead | None = None  # None only when the signals message's table names no head shape and no calibration
-    body: PageBody = PageBody()
+    body: PageBody | None = None  # to be given, or `pack_step` refuses: `PageBody(None, None)` on a rig with neither sensor
 
 
 # ---- Writing --------------------------------------------------------------------------------------------------
@@ -364,6 +364,8 @@ def pack_step(step: PageStep) -> bytes:
         raise PageFormatError(f"signals: {len(step.signals)}, at most {MAX_SIGNALS}")
     if len(step.states) != len(STATES):
         raise PageFormatError(f"states: {len(step.states)}, not {len(STATES)}")
+    if step.body is None:
+        raise PageFormatError("body: not given; both its sensors None when neither is set up")
     return _dump({
         "v": VERSION, "kind": "step",
         "run": _integer(step.run, "run", high=_U32),

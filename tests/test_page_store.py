@@ -146,7 +146,7 @@ def test_a_number_of_hundreds_of_digits_is_a_bad_message(tmp_path):
 def test_a_step_with_other_rows_than_its_table_is_not_taken(tmp_path):
     store = store_with_table(tmp_path)
     good = step(1)
-    short = m.PageStep(good.run, good.table_id, 1, good.lab_us, good.signals[:1], good.states)
+    short = m.PageStep(good.run, good.table_id, 1, good.lab_us, good.signals[:1], good.states, body=good.body)
     store.add_message(m.pack_step(short))
     assert store.steps(0) == [] and store.newest() is None and store.steps_without_table == 1
 

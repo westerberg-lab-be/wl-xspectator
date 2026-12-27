@@ -2,6 +2,7 @@
 """Measures C++'s `Body` on simulated sessions and writes the record, or its tables: docs/measurements/simulation/.
 
     nice .venv/bin/python tools/measure_body.py --machine "a laptop with ..." --out <record.md>            # how long a block takes
+    nice .venv/bin/python tools/measure_body.py --rates --machine "a laptop with ..." --out <record.md>    # the page's rates, and from how many intervals on
     nice .venv/bin/python tools/measure_body.py --found --machine "a laptop with ..." --out <tables.md>    # what is found, and how well
 
 **Without `--found`,** its working time. The same 60 s are given `--runs` times over, in blocks of 10 ms, through `xspectator_replay --body`, which times each call of
@@ -12,6 +13,9 @@ nothing of how late a busy machine is. The longest block is the one in which a s
 settings and simulation these are: all invented, every number ASSUMED. It takes two minutes and more: a sensor's delay is wrong by one
 amount for a whole session, so only many sessions say whether the stated errors hold. The answers are C++'s; Python's reference is not asked. The kinds
 of session, the seeds and the ways of arriving below were set before any result.
+
+**With `--rates`,** what the page's rates (`Rates`, docs/contracts/page-message.md) made of C++'s events say, on the same simulation: how often they
+hold, how long one is shown and how soon after a break, by how many intervals are asked for first. About a minute.
 """
 
 from __future__ import annotations
@@ -31,8 +35,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 import test_body as tb  # noqa: E402
+import test_rates as tr  # noqa: E402
 from wl_xspectator import simbody  # noqa: E402
-from wl_xspectator.bodyref import Kind, Why  # noqa: E402
+from wl_xspectator.bodyref import Event, Kind, Why  # noqa: E402
+from wl_xspectator.pagemsg import PageRate  # noqa: E402
+from wl_xspectator.ratesref import ENOUGH_BEATS, ENOUGH_BREATHS  # noqa: E402
 
 SECONDS, BLOCK_MS = 60.0, 10
 
@@ -359,6 +366,105 @@ def after_a_break(by) -> list[str]:
     return lines
 
 
+# ---- The page's rates --------------------------------------------------------------------------------------------------
+
+RATED = range(100, 120)  # seeds drawn for nothing else before
+DROP_S = 12
+RATE_SORTS = ("standard", f"a drop of juice every {DROP_S} s, no large movement")
+ENOUGH = {"PULSE": (1, 3, 5), "BREATH": (1, 2, 3)}
+CHOSEN_ENOUGH = {"PULSE": ENOUGH_BEATS, "BREATH": ENOUGH_BREATHS}
+
+
+def drops_alone(seconds: float, seed: int) -> simbody.Script:
+    script = juice(DROP_S)(seconds, seed)
+    return replace(script, events=tuple(e for e in script.events if e.kind == "juice"))
+
+
+def _event(e: list) -> Event:
+    return Event(Kind(e[0]), e[1], _seconds(e[2]), e[4], _seconds(e[3]), e[7], None, None, e[9])
+
+
+def _rate_session(job) -> dict[tuple[str, int], dict]:
+    """One session: for each sensor and each number of intervals asked for, what its rates were worth."""
+    sort, seed = job
+    script = (simbody.standard if sort == RATE_SORTS[0] else drops_alone)(tb.SECONDS, seed)
+    body, pulse, breath = tb.drawn(script, seed)
+    out = {}
+    for channel, facts, settings, kind, true in (("PULSE", pulse, tb.HEART, Kind.BEAT, body.beats_s),
+                                                 ("BREATH", breath, tb.BREATHS, Kind.BREATH_IN, body.breath_in_s)):
+        with tempfile.TemporaryDirectory() as folder:
+            said = tb._cpp(Path(folder), channel, body.volts, body.gaps, facts, settings, block_frames=CARD_BLOCK)
+        told = tr.by_ms([(Why(why), _seconds(ns)) for why, ns in said["changes"]], [_event(e) for e in said["events"]])
+        for enough in ENOUGH[channel]:
+            after, given = tr.followed(told, **{"enough_beats" if channel == "PULSE" else "enough_breaths": enough})
+            if enough == CHOSEN_ENOUGH[channel]:  # these are C++'s own: at each block's end the same
+                at = np.array([a for a, _ in after])
+                for frame, *got in said["rates"]:
+                    want = after[int(np.searchsorted(at, (frame + 1) * 1000 // round(tb.CARD.rate_hz) - 1, "right")) - 1][1]
+                    assert got[:2] == [want.state, want.why] and np.allclose(got[2:] if got[2] else 0, [want.rate, want.rate_error] if want.rate else 0,
+                                                                             rtol=1e-4), (channel, frame, got, want)
+            truly = [(now, tr.true_rates(pairs, true, tb.REACH_S[kind])) for _, now, pairs in given]
+            out[channel, enough] = {
+                "median": [t is not None and abs(now.rate - t[1]) <= 2 * now.rate_error for now, t in truly],
+                "mean": [t is not None and abs(now.rate - t[0]) <= 2 * now.rate_error for now, t in truly]} | _shown(told, after)
+    return out
+
+
+def _shown(told, after: list[tuple[int, PageRate]]) -> dict:
+    """The seconds with a rate and those measured; and for each break that ended, how long until the first rate, s: none when the next
+    break came before one."""
+    ends = [*(a for a, _ in after[1:]), tb.SECONDS * 1000]
+    shown = sum(end - at for (at, now), end in zip(after, ends) if now.rate is not None) / 1000
+    waits, since, measured, was = [], None, 0.0, None
+    for (at, changes, _), (_, now), end in zip(told, after, ends):
+        for why, at_s in changes:
+            if since is not None:
+                waits.append(np.nan)  # the next break, and no rate yet
+            since = at_s if why is Why.NONE else None
+            was = why
+        if since is not None and now.rate is not None:
+            waits.append(at / 1000 - since)
+            since = None
+        measured += (end - at) / 1000 if was is Why.NONE else 0.0
+    return {"shown_s": shown, "measured_s": measured, "waits": waits[1:]}  # the first is the session's start, no break's end
+
+
+def rates_record(machine: str) -> list[str]:
+    jobs = [(sort, seed) for sort in RATE_SORTS for seed in RATED]
+    with ProcessPoolExecutor(3) as pool:
+        done = list(pool.map(_rate_session, jobs))
+    lines = [f"# Simulation: what the page's heart and breath rates are worth ({datetime.date.today()})", "",
+             "**This is a simulation: invented waves, invented movement, random noise. No pulse clip, no breath probe, no acquisition card and no animal was "
+             "involved.** It says how the rates of [the page message](../../contracts/page-message.md) (\"The rates\") behave if the simulation is right, "
+             "and what asking for more intervals before the first rate would cost and give.", "",
+             f"- **Made by** `tools/measure_body.py --rates` at commit `{_commit()}`, on {machine}.",
+             f"- **What was run:** {len(RATED)} sessions of {tb.SECONDS / 60:g} minutes of each sort, seeds {RATED[0]} to {RATED[-1]}, with the sensors, the settings and the card of "
+             f"`tests/test_body.py`, blocks of {BLOCK_MS} ms. The events are C++'s (`Body`); the rates are the Python reference's, and for the numbers chosen "
+             "they were checked to be C++'s (`Rates`) at every block's end that told something.",
+             "- **The sorts:** the standard session (large movement about once a minute, a drop of juice on the probe every 150 s); and the standard one's rates with no large movement "
+             f"and a drop every {DROP_S} s, as in a task. A drop hides the breath for 5 s (ASSUMED); it does not touch the pulse.",
+             "- **At least:** the intervals since measuring last began that a rate asks for. **The bold rows are what is built.**",
+             "- **Within twice the error of the true median, or mean:** of the true intervals between the same found events, as a rate. An event that is no true one counts as not within.",
+             "- **With a rate:** of the whole session, the start included. *Measured* is what the finder says is measured: no rate can be shown beyond it.",
+             "- **After a break:** from the moment the finder says it is measured again, which it says with the first event it sends, to the first rate; the session's start is not one. "
+             "*None*: the next break came first. A break after which the session ended before either is left out.", "",
+             "| Sessions | Sensor | At least | Rates | Within, true median, % | Within, true mean, % | With a rate, % (measured) | Breaks | First rate: half within; 95 % within, s | None, % |",
+             "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for sort in RATE_SORTS:
+        of = [one for (name, _), one in zip(jobs, done) if name == sort]
+        for channel, numbers in ENOUGH.items():
+            for enough in numbers:
+                here = [s[channel, enough] for s in of]
+                median, mean, waits = (np.concatenate([np.asarray(s[k], float) for s in here]) for k in ("median", "mean", "waits"))
+                came, whole = waits[~np.isnan(waits)], len(of) * tb.SECONDS
+                bold = "**" if enough == CHOSEN_ENOUGH[channel] else ""
+                cells = [sort, {"PULSE": "heart", "BREATH": "breath"}[channel], f"{enough}", f"{len(median)}", _pct(median.mean()), _pct(mean.mean()),
+                         f"{_pct(sum(s['shown_s'] for s in here) / whole)} ({_pct(sum(s['measured_s'] for s in here) / whole)})", f"{len(waits)}",
+                         f"{np.median(came):.1f}; {np.percentile(came, 95):.1f}" if len(came) else "–", _pct(np.isnan(waits).mean()) if len(waits) else "–"]
+                lines.append("| " + " | ".join(f"{bold}{c}{bold}" for c in cells) + " |")
+    return lines
+
+
 # ---- How long it takes -----------------------------------------------------------------------------------------------
 
 
@@ -366,11 +472,15 @@ def main() -> None:
     ask = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ask.add_argument("--machine", required=True, help="the kind of machine, never its name")
     ask.add_argument("--found", action="store_true", help="what is found and how well, not how long it takes")
+    ask.add_argument("--rates", action="store_true", help="what the page's rates are worth")
     ask.add_argument("--runs", type=int, default=20)
     ask.add_argument("--out", type=Path, required=True)
     args = ask.parse_args()
     if args.found:
         args.out.write_text("\n".join(found_tables(args.machine)) + "\n")
+        return
+    if args.rates:
+        args.out.write_text("\n".join(rates_record(args.machine)) + "\n")
         return
     lines = [f"# Simulation: how long `Body` takes a block ({datetime.date.today()})", "",
              f"**Not the rig's: {args.machine}, in ordinary use, on simulated signals.** Written by `tools/measure_body.py --runs "
