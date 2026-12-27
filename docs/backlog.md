@@ -36,7 +36,7 @@ Closing one removes its line in the commit that does the work.
 **Next free ID: XA-050** (XA-042 is on the branch `body-link`).
 
 ## Waiting on the PI
-- **XA-048** WELFARE: close the swap of the two lamps' LEDs before an animal sits in the rig. The eye lamp with its lens on our driver gives 45 to 128 W/m² at the eyes, of 90 for all lamps together (COMPUTED by wl-xgaze); today only the labels prevent it. Put to the PI, as a question of its own with that figure, whether our driver gets an identity check, if possible the same small circuit as the eye lamp's. — 2026-12-27, [the lamp's limit](superpowers/specs/2026-12-27-lamp-limit-design.md) — waits on: what the check can do (our circuit's builder, wl-xgaze), then the PI
+- **XA-048** WELFARE: close the swap of the two lamps' LEDs before an animal sits in the rig. The eye lamp with its lens on our driver gives about 45 to 130 W/m² at the eyes, outermost 155, of 90 for all lamps together (COMPUTED by wl-xgaze's reviewer); today only the labels prevent it. Put to the PI, as a question of its own with that figure, whether our driver gets an identity check, if possible the same small circuit as the eye lamp's. — 2026-12-27, [the lamp's limit](superpowers/specs/2026-12-27-lamp-limit-design.md) — waits on: what the check can do (our circuit's builder, wl-xgaze), then the PI
 - **XA-006** The design's changes for the Basler cameras: the PI's review of the rest; the lamps' modes and the body views were decided on 2026-12-24. — 2026-12-24, [the draft](superpowers/specs/2026-12-24-basler-changes.md) — waits on: the PI
 
 ## Waiting on hardware
