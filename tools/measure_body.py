@@ -523,7 +523,7 @@ def _wet_session(job) -> dict[str, np.ndarray]:
 def juice_tables(machine: str) -> list[str]:
     sorts = [(dries, True) for dries in DRIES_S] + [(DRIES_S[1], False)]
     jobs = [(*sort, every, seed) for sort in sorts for every in EVERY for seed in WET_SEEDS]
-    with ProcessPoolExecutor(3) as pool:
+    with ProcessPoolExecutor(2) as pool:
         done = list(pool.map(_wet_session, jobs))
     of: dict = {}
     for (*which, _), one in zip(jobs, done):
@@ -548,7 +548,7 @@ def juice_tables(machine: str) -> list[str]:
              f"- **Each cell** is {len(WET_SEEDS)} sessions of {WET_S / 60:g} minutes, seeds {WET_SEEDS[0]} to {WET_SEEDS[-1]}, counted from {QUIET_S:g} s on: the standard session's breath and "
              f"movement, and a drop at every reward. *Unevenly*: each interval by up to {100 * UNEVEN:g} % more or less. C++'s `Rewards` and `Body`, blocks of {BLOCK_MS} ms, the settings of `tests/test_body.py`.",
              "- **False:** a breath in or out that was sent and has no true one of its kind within 300 ms, one for one, as in `tests/test_body.py`. **Found:** of ALL true breaths in and out.",
-             f"- **The link:** no message lost; the begin arrives {BEGUN_MS:g} ms before the drop (ASSUMED), the end at the drop unless it says how late; one dose a reward. "
+             f"- **The link:** no message lost; the begin arrives {BEGUN_MS:g} ms before the drop (ASSUMED), the end at the drop unless it says how late; one dose a reward; lab time exact, its errors said to be 0. "
              f"`dry_ms` *right* is what the simulated probe is given to dry, {DRY:.2f} times the drop's time constant, after which {100 * np.exp(-DRY):.0f} % of it is left.", ""]
     for k, (dries, quiet) in enumerate(sorts, 1):
         lines += [f"## {k}. A drop dries with {dries:g} s (`dry_ms` right: {1000 * DRY * dries:.0f}), the drops begin {f'after {QUIET_S:g} s of quiet' if quiet else 'at once'}", "",

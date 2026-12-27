@@ -21,7 +21,7 @@ from wl_xspectator.rewardsref import EVER, OPEN_MOST, LabTime, Rewards, RewardSe
 MS = 1_000_000
 T0 = START_NS  # the program's clock at the tests' 0 ms
 LAB0 = 1_798_300_800_000_000_000  # and lab time then
-LAB = LabTime(T0 + 77 * MS, LAB0 + 77 * MS)
+LAB = LabTime(T0 + 77 * MS, LAB0 + 77 * MS, 0)
 NO_LAB = LabTime()
 SET = RewardSettings(dry_ms=5000, silent_ms=3000, reward_most_ms=50_000)
 DRY, WET, UNKNOWN = Probe
@@ -31,9 +31,10 @@ def begins(sequence, reward=1, run=1) -> Message:
     return Message(State.BEGINS, run, sequence, reward=reward, asked=1)
 
 
-def ended(sequence, reward=1, run=1, last_ms=None, given=1, not_given=0, unsure=0) -> Message:
-    return Message(State.ENDED, run, sequence, reward=reward, asked=given + not_given + unsure, given=given, not_given=not_given, unsure=unsure,
-                   last_dose_lab_ns=0 if last_ms is None else LAB0 + round(last_ms * MS))
+def ended(sequence, reward=1, run=1, last_ms=None, given=1, not_given=0, unsure=0, error_ns=0) -> Message:
+    last_ns = 0 if last_ms is None else LAB0 + round(last_ms * MS)
+    return Message(State.ENDED, run, sequence, reward=reward, lab_ns=last_ns, lab_error_ns=error_ns if last_ns else rewardmsg.UNKNOWN_ERROR,
+                   asked=given + not_given + unsure, given=given, not_given=not_given, unsure=unsure, last_dose_lab_ns=last_ns)
 
 
 def none_yet(run=1) -> Message:
@@ -48,42 +49,48 @@ def sent(*messages, until_ms: float) -> list[tuple[float, Message]]:
     return sorted(out, key=lambda one: one[0])
 
 
-def asked(messages, at_ns, lab=LAB, settings=SET) -> list[tuple[Probe, int]]:
-    """What Python says at each of the times, in order, after the messages [(arrived_ns, message)] that arrived by then."""
-    link, out, left = Rewards(settings), [], list(messages)
-    for now in at_ns:
-        while left and left[0][0] <= now:
-            arrived, m = left.pop(0)
-            link.message(m, arrived, lab)
-        out.append(link.at(now))
-    return out
+def answers(folder, steps, lab=LAB, settings=SET) -> list[tuple[int, Probe, int]]:
+    """All that both languages say, (when, probe, since), over the steps [(ns, a message that arrived then, or None: a question)], in order."""
+    link, said, times = Rewards(settings), [], []
+    for now, m in steps:
+        if m is None:
+            said.append(link.at(now))
+        else:
+            link.message(m, now, lab, said.append)
+        times += [now] * (len(said) - len(times))
+    (folder / "link.json").write_text(json.dumps({"settings": astuple(settings), "lab": astuple(lab), "steps": [
+        (at, m and list(rewardmsg.encode(m))) for at, m in steps]}))
+    subprocess.run([rp.REPLAY, "--rewards", folder / "link.json", "--out", folder / "link.out"], check=True)
+    assert [(Probe(probe), since) for probe, since in json.loads((folder / "link.out").read_text())] == said
+    assert all(since <= now for now, (_, since) in zip(times, said))
+    return [(now, *one) for now, one in zip(times, said)]
+
+
+def in_order(messages, times) -> list[tuple[int, Message | None]]:
+    """The messages and a question at each of the times, a message first when both are at one."""
+    return sorted([*messages, *((at, None) for at in times)], key=lambda step: (step[0], step[1] is None))
 
 
 def as_link(messages, lab=LAB, settings=SET) -> dict:
-    return {"settings": astuple(settings), "messages": [(at, list(rewardmsg.encode(m))) for at, m in messages], "lab": [lab.program_ns, lab.lab_ns]}
+    return {"settings": astuple(settings), "messages": [(at, list(rewardmsg.encode(m))) for at, m in messages], "lab": astuple(lab)}
 
 
-def cpp_asked(folder, messages, at_ns, lab=LAB, settings=SET) -> list[tuple[Probe, int]]:
-    (folder / "link.json").write_text(json.dumps(as_link(messages, lab, settings) | {"at": at_ns}))
-    subprocess.run([rp.REPLAY, "--rewards", folder / "link.json", "--out", folder / "link.out"], check=True)
-    return [(Probe(probe), since) for probe, since in json.loads((folder / "link.out").read_text())]
+def changes(said) -> list[tuple[Probe, float]]:
+    """Each change of what is said, and since when it is said to hold, ms; the start's `unknown` left out."""
+    out = []
+    for _, probe, since in said:
+        if since != EVER and (not out or out[-1][0] is not probe):
+            out.append((probe, (since - T0) / MS))
+    return out
 
 
 @pytest.fixture
 def held(tmp_path):
-    """The stretches that both languages say, asked every ms: [(probe, from ms)], the start's `unknown` left out."""
+    """The stretches that both languages say, asked every ms: [(probe, from ms)]."""
 
     def ask(messages, until_ms: int, lab=LAB, settings=SET) -> list[tuple[Probe, float]]:
         messages = [(T0 + round(at * MS), m) for at, m in messages]
-        times = [T0 + ms * MS for ms in range(until_ms)]
-        said = asked(messages, times, lab, settings)
-        assert cpp_asked(tmp_path, messages, times, lab, settings) == said
-        assert all(since <= now for (_, since), now in zip(said, times))
-        out = []
-        for one in said:
-            if one[1] != EVER and (not out or out[-1][0] is not one[0]):
-                out.append((one[0], (one[1] - T0) / MS))
-        return out
+        return changes(answers(tmp_path, in_order(messages, [T0 + ms * MS for ms in range(until_ms)]), lab, settings))
 
     return ask
 
@@ -114,6 +121,23 @@ def test_an_end_that_comes_late_counts_from_the_last_dose_and_is_waited_for(held
 ])
 def test_what_an_end_says_of_its_doses_says_when_it_is_dry(held, end, dry_ms):
     assert held(sent((100, none_yet()), (2000, begins(1)), (8000, end), until_ms=20_000), 20_000) == [(DRY, 100), (WET, 2000), (DRY, dry_ms)]
+
+
+@pytest.mark.parametrize("error_ns, lab_error_ns, last_ms, dry_ms", [
+    (0, 0, 2300, 7300),
+    (400 * MS, 0, 2300, 7700),
+    (400 * MS, 300 * MS, 2300, 8000),  # both are added
+    (4000 * MS, 4000 * MS, 2300, 8000 + 5000),  # but no dose comes after its end was told
+    (rewardmsg.UNKNOWN_ERROR, 0, 2300, 8000 + 5000), (0, rewardmsg.UNKNOWN_ERROR, 2300, 8000 + 5000),
+    (0, 0, -8000, 2000 + 5000),  # nor any before its begin: lab time was set
+    (400 * MS, 0, 1900, 2300 + 5000),
+])
+def test_the_last_doses_time_is_believed_as_far_as_its_error_and_its_begin_allow(held, error_ns, lab_error_ns, last_ms, dry_ms):
+    link = sent((100, none_yet()), (2000, begins(1)), (8000, ended(2, last_ms=last_ms, error_ns=error_ns)), until_ms=20_000)
+    stretch = [(DRY, 100), (WET, 2000), (DRY, max(dry_ms, 8000))]
+    assert held(link, 20_000, lab=replace(LAB, error_ns=lab_error_ns)) == stretch
+    soon = sent((100, none_yet()), (2000, begins(1)), (2310, ended(2, last_ms=last_ms, error_ns=error_ns)), until_ms=20_000)
+    assert held(soon, 20_000, lab=replace(LAB, error_ns=lab_error_ns)) == [(DRY, 100), (WET, 2000), (DRY, min(dry_ms, 2310 + 5000))]
 
 
 def test_an_end_without_juice_leaves_the_juice_of_before_to_dry(held):
@@ -165,6 +189,80 @@ def test_rewards_that_overlap_each_need_their_own_end(held):
     assert held(swapped, 9000) == [(DRY, 100), (WET, 1000), (DRY, 7000)]
 
 
+def test_a_begin_that_comes_again_opens_nothing_again(held):
+    """Neither by a newer message, nor by a copy of the run before."""
+    twice = sent((100, none_yet()), (1000, begins(1)), (1500, begins(2)), (2000, ended(3)), until_ms=60_000)
+    assert held(twice, 60_000) == [(DRY, 100), (WET, 1000), (DRY, 7000)]
+    late_copy = [(100, none_yet()), (1000, begins(1)), (1500, ended(2)), (1503, none_yet(2)), (1504, begins(1)), (1505, ended(2)),
+                 *((1503 + 1000 * k, none_yet(2)) for k in range(1, 70))]
+    assert held(late_copy, 70_000) == [(DRY, 100), (WET, 1000), (DRY, 6500)]
+    lost_end = [(100, none_yet()), (1000, begins(1)), (1003, none_yet(2)), (1004, begins(1)), *((1003 + 1000 * k, none_yet(2)) for k in range(1, 70))]
+    assert held(lost_end, 70_000) == [(DRY, 100), (WET, 1000), (UNKNOWN, 51_000), (DRY, 56_000)]
+
+
+def test_the_run_before_is_not_listened_to_any_more(held):
+    """Two senders alive at once: the one first heard of last counts. The other's messages do not even keep the link alive."""
+    both = [(100, none_yet()), (1000, begins(1)), *((1000 * k + 300 * run, m) for k in range(2, 100) for run, m in (
+        (0, begins(1)), (1, none_yet(2))) if not run or k < 80)]
+    assert held(sorted(both, key=lambda one: one[0]), 100_000) == [(DRY, 100), (WET, 1000), (UNKNOWN, 51_000), (DRY, 56_000), (UNKNOWN, 82_300)]
+
+
+# ---- The program's clock is set -----------------------------------------------------------------------------------------
+
+
+def set_back(folder, before, back_to_ms: float, m: Message | None, for_s: int, settings=SET) -> list[tuple[Probe, float]]:
+    """What is said from the moment the clock goes back to `back_to_ms` on, after the messages `before`, ms from that moment: `m` comes
+    each second (None: nothing does), and the finder asks every 100 ms."""
+    old = in_order([(T0 + round(at * MS), one) for at, one in before], [T0 + round(before[-1][0] * MS) + 500 * MS])
+    start = T0 + round(back_to_ms * MS)
+    new = in_order([(start + k * 1000 * MS, m) for k in range(for_s)] if m else [], [start + k * 100 * MS for k in range(10 * for_s)])
+    said = answers(folder, old + new, settings=settings)
+    first = next(i for i, (now, *_) in enumerate(said) if now == start and i >= len(old))
+    return [(probe, since - back_to_ms) for probe, since in changes(said[first:])]
+
+
+HOUR_MS = 3_600_000
+
+
+def test_a_clock_set_back_leaves_the_probe_wet_no_longer_than_a_reward_and_its_drying(tmp_path):
+    first, begin, end = none_yet(), begins(1), ended(2)
+    at = 2 * HOUR_MS
+    dried = sent((at, first), (at + 1000, begin), (at + 1100, end), until_ms=at + 20_000)
+    assert set_back(tmp_path, dried, HOUR_MS, end, 100) == [(DRY, 0)]
+    drying = sent((at, first), (at + 1000, begin), (at + 1100, end), until_ms=at + 3000)  # last heard 1 s after its end, 4 s before it is dry
+    assert set_back(tmp_path, drying, HOUR_MS, end, 100) == [(WET, 0), (DRY, 4000)]
+    open_ = [(at, first), (at + 1000, begin)]
+    assert set_back(tmp_path, open_, HOUR_MS, begin, 100) == [(WET, 0), (UNKNOWN, 50_000)]
+    assert set_back(tmp_path, open_, HOUR_MS, none_yet(2), 100) == [(WET, 0), (UNKNOWN, 50_000), (DRY, 55_000)]
+    assert set_back(tmp_path, open_, HOUR_MS, end, 100) == [(WET, 0), (DRY, 5000)]
+
+
+def test_a_clock_set_back_does_not_hide_that_the_link_is_silent(tmp_path):
+    at = 2 * HOUR_MS
+    assert set_back(tmp_path, [(at, none_yet())], HOUR_MS, None, 60) == [(DRY, 0), (UNKNOWN, 3000)]
+    # It was silent already, and the clock goes back to before, or to just after, the last message: it still is
+    for back_to in (at - HOUR_MS, at + 1000):
+        steps = [(at, none_yet()), (at + 9000, None), *((back_to + 100 * k, None) for k in range(100)), (back_to + 10_000, none_yet())]
+        said = answers(tmp_path, [(T0 + ms * MS, m) for ms, m in steps])
+        assert [probe for _, probe, _ in said] == [UNKNOWN, DRY, *[UNKNOWN] * 102, DRY], back_to
+
+
+def test_both_languages_say_the_same_when_the_clock_is_set_at_any_time(tmp_path):
+    rng = np.random.default_rng(34)
+    for k in range(20):
+        settings = RewardSettings(float(rng.uniform(100, 8000)), float(rng.uniform(1100, 4000)), float(rng.uniform(1500, 15_000)))
+        steps = in_order(random_link(rng, 200.0, 4.0), [T0 + int(x) for x in rng.integers(0, 200 * 10**9, 2000)])
+        by_ns = 0
+        for i, (now, m) in enumerate(steps):
+            if rng.random() < 0.005:
+                by_ns += int(rng.choice([-1, 1, -1000]) * rng.integers(1, 5 * 10**9))
+            steps[i] = (now + by_ns, m)
+        answers(tmp_path, steps, LAB, settings)
+
+
+# ---- More than is kept, and settings ------------------------------------------------------------------------------------
+
+
 def test_more_open_rewards_than_are_kept_stay_wet_for_as_long_as_the_first_could_be(held):
     many = [(100, none_yet()), *((1000 + 100 * i, begins(1 + i, i)) for i in range(OPEN_MOST + 1)),
             *((3000 + 100 * i, ended(20 + i, i, last_ms=1000)) for i in range(1, OPEN_MOST + 1))]
@@ -192,8 +290,9 @@ def random_link(rng, seconds: float, every_s: float) -> list[tuple[int, Message]
         doses = [int(x) for x in rng.integers(0, 3, 3) * (rng.random(3) < [0.9, 0.3, 0.3])]
         over = t + float(rng.exponential(1.0)) + (float(rng.uniform(0, 12)) if rng.random() < 0.3 else 0.0)
         last = LAB0 + round((t + 0.7 * (over - t)) * 1e9) if doses[0] and rng.random() < 0.7 else 0
+        lab = (LAB0 + round(over * 1e9), int(rng.choice([0, 300_000, 900_000_000, rewardmsg.UNKNOWN_ERROR]))) if last else (0, rewardmsg.UNKNOWN_ERROR)
         told.append((t, Message(State.BEGINS, 0, 0, source, number, asked=sum(doses))))
-        told.append((over, Message(State.ENDED, 0, 0, source, number, 0, rewardmsg.UNKNOWN_ERROR, sum(doses), *doses, last)))
+        told.append((over, Message(State.ENDED, 0, 0, source, number, *lab, sum(doses), *doses, last)))
         if rng.random() < 0.05:
             told.append((t + float(rng.uniform(0, 2)), none_yet()))
     out, told = [], sorted(told, key=lambda one: one[0])
@@ -215,14 +314,13 @@ def test_both_languages_say_the_same_of_random_links(tmp_path):
     for k in range(40):
         settings = RewardSettings(float(rng.uniform(100, 8000)), float(rng.uniform(1100, 4000)), float(rng.uniform(1500, 15_000)))
         link = random_link(rng, 200.0, float(rng.choice([1.0, 4.0, 15.0])))
-        times = sorted({*(at for at, _ in link), *(T0 + int(x) for x in rng.integers(0, 200 * 10**9, 4000))})
-        lab = LAB if k % 3 else NO_LAB
-        said = asked(link, times, lab, settings)
-        assert cpp_asked(tmp_path, link, times, lab, settings) == said, k
-        seen += [probe for probe, _ in said]
+        times = [T0 + int(x) for x in rng.integers(0, 200 * 10**9, 4000)]
+        lab = (LAB, NO_LAB, replace(LAB, error_ns=50_000_000), LabTime(LAB.program_ns, LAB.lab_ns))[k % 4]
+        said = answers(tmp_path, in_order(link, times), lab, settings)
+        seen += [probe for _, probe, _ in said]
         # What is said to have held since then was: no answer before spoke of a later moment otherwise
-        for (a, _), (b, since), then in zip(said, said[1:], times):
-            assert a is b or since > then, (k, since)
+        for (then, a, _), (_, b, since) in zip(said, said[1:]):
+            assert a is b or since >= then, (k, since)
     assert all(seen.count(probe) > len(seen) / 20 for probe in Probe)
 
 
@@ -230,15 +328,25 @@ def test_both_languages_say_the_same_of_random_links(tmp_path):
 
 
 def told_by(messages, frames: int, block_frames: int, settings=SET, lab=LAB) -> list[tuple[Probe, float]]:
-    """What a session's program tells the finder, asking before each block, with blocks that arrive with their last sample; each from
-    the first sample that was not taken yet at the earliest: `BodyRef`'s `rewards`."""
+    """What a session's program tells the finder: what each message changes, and what holds before each block, with blocks that arrive
+    with their last sample; each from the first sample that was not taken yet at the earliest: `BodyRef`'s `rewards`."""
     ends = np.minimum(np.arange(block_frames, frames + block_frames, block_frames), frames)
     step = round(1e9 / CARD.rate_hz)
-    out, before, taken = [], None, 0
-    for end, said in zip(ends.tolist(), asked(messages, [T0 + (end - 1) * step for end in ends.tolist()], lab, settings)):
+    link, left, out, before, taken = Rewards(settings), list(messages), [], None, 0
+
+    def give(said) -> None:
+        nonlocal before
         if said != before:
             out.append((said[0], (max(said[1], T0 + taken * step) - T0) / 1e9))
-        before, taken = said, end
+        before = said
+
+    for end in ends.tolist():
+        arrived = T0 + (end - 1) * step
+        while left and left[0][0] <= arrived:
+            at, m = left.pop(0)
+            link.message(m, at, lab, give)
+        give(link.at(arrived))
+        taken = end
     return out
 
 
@@ -247,7 +355,7 @@ def test_both_languages_find_the_same_breaths_with_rewards_losses_and_silences(t
     """The whole way: the messages' bytes, `Rewards`, `Body`. Beside it holes in the samples and the box's own "not measured"."""
     rng = np.random.default_rng([seed, 32])
     seconds = 150.0
-    link = random_link(rng, seconds, 15.0)
+    link = random_link(rng, seconds, 30.0)
     settings = RewardSettings(2000 + 500 * seed, 2500, 14_000)
     begun = {(m.run, m.reward): (at - T0) / 1e9 for at, m in reversed(link) if m.state is State.BEGINS}
     drops = tuple(simbody.Event("juice", at, at + 5) for at in sorted(begun.values()))
@@ -297,6 +405,33 @@ def test_both_languages_place_what_they_are_told_the_same_however_the_blocks_are
     if told[0][1] == 10.0:
         assert _whys(run, 10.0, 11.0) == {Why.REWARD} and _whys(run, 12.0, 13.0) == {Why.REWARDS_UNKNOWN}
         assert _whys(run, 13.0, 15.0) == {Why.REWARD} and _whys(run, 15.0, 16.0) == {Why.SENTINEL}
+
+
+def test_wet_goes_before_not_heard_in_a_millisecond_that_has_both(tmp_path):
+    """At 2000 samples a second the two halves of one: in either order."""
+    body = _body(simbody.Script(), 20.0)
+    told = [(Probe.WET, 10.0), (Probe.UNKNOWN, 10.0005), (Probe.WET, 12.0005), (Probe.DRY, 13.0)]
+    run = Foretold(body.volts["BREATH"], CARD.rate_hz, BREATH, BREATHS, body.volts["BARCODE_RAW"], body.gaps, told)
+    stretches = [(s.why, s.start_s, s.end_s) for s in run.spans if 10 <= s.start_s < 13]
+    assert stretches == [(Why.REWARD, 10.0, 10.001), (Why.REWARDS_UNKNOWN, 10.001, 12.0), (Why.REWARD, 12.0, 13.0)]
+    ns = [(int(probe), START_NS + round(since_s * 1e9), START_NS) for probe, since_s in told]
+    assert_same(_cpp(tmp_path, "BREATH", body.volts, body.gaps, BREATH, BREATHS, rewards=ns), run)
+
+
+@pytest.mark.parametrize("block_frames", [40, 5000, 20_000])
+def test_a_wet_stretch_between_two_blocks_is_told_whole(tmp_path, block_frames):
+    """Begin, end and drying all lie in one block of 2.5 or 10 s, and so does a silence: each is where it was, and no breath is told in it."""
+    settings = RewardSettings(dry_ms=2000, silent_ms=1500, reward_most_ms=50_000)
+    link = [*((1000 * k, none_yet()) for k in range(30)), (30_100, begins(1)), (30_250, ended(2, last_ms=30_150)),
+            *((30_250 + 1000 * k, ended(2, last_ms=30_150)) for k in (*range(1, 5), *range(7, 30)))]
+    link = [(T0 + round(at * MS), m) for at, m in link]
+    body = _body(simbody.Script(), 50.0)
+    run = Foretold(body.volts["BREATH"], CARD.rate_hz, BREATH, BREATHS, body.volts["BARCODE_RAW"], body.gaps,
+                   told_by(link, len(body.volts["BREATH"]), block_frames, settings))
+    stretches = [(s.why, s.start_s, s.end_s) for s in run.spans if s.why in (Why.REWARD, Why.REWARDS_UNKNOWN)]
+    assert stretches == [(Why.REWARD, 30.1, 32.15), (Why.REWARDS_UNKNOWN, 35.75, 37.25)]
+    assert not [e for e in run.events if 30.1 < e.found_s < 32.15 or 35.75 < e.found_s < 37.25] and len(run.events) > 20
+    assert_same(_cpp(tmp_path, "BREATH", body.volts, body.gaps, BREATH, BREATHS, block_frames=block_frames, link=as_link(link, settings=settings)), run)
 
 
 def test_the_pulse_has_no_rewards():

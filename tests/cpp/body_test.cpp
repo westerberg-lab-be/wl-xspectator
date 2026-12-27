@@ -17,6 +17,7 @@
 
 #include "allocations.hpp"
 #include "xspectator/body.hpp"
+#include "xspectator/rewards.hpp"
 
 using namespace xspectator;
 
@@ -561,10 +562,102 @@ TEST(Body, MoreIsToldThanIsKeptAndNoJuiceIsLeftOut) {
   ASSERT_GE(said.changes.size(), 2U);
   EXPECT_EQ(said.changes.front(), (BodyChange{BodyWhy::reward, 40'000 * kFrameNs}));
   EXPECT_EQ(said.changes.back(), (BodyChange{BodyWhy::starting, 40'380 * kFrameNs}));
-  std::int64_t wet = 0;
-  for (std::size_t i = 0; i + 1 < said.changes.size(); ++i)
-    if (said.changes[i].why == BodyWhy::reward) wet += said.changes[i + 1].time_ns - said.changes[i].time_ns;
-  EXPECT_GE(wet, 100'000'000);  // all ten
+  for (std::int64_t i = 0; i < 20; i += 2) {  // each wet one lies whole in one that was said
+    const std::int64_t from = (40'000 + 20 * i) * kFrameNs, to = from + 20 * kFrameNs;
+    bool whole = false;
+    for (std::size_t k = 0; k + 1 < said.changes.size(); ++k)
+      whole = whole || (said.changes[k].why == BodyWhy::reward && said.changes[k].time_ns <= from && said.changes[k + 1].time_ns >= to);
+    EXPECT_TRUE(whole) << i;
+  }
+}
+
+TEST(Body, AsManyChangesAsAreKeptAllHoldInTheirOrder) {
+  Body body(BodySensor::breath, card(), plain(), breaths());
+  const auto samples = session(24);
+  Said said;
+  feed(body, samples, 0, 40'000, 40, said);
+  said.changes.clear();
+  constexpr auto kMost = static_cast<std::int64_t>(Body::kToldMost);
+  for (std::int64_t i = 0; i < kMost; ++i) {
+    ASSERT_TRUE(body.reward(i % 2 ? Probe::dry : Probe::wet, (40'100 + 20 * i) * kFrameNs));
+  }
+  feed(body, samples, 40'000, 42'000, 2'000, said);
+  ASSERT_EQ(said.changes.size(), Body::kToldMost);
+  for (std::int64_t i = 0; i < kMost; ++i)
+    EXPECT_EQ(said.changes[static_cast<std::size_t>(i)], (BodyChange{i % 2 ? BodyWhy::starting : BodyWhy::reward, (40'100 + 20 * i) * kFrameNs}));
+}
+
+namespace {
+
+/// The breaths of 60 s and a reward at 30.1 s whose juice, a dose at 30.15 s, is dry at 32.15 s, told by a `Rewards`. The samples from
+/// 30 s on come as one block of `long_ms`, or, held up, in the usual blocks of 20 ms that all arrive `long_ms` later.
+Said a_reward(std::int64_t long_ms, bool held_up) {
+  constexpr std::int64_t kMs = 1'000'000, kLongFrom = 30'000 * kMs, kBegin = 30'100 * kMs;
+  const bodymsg::LabTime lab{0, 1'000'000 * kMs, 0, true};
+  rewardmsg::Message first, begin, end;
+  first.run = begin.run = end.run = 1;
+  begin.state = rewardmsg::State::begins;
+  end.state = rewardmsg::State::ended;
+  begin.sequence = begin.reward = end.reward = 1;
+  end.sequence = 2;
+  begin.asked = end.asked = end.given = 1;
+  end.lab_ns = end.last_dose_lab_ns = lab.lab_ns + kBegin + 50 * kMs;
+  end.lab_error_ns = 0;
+  std::vector<std::pair<std::int64_t, rewardmsg::Message>> in;
+  for (std::int64_t s = 0; s <= 30; ++s) in.emplace_back(1000 * s * kMs, first);
+  in.emplace_back(kBegin, begin);
+  for (std::int64_t s = 0; s < 29; ++s) in.emplace_back(kBegin + (150 + 1000 * s) * kMs, end);
+
+  const auto samples = session(60);
+  Body body(BodySensor::breath, card(), plain(), breaths());
+  Rewards rewards({2000, 6000, 50'000});
+  const auto tell = [&](const Rewards::Now& now) { EXPECT_TRUE(body.reward(now.probe, now.since_ns)); };
+  Said said;
+  std::size_t next = 0;
+  for (std::uint64_t at = 0; at < 120'000;) {
+    const bool longer = !held_up && at == 60'000;
+    const std::uint64_t to = at + (longer ? static_cast<std::uint64_t>(2 * long_ms) : 40);
+    daq::Block block = cut(samples, at, to);
+    if (held_up && at >= 60'000) block.arrived_ns = std::max(block.arrived_ns, kLongFrom + long_ms * kMs);
+    for (; next < in.size() && in[next].first <= block.arrived_ns; ++next) rewards.message(in[next].second, in[next].first, lab, tell);
+    tell(rewards.at(block.arrived_ns));
+    for (const BodyEvent& e : body.block(block)) said.events.push_back(e);
+    for (const BodyChange& c : body.changes())
+      if (c.time_ns >= kLongFrom) said.changes.push_back(c);
+    at = to;
+  }
+  return said;
+}
+
+std::size_t told_while_wet(const Said& said) {
+  return static_cast<std::size_t>(std::count_if(said.events.begin(), said.events.end(), [](const BodyEvent& e) {
+    return e.found_ns >= 30'100'000'000 && e.found_ns < 32'150'000'000;
+  }));
+}
+
+}  // namespace
+
+TEST(Body, AWetStretchIsTheSameHoweverLongTheBlockItLiesIn) {
+  for (const std::int64_t long_ms : {20, 2500, 10'000}) {
+    const Said said = a_reward(long_ms, false);
+    ASSERT_GE(said.changes.size(), 2U) << long_ms;
+    EXPECT_EQ(said.changes[0], (BodyChange{BodyWhy::reward, 30'100'000'000})) << long_ms;
+    EXPECT_EQ(said.changes[1], (BodyChange{BodyWhy::starting, 32'150'000'000})) << long_ms;
+    EXPECT_EQ(told_while_wet(said), 0U) << long_ms;
+    EXPECT_GT(said.events.size(), 40U) << long_ms;
+  }
+}
+
+TEST(Body, AWetStretchInBlocksThatWereHeldUpIsTold) {
+  for (const std::int64_t late_ms : {1000, 2500, 4000}) {
+    const Said said = a_reward(late_ms, true);
+    ASSERT_GE(said.changes.size(), 2U) << late_ms;
+    EXPECT_EQ(said.changes[0].why, BodyWhy::reward) << late_ms;
+    EXPECT_NEAR(static_cast<double>(said.changes[0].time_ns), 30.1e9, 1e5) << late_ms;  // the drift allowed for the card's clock is in it
+    EXPECT_GE(said.changes[1].time_ns, 32'150'000'000) << late_ms;  // later where the card's clock was believed anew in it
+    EXPECT_EQ(told_while_wet(said), 0U) << late_ms;
+    EXPECT_GT(said.events.size(), 40U) << late_ms;
+  }
 }
 
 TEST(Body, WithoutTheCardsDelayTheTimesAreArrivals) {

@@ -601,7 +601,7 @@ struct Body::State {
   void tell(Probe state, std::int64_t since_ns) noexcept {
     while (told_count > 0 && told[told_count - 1].since_ns >= since_ns) --told_count;
     if ((told_count > 0 ? told[told_count - 1].probe : probe) == state) return;
-    if (told_count == told.size()) {  // more than any program tells between two blocks: rather wet too early than too late
+    if (told_count == told.size()) {  // rather wet too early than too late
       const Probe before = probe;
       first_holds();
       if (probe == Probe::dry) probe = before;
@@ -884,7 +884,7 @@ struct Body::State {
     Probe probe;
     std::int64_t since_ns;
   };
-  std::array<Told, 8> told{};
+  std::array<Told, kToldMost> told{};
   std::size_t told_count = 0;
 
   // The stretch without a gap:

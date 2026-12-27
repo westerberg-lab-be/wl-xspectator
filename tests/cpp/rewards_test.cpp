@@ -10,6 +10,8 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "allocations.hpp"
 #include "xspectator/rewards.hpp"
@@ -56,16 +58,18 @@ TEST(Rewards, RefusesASettingThatCannotBeByName) {
 
 TEST(Rewards, AnUnsureDoseCountsFromTheEndsArrivalAlsoAfterASureOne) {
   const bodymsg::LabTime lab{0, 1'000'000 * kMs, 0, true};
+  const auto give = [](const Rewards::Now&) {};
   for (const std::uint16_t unsure : {0, 1}) {
     Rewards rewards({5000, 3000, 50'000});
-    rewards.message(message(State::begins, 1), 1000 * kMs, lab);
+    rewards.message(message(State::begins, 1), 1000 * kMs, lab, give);
     Message end = message(State::ended, 2);
     end.unsure = unsure;
     end.asked = static_cast<std::uint16_t>(1 + unsure);
-    end.last_dose_lab_ns = lab.lab_ns + 1100 * kMs;
-    rewards.message(end, 3000 * kMs, lab);
+    end.lab_ns = end.last_dose_lab_ns = lab.lab_ns + 1100 * kMs;
+    end.lab_error_ns = 0;
+    rewards.message(end, 3000 * kMs, lab, give);
     const std::int64_t dry_ns = (unsure ? 8000 : 6100) * kMs;
-    for (std::int64_t at = 3500; at < 9000; at += 500) rewards.message(end, std::min(at * kMs, dry_ns - 1), lab);  // it is heard
+    for (std::int64_t at = 3500; at < 9000; at += 500) rewards.message(end, std::min(at * kMs, dry_ns - 1), lab, give);  // it is heard
     EXPECT_EQ(rewards.at(dry_ns - 1).probe, Probe::wet);
     EXPECT_EQ(rewards.at(dry_ns).probe, Probe::dry);
     EXPECT_EQ(rewards.at(dry_ns).since_ns, dry_ns);
@@ -76,12 +80,27 @@ TEST(Rewards, TimesAtTheEndsOfTheirRangeDoNoHarm) {
   constexpr std::int64_t kMost = std::numeric_limits<std::int64_t>::max();
   Rewards rewards({5000, 3000, 50'000});
   Message end = message(State::ended, 1);
-  end.last_dose_lab_ns = kMost;
-  rewards.message(end, 1000 * kMs, {kMost / 2, 1, 0, false});
+  end.lab_ns = end.last_dose_lab_ns = kMost;
+  end.lab_error_ns = rewardmsg::kUnknownError - 1;
+  const auto give = [](const Rewards::Now&) {};
+  rewards.message(end, 1000 * kMs, {kMost / 2, 1, rewardmsg::kUnknownError - 1, false}, give);
   EXPECT_EQ(rewards.at(5999 * kMs).probe, Probe::unknown);  // the link is silent
-  rewards.message(end, 5999 * kMs, {});
+  rewards.message(end, 5999 * kMs, {}, give);
   EXPECT_EQ(rewards.at(5999 * kMs).probe, Probe::wet);  // counted from its arrival
   EXPECT_EQ(rewards.at(6000 * kMs).probe, Probe::dry);
+}
+
+TEST(Rewards, AMessageTellsWhatHeldUntilItAndWhatHoldsFromItOn) {
+  Rewards rewards({2000, 3000, 50'000});
+  std::vector<std::pair<Probe, std::int64_t>> told;
+  const auto give = [&](const Rewards::Now& now) { told.emplace_back(now.probe, now.since_ns / kMs); };
+  rewards.message(message(State::none_yet, 0), 1000 * kMs, {}, give);
+  rewards.message(message(State::begins, 1), 9000 * kMs, {}, give);
+  rewards.message(message(State::ended, 2), 9500 * kMs, {}, give);
+  ASSERT_EQ(told.size(), 6U);
+  told.erase(told.begin());  // of before the first
+  EXPECT_EQ(told, (std::vector<std::pair<Probe, std::int64_t>>{
+                      {Probe::dry, 1000}, {Probe::unknown, 4000}, {Probe::wet, 9000}, {Probe::wet, 9000}, {Probe::wet, 9000}}));
 }
 
 TEST(Rewards, NothingIsAllocatedOnTheWayToTheFinder) {
@@ -105,6 +124,7 @@ TEST(Rewards, NothingIsAllocatedOnTheWayToTheFinder) {
   std::array<float, 40> samples{};
   std::array<int, 11> said{};
   bool taken = true;
+  const auto tell = [&](const Rewards::Now& now) { taken = body.reward(now.probe, now.since_ns) && taken; };
   {
     CountAllocations counted;
     for (std::uint64_t k = 0; k < 3000; ++k) {  // 30 s in blocks of 10 ms
@@ -115,9 +135,8 @@ TEST(Rewards, NothingIsAllocatedOnTheWayToTheFinder) {
       const daq::Block block{k, 20 * k, static_cast<std::int64_t>(20 * k + 19) * 500'000, 20, samples};
       const auto sequence = static_cast<std::uint32_t>(k / 100);
       if (k % 100 == 50 && (k < 1500 || k > 2000))  // each second one, but for a silence
-        rewards.message(message(sequence % 12 == 1 ? State::begins : State::ended, sequence, sequence / 12), block.arrived_ns, {});
-      const Rewards::Now now = rewards.at(block.arrived_ns);
-      taken = body.reward(now.probe, now.since_ns) && taken;
+        rewards.message(message(sequence % 12 == 1 ? State::begins : State::ended, sequence, sequence / 12), block.arrived_ns, {}, tell);
+      tell(rewards.at(block.arrived_ns));
       body.block(block);
       ++said[static_cast<std::size_t>(body.why())];
     }

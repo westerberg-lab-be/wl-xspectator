@@ -117,10 +117,14 @@ class Body {
   /// None either when `after_ns` is later than the last sample by more than the longest interval: samples that stopped
   /// coming predict nothing.
   std::optional<Predicted> at(double phase, std::int64_t after_ns) const noexcept;
+  /// So many changes of the probe are kept that no sample has reached yet. With more, the first of them holds from the next sample on if
+  /// it is no `dry`; a `dry` is left out. So the probe may be not dry for longer than it was, never for shorter.
+  static constexpr std::size_t kToldMost = 8;
   /// From `since_ns` on the breath probe is `probe`, until told otherwise: samples placed at or after it are a gap while it is
-  /// wet (`reward`) or unknown (`rewards_unknown`). A sample already taken stays as it was. Told before each `block`, and on the
-  /// thread that calls `block`; what holds already may be told again. What is told later replaces what was to hold from its
-  /// `since_ns` on. Dry until first told. False, and nothing is changed, for the pulse clip's `Body` or a `probe` that is none.
+  /// wet (`reward`) or unknown (`rewards_unknown`). A sample already taken stays as it was. Told every change, in order, before the
+  /// `block` that reaches it (rewards.hpp says how), on the thread that calls `block`; what holds already may be told again. What is
+  /// told later replaces what was to hold from its `since_ns` on. Dry until first told. False, and nothing is changed, for the pulse
+  /// clip's `Body` or a `probe` that is none.
   [[nodiscard]] bool reward(Probe probe, std::int64_t since_ns) noexcept;
   /// The card is gone: `card` until good samples come again.
   void lost() noexcept;

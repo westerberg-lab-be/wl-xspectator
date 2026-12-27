@@ -124,10 +124,11 @@ A drop of juice on the breath probe looks like a breath. So that none is taken f
 - **Every begin has its end** (confirmed), also when doses were not given or nobody knows (`not_given`, `unsure`). It is sent when the result is known, up to about 42 s after the first pulse,
   and breath stays not measured until then.
 - **`last_dose_lab_ns`, new on 2026-12-27 in version 1** (offset 48, before zero bytes): in an end, the lab time of the last **confirmed** dose, also when others are unsure; 0 when none was confirmed or its time
-  is not known. A time with `given` 0, or one later than `lab_ns`, is refused. With it a late end costs breath nothing as long as it comes before the probe is dry; with an `unsure` dose we count from the end's arrival.
+  is not known. **Give 0 as well when it would lie after `lab_ns`** (lab time stepped back, or the button's `lab_ns` is only the best you know): a time later than `lab_ns`, or one with `given` 0, makes us refuse the whole end. With it a late end costs breath nothing as long as it comes before the probe is dry; with an `unsure` dose, or a `lab_error_ns` that is unknown, we count from the end's arrival. A known error is added to the drying.
 - **Each twice, a few ms apart, and the last again once a second** from the sender's start on, state 0 before any reward, for as long as your session program runs, in a task or not (confirmed). Without it breath is "not measured, reward times not
   heard", since silence cannot be told from a lost link.
 - **The lab time is that of the request, so the juice comes later.** By how much is not measured here. Of an end it is that of when the result was known; of the button's the best wl-xcon knows.
+- **Only one sender at a time:** of two alive at once we follow the one first heard of last and drop the other's messages, so its rewards are not seen.
 - **The port** is the rig's configuration's, on the direct link to the camera computer.
 
 Nothing reads it in a session yet: here are the format, with its reader in C++ and in Python, and what the breath finder makes of it, in simulation.

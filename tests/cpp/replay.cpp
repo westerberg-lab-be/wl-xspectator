@@ -34,17 +34,18 @@
 //                     With "save": {"path", "sensor_file", "run", "opened_ns", "lab": [program_ns, lab_ns, error_ns, rig_clock]},
 //                     it also writes that `body.bin` as a session would: the state before the first block, then what each gave.
 //                     With "rewards": [[probe, since_ns, told_ns], ...], `Body::reward` is told each before the first block that arrives at
-//                     or after told_ns. With "link": {"settings", "messages", "lab"} as below, a `Rewards` is asked before each block,
-//                     as a session's program would, and "link" is what it said each time it changed.
+//                     or after told_ns. With "link": {"settings", "messages", "lab"} as below, a `Rewards` gets each message
+//                     that arrived by a block and is asked before the block, as a session's program would, and "link" is what it said each
+//                     time it changed: "messages" is [[arrived_ns, the 64 bytes as numbers], ...].
 //   xspectator_replay --body-messages FILE --out FILE
 //                     `bodymsg::decode` over each 80 bytes: a u8, taken or refused, and then what `encode` makes of it (0s
 //                     when refused)
 //   xspectator_replay --reward-messages FILE --out FILE
 //                     the same of `rewardmsg::decode`, over each 64 bytes
 //   xspectator_replay --rewards FILE --out FILE
-//                     `Rewards` over a JSON object: "settings": [dry_ms, silent_ms, reward_most_ms], "messages": [[arrived_ns, the 64
-//                     bytes as numbers], ...], "lab": [program_ns, lab_ns], and "at": times in order, each asked after the messages
-//                     that arrived by then. Writes [probe, since_ns] for each.
+//                     `Rewards` over a JSON object: "settings": [dry_ms, silent_ms, reward_most_ms], "lab": [program_ns, lab_ns,
+//                     error_ns], and "steps": [[ns, a message's 64 bytes as numbers, or null], ...] in order: a message that arrived
+//                     then, or a question. Writes [probe, since_ns] for each time it says it: twice for a message, once for a question.
 //   xspectator_replay --rates FILE --out FILE [--breath 1]
 //                     `Rates` told what the file's JSON list says (tests/test_rates.py writes it): [why, time_ns], a change, or
 //                     [kind, found_ns, time_ns, error_ms, one_missed], an event. After each a page step with it as the heart, or the breath, one a line
@@ -321,25 +322,27 @@ int say_barcode(std::map<std::string, std::string>& args) {
   return out ? 0 : 1;
 }
 
+RewardSettings reward_settings(const nlohmann::json& of) { return {of.at(0).get<double>(), of.at(1).get<double>(), of.at(2).get<double>()}; }
+bodymsg::LabTime lab_time(const nlohmann::json& of) { return {of.at(0).get<std::int64_t>(), of.at(1).get<std::int64_t>(), of.at(2).get<std::uint32_t>(), false}; }
+rewardmsg::Message reward_message(const nlohmann::json& of) {
+  const auto numbers = of.get<std::vector<std::uint8_t>>();
+  const auto message = rewardmsg::decode(std::as_bytes(std::span(numbers)));
+  if (!message) throw std::runtime_error("a message of a reward that is none");
+  return *message;
+}
+
 /// A `Rewards` and the messages it is still to get.
 class Link {
  public:
-  explicit Link(const nlohmann::json& ask)
-      : rewards_({ask.at("settings").at(0).get<double>(), ask.at("settings").at(1).get<double>(), ask.at("settings").at(2).get<double>()}) {
-    lab_.program_ns = ask.at("lab").at(0).get<std::int64_t>();
-    lab_.lab_ns = ask.at("lab").at(1).get<std::int64_t>();
-    for (const auto& one : ask.at("messages")) {
-      const auto numbers = one.at(1).get<std::vector<std::uint8_t>>();
-      const auto message = rewardmsg::decode(std::as_bytes(std::span(numbers)));
-      if (!message) throw std::runtime_error("a message of a reward that is none");
-      messages_.push_back({one.at(0).get<std::int64_t>(), *message});
-    }
+  explicit Link(const nlohmann::json& ask) : rewards_(reward_settings(ask.at("settings"))), lab_(lab_time(ask.at("lab"))) {
+    for (const auto& one : ask.at("messages")) messages_.push_back({one.at(0).get<std::int64_t>(), reward_message(one.at(1))});
   }
-  /// What holds at `now_ns`, after every message that arrived by then.
-  Rewards::Now at(std::int64_t now_ns) {
+  /// All that is to be told before a block that arrived at `now_ns`: what every message that arrived by then changes, and what holds.
+  template <class Give>
+  void before(std::int64_t now_ns, Give&& give) {
     for (; next_ < messages_.size() && messages_[next_].first <= now_ns; ++next_)
-      rewards_.message(messages_[next_].second, messages_[next_].first, lab_);
-    return rewards_.at(now_ns);
+      rewards_.message(messages_[next_].second, messages_[next_].first, lab_, give);
+    give(rewards_.at(now_ns));
   }
 
  private:
@@ -352,11 +355,16 @@ class Link {
 int say_rewards(std::map<std::string, std::string>& args) {
   std::ifstream in(args["--rewards"]);
   const auto ask = nlohmann::json::parse(in);
-  Link link(ask);
+  Rewards rewards(reward_settings(ask.at("settings")));
+  const bodymsg::LabTime lab = lab_time(ask.at("lab"));
   auto said = nlohmann::json::array();
-  for (const auto& now : ask.at("at")) {
-    const Rewards::Now held = link.at(now.get<std::int64_t>());
-    said.push_back({static_cast<int>(held.probe), held.since_ns});
+  const auto give = [&](const Rewards::Now& now) { said.push_back({static_cast<int>(now.probe), now.since_ns}); };
+  for (const auto& step : ask.at("steps")) {
+    const auto at_ns = step.at(0).get<std::int64_t>();
+    if (step.at(1).is_null())
+      give(rewards.at(at_ns));
+    else
+      rewards.message(reward_message(step.at(1)), at_ns, lab, give);
   }
   std::ofstream(args["--out"]) << said;
   return 0;
@@ -434,10 +442,11 @@ int say_body(std::map<std::string, std::string>& args) {
     for (; told_next < told.size() && told[told_next][2] <= b.arrived_ns; ++told_next)
       tell(static_cast<Probe>(told[told_next][0]), told[told_next][1]);
     if (link) {
-      const Rewards::Now now = link->at(b.arrived_ns);
-      tell(now.probe, now.since_ns);
-      const json said{static_cast<int>(now.probe), now.since_ns};
-      if (linked.empty() || linked.back() != said) linked.push_back(said);
+      link->before(b.arrived_ns, [&](const Rewards::Now& now) {
+        tell(now.probe, now.since_ns);
+        const json said{static_cast<int>(now.probe), now.since_ns};
+        if (linked.empty() || linked.back() != said) linked.push_back(said);
+      });
     }
     const auto start = std::chrono::steady_clock::now();
     const auto found = body.block(b);

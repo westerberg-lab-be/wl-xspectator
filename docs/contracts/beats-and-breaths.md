@@ -229,28 +229,40 @@ wl-xcon tells of each reward by [the message of a reward](reward-message.md). `R
 
 | Setting | |
 |---|---|
-| `dry_ms` | how long after the last juice the probe is dry. To be measured on the real probe; lab time's error is to be in it |
+| `dry_ms` | how long after the last juice the probe is dry. To be measured on the real probe. Lab time's errors are added to it where they are known, and are not to be in it |
 | `silent_ms` | how long after its last message the link is not heard any more; well above 1000, since the last message comes again once a second |
 | `reward_most_ms` | the longest that a reward can take from its begin to its end. **Longer than 42 s:** an end can come that late (wl-xcon's word, 2026-12-27) |
 
 All times are arrivals on the program's clock, but for the last dose's.
 - **Wet from the arrival of a begin** until its end has come and the juice is dry. An end whose begin was lost is wet from its own arrival, if it is not dry by then.
 - **The juice is dry `dry_ms` after the last dose** when the end gives that dose's time, no dose is `unsure` and this program knows lab time (`LabTime`); a time later than the end's
-  arrival counts as the arrival. **Else `dry_ms` after the end's arrival:** also with one unsure dose, which may have come after the last sure one. Never before the end has come.
+  arrival counts as the arrival. **Both errors of lab time are added,** the message's (`lab_error_ns`) and this program's own (`LabTime`), and with them too it is no later
+  than the end's arrival. It is never taken for earlier than the arrival of that reward's begin, when that was heard. **Else, also when either error is unknown, `dry_ms` after the end's arrival:** also with one unsure dose, which may have come after the last sure one. Never before the end has come.
 - **An end with nothing given and nothing unsure** is dry on arrival. So may be one that comes late. The juice of an earlier reward still has to dry.
 - **Unknown** before the first message; from `silent_ms` after the last one, until one comes, a copy too; and from `reward_most_ms` after a begin without its end, unless
   another reward keeps it wet. That lasts as long as the begin is the newest message. Once a newer one came, the end was lost, and by `reward_most_ms` the reward was over: it is forgotten after another `dry_ms`.
 - **Rewards may overlap:** each begin needs its own end, by `run` and `reward`. Eight are kept apart; with a ninth the oldest counts as wet for as long as it could be.
-- **A new `run`** ends nothing: juice of before dries as it would have, and a reward cut off by it is one without an end.
-- **Copies,** and older messages that end nothing, only show that the link is alive.
+  A begin of one that is open already opens nothing again, and it counts from its first one.
+- **A new `run`** ends nothing: juice of before dries as it would have, and a reward cut off by it is one without an end. **From then on messages of the run before it are dropped,** and do not even show
+  that the link is alive. One run back is remembered. What two senders alive at once would do: [the message's contract](reward-message.md), "Transport".
+- **Copies,** and older messages of the newest run that end nothing, only show that the link is alive.
+- **The program's clock set back:** a time before the last message's arrival starts the times again from it, since how long that message is ago cannot be known. What held at that message is taken to hold from
+  now on: a probe that was wet stays so for as long as it would have from that message on, at most a full reward and `dry_ms`; silence counts from now, and a link that was silent already still is. A step back that ends after
+  the last message's arrival is not seen, and what holds lasts longer by as much. A wet stretch that began and ended in the very block, or hold-up, in which the clock was set may be missed.
+- **Set forward, it cannot be told from time that passed:** a wet stretch then ends too early by as much as the step, and the breaths told in it may be false. A step of `silent_ms` or more says "unknown" until the next message.
 - **Not seen:** a reward of which every message was lost while the link was heard otherwise, and one whose begin was lost, until its end comes.
 
 **The finder:** samples placed from `since_ns` on are a gap, with the reason `reward` while it is wet and `rewards_unknown` while it is unknown. A millisecond with any such sample is one, as for
 every other reason of the input: so it starts with the millisecond of the first sample at or after `since_ns`, and measuring starts anew with the first millisecond that has none. After it the rules of "After a short break" hold.
-- **How late it can start:** a sample already taken stays as it was. When each message is handed over before the next block, as `rewards.hpp` says, no sample placed after the message's arrival
+- **How late it can start:** a sample already taken stays as it was. When each message is handed over before the first block that arrived after it, as `rewards.hpp` says, no sample placed after the message's arrival
   is missed; handed over later, those of the blocks between are. The juice itself comes after the request, by how much is not measured. A breath in the last
   `wait_ms` before the begin is never told, since the filter waits so long.
 - **What is told later replaces** what was to hold from its `since_ns` on.
+- **The calling order.** A wet stretch, or a silence, may begin and end between two blocks: a block may be 10 s long, and blocks may be held up. So `Rewards::message` gives what held until the message and what
+  holds from it on, and both go to `Body::reward`, in order; then, before the block, what `Rewards::at` says of its arrival. Messages that arrived later than the block wait for the next one. What dries, or grows silent, between
+  two messages is said by the next answer, with its own time.
+- **Eight changes are kept** that no sample has reached yet (`Body::kToldMost`): four wet stretches in one block. With more, the first one holds from the next sample on if it is no "dry", and a "dry" is left
+  out: breath is then not measured for longer than it had to be, never for shorter.
 
 ## Predicting
 

@@ -109,7 +109,7 @@ both again (below).
 - **Built on `body-link`: Task 1 of the way to wl-xcon and back** (`docs/superpowers/plans/2026-12-27-body-link.md`): how beats and breaths travel, two new reasons, and
   wl-xcon's message of a reward (`docs/contracts/reward-message.md`). Nothing sends them yet.
 - **Built on `body-link`: its Task 2.** No breath is told while juice may be on the probe (`include/xspectator/rewards.hpp`, `Body::reward`; what it is worth in simulation:
-  `docs/measurements/simulation/2026-12-27-juice.md`). Next: the whole-branch review; then wl-xcon builds the sender.
+  `docs/measurements/simulation/2026-12-27-juice.md`). The review's findings are fixed (`Rewards::message` hands on every change). Next: merge; then wl-xcon builds the sender.
 - **Approved as a design: the sensor suite** (heartbeat, breath, force, heat camera, radar trial, day notes; `docs/superpowers/specs/2026-12-25-sensor-suite-design.md`), with its bench
   tests (`2026-12-25-sensor-bench-tests.md` beside it). The parts are on the lab's order list, for the PI to order. Nothing goes on an animal before the PI approves its §5 as built.
 - The design: `docs/superpowers/specs/2026-12-16-wl-xcamacq-design.md`. The PI's decisions: `docs/decisions.md`.

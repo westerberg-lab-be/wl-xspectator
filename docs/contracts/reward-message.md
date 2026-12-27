@@ -19,7 +19,10 @@ One message is one UDP datagram on the direct link from wl-xcon to this program.
 - **The last one is sent again once a second,** the same bytes, from the sender's start on: state 0 until there is a reward. So silence is
   noticed, and a reader that starts late, or lost both copies, knows the newest state again. It does not learn of a reward that began and ended between.
 - **A reader drops what it has by `run` and `sequence`.** A message that comes again is no new reward and no new end, but shows that the link is alive.
-- **A new `run`** is a sender started anew, perhaps in the middle of a reward: it starts with state 0, and what it says tells nothing of a reward of the run before.
+- **A new `run`** is a sender started anew, perhaps in the middle of a reward: it starts with state 0, and what it says tells nothing of a reward of the run before. From then on this program drops messages of the run
+  before it, such as late copies.
+- **Only one sender may be alive.** With two at once the one first heard of last counts. The other's messages are dropped and do not keep the link alive, so **its rewards are not seen, and breath is told as measured in them.**
+  When the one that counts then ends, the link counts as silent, also while the other goes on.
 - **A begin goes out before the pump is told to move, every begin gets its end, and the sender runs as long as wl-xcon's session program does,** in a task or not (wl-xcon's word,
   2026-12-27). A begin can rarely be missing: a send that fails does not hold the reward up.
 
@@ -51,7 +54,9 @@ One message is one UDP datagram on the direct link from wl-xcon to this program.
 - **An end comes when the result is known, not when the juice has stopped:** up to about 42 s after the first pulse (wl-xcon's word, 2026-12-27). How late it comes in an
   ordinary reward is not measured. So its arrival, and its `lab_ns`, may lie long after the last dose; when that was, `last_dose_lab_ns` says.
 - **`last_dose_lab_ns` is of the last *confirmed* dose, also when others are unsure.** One of those may have come after it, so a reader who needs the last juice goes by this
-  time only when `unsure` is 0. `lab_error_ns` is `lab_ns`'s error; this one's has no field of its own.
+  time only when `unsure` is 0. `lab_error_ns` is `lab_ns`'s error; this one's has no field of its own, and this program takes it for the same. When it is unknown the time is not used.
+- **The sender gives 0 for the last dose when its time would lie after `lab_ns`:** when lab time stepped back between dose and result, or `lab_ns` is only the best it knows. Otherwise the whole end is refused, each copy
+  of it too, and the link counts as silent.
 - **`unsure` is never counted as not given:** juice may be on the probe.
 - **State 0 is a run's first message and no other,** so its `sequence` is 0, and nothing in it speaks of a reward.
 

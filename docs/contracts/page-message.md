@@ -148,7 +148,7 @@ signal, a state or the head. A reader needs two lists.
 
 1 to 7 are said by the finder ([what is not measured, and why](beats-and-breaths.md)); **8 is this message's own**: nothing says anything of that time, as in a step
 that never came. **9 and 10 are the breath's alone,** and the heart's with one is refused: juice was given and the probe is not dry, or the times of rewards are not
-heard. No finder says either yet.
+heard. The breath's finder says both, on a rig with the reward link ("Juice on the breath probe" there).
 
 C++ `include/xspectator/rates.hpp` (`Rates`, one for each sensor's `Body`); Python `wl_xspectator/ratesref.py`, the reference and the judge.
 `tests/test_rates.py` holds the two together.
