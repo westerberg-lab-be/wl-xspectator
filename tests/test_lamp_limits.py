@@ -60,8 +60,15 @@ def test_a_limit_1_set_too_high_is_seen():
 
 @needs_ngspice
 def test_both_limits_gone_is_over():
-    p = sim.fault_corner(sim.Lamp(rows=2, faults=("limit1", "tie:N2:VC"), trigger="on", fault_at=0.08, end=0.2))
+    p = sim.fault_corner(sim.Lamp(rows=2, faults=("limit1", "tie:N2:VC"), trigger="on", fault_at=0.08, end=0.2, blind=True))
     assert sim.measure("both", p).light > 95
+
+
+@needs_ngspice
+def test_the_hold_off_is_not_counted_as_a_limit():
+    # without limit 2 the hold-off darkens the lamp for 0.3 s, longer than these runs: that must not pass for a safe lamp
+    steady = sim.measure_fault("gone", sim.Lamp(rows=2), sim.all_faults()[sim.LIMIT2_GONE])[1]
+    assert steady.average > 0.9
 
 
 @needs_ngspice
