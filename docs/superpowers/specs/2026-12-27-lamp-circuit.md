@@ -20,11 +20,13 @@ measured light stay the PI's, before any animal.
 ```
  M8 plug, male, 4 pins: 1 = +24 V, 2 = open, 3 = trigger, 4 = ground (LG)
 
- pin 1 --F1--+--D1-->|--+--------+-- U1A in   out -- R1A --+
-             |          |        |      adj ---------------+
-            D2         C1        |                         |
-             |          |        +-- U1B in   out -- R1B --+
-            LG         LG               adj ---------------+
+ pin 1 --F1--+--D1-->|--ND--R19--N2--+-- U1A in   out -- R1A --+
+             |                   |   |      adj ---------------+
+          D2, D5                C1   |                         |
+             |                   |   +-- U1B in   out -- R1B --+
+            LG                  LG          adj ---------------+
+                                                               |
+                                                           +---+
                                                            |
    limit 2 = U1A + R1A beside U1B + R1B                    +-- VC, the store: C2, R5 (bleed), R4 -> 5 V rail
                                                            |
@@ -47,22 +49,22 @@ measured light stay the PI's, before any animal.
  trigger:    pin 3 --+-- D4 -->|-- R6 --+-- T2 --> U2A (+)      U2A (-) = V5 divided by R8, R9 = 0.206 V
                      |                  |                       R10: hysteresis from EN to T2
                     D3 (to LG)         R7, C4 (to LG)           U2A out = EN
- hold-off:   N2 (behind D1) --R17--+-- SENSE of U4               U4 RESET, open drain --> T2: holds the trigger low
-                                 R18, C6 (to LG)                until N2 was over 18 V for 300 ms
+ hold-off:   ND (behind D1) --R17--+-- SENSE of U4               U4 RESET, open drain --> T2: holds the trigger low
+                                 R18, C6 (to LG)                until ND was over 18 V for 300 ms
  level:      EN --R11--+-- REF --> U2B (+) and U202A (+)         R12, C7 to LG: REF = 0.327 V when EN is high
  each row:   source --R13-- (-) input, C5 from output to it; R14 from V5 pulls the input up by 14 mV, so that EN low is surely off
 ```
 
-R5 10 kΩ, R6 10 k, R7 1.5 k, R8 100 k, R9 4.3 k, R10 150 k, R11 14.3 k, R12 1 k, R13 1 k, R14 330 k, R15 100 Ω, R16 100 k (gate to ground), R17 430 k, R18 10 k; C3
+R5 10 kΩ, R6 10 k, R7 1.5 k, R8 100 k, R9 4.3 k, R10 150 k, R11 14.3 k, R12 1 k, R13 1 k, R14 330 k, R15 100 Ω, R16 100 k (gate to ground), R17 430 k, R18 10 k, R19 2 Ω; C1 220 µF, C2 1000 µF; C3
 100 nF, C4 and C6 1 nF, C5 2.2 nF, C7 10 nF. Row 2 has the same parts, numbered + 200. A socket's pins are Thorlabs' own: 1 = LED plus, 2 = LED minus, 3 and 4 = the unit's memory
 chip, **left open**.
 
 | Part | What it does |
 |---|---|
 | F1 | opens at a short in the lamp if both limits let it through; the last resort, not a limit |
-| D2 | clamps surges and hot plugging; symmetrical, so a reversed supply does not drive it |
+| D2, D5 | clamp surges, side by side; symmetrical, so a reversed supply does not drive them |
 | D1 | blocks a reversed supply, and keeps the store from feeding back into the lead |
-| C1 | keeps the regulators stable and damps the lead. **Aluminum, not ceramic** (§5) |
+| R19, C1 | keep a surge that gets past the clamps off U1 (§5a); C1 also keeps the regulators stable. **Aluminum, not ceramic** (§5) |
 | U1A, U1B, R1A, R1B | **limit 2.** Two linear regulators, each a current source of 1.25 V / R1. An electronic fuse, as in the box, switches by its own logic; these are an analog loop and one resistor each, so the two limits do not fail for the same reason. Two share the heat |
 | C2, R5, R4 | the store for the flash; R5 and R4 empty it when the supply is off |
 | R2, R202 | take a large part of the steady heat, in a resistor made for heat, and bound the peak by themselves when a driver fails |
@@ -91,22 +93,24 @@ At the lamp's 24 V input, simulated. The spread is over all tolerances and 22.8 
   fades by half in about 2 ms. With one row it is over 100 mA from 0.3 to about 4 ms. **No filter was put in, and none is needed.** The whole table with its corners is in §10 of the tables.
 - **A good moment to read is the flash's end,** 1.0 ms after the edge: about 300 mA a row, against 10 to 26 mA when nothing lights. At rest and when refused the current is under what the box can read (50 mA), so "no_current" is "under 100 mA at the flash's end", not a value.
 - **Steady: 0.72 A at the least.**
-- **At the input:** C1, 47 µF aluminum, 0.65 Ω of its own. Ahead of it: the lead (0.11 to 0.32 Ω for 1 to 3 m of 22 AWG, both wires), F1 0.04 Ω and D1.
+- **At the input:** C1, 220 µF aluminum, 0.20 Ω of its own. Ahead of it: the lead (0.11 to 0.32 Ω for 1 to 3 m of 22 AWG, both wires), F1 0.04 Ω, D1 and R19, 2 Ω.
 - **From the trigger's edge to 10, 50 and 90 % of the LED current:** (being simulated). No overshoot.
-- **At a start the box fills C1 and C2, 1,047 µF, and sees nothing else but the rest current** (10 of its 130 mA). A second row needs **no more capacitance**, so the box's 0.19 s stands.
+- **At a start** the box's output climbs as a ramp, 116 V/s, 71 to 185 over its tolerances, and it takes up to 2,200 µF (its side, calculated). C1 and C2 are 1,220 µF, so the lamp draws 0.15 A for 0.2 s (simulated), and 0.10 A for 0.33 s at the slowest. A second row needs **no more capacitance**.
 - **The units' test, if it is built (§8), delays no flash.** The marks are read all the time. The comparison's current flows whenever the driver is off, and it goes on watching while the lamp is lit. The only wait is the hold-off of 300 ms (180 to 420) after power or
   after a refusal, in which the units have to look right all the time. That is the test's length.
 
-**Start and dips** (simulated, trigger already high, the box as its side describes it):
+**Start and dips** (simulated, two rows, trigger already high; the box also holds the trigger low for its first 0.5 s, which is not counted on here):
 
 | Case | What the light does |
 |---|---|
-| 24 V comes on | dark while the store fills (0.16 s), on once at 0.42 s, stays |
+| 24 V comes on, ramp and hold-off typical | dark while the store fills (0.20 s), on once at 0.46 s, stays |
+| slowest ramp, shortest hold-off (180 ms) | full at 0.33 s, on once at 0.44 s: **0.11 s to spare** |
+| fastest ramp | full at 0.13 s, on once at 0.28 to 0.53 s |
 | dip to 20 V | nothing: the light stays |
-| dip to 15 V for 5 ms, or to 0 V for 2 to 100 ms | dark, and on again once, about 0.3 s after the supply is back |
-| the same start **without** U4 | the lamp never gets going: it takes all of the box's 0.13 A and glows at 0.14 A for good |
+| dip to 15 V for 5 ms, or to 0 V for 2 to 100 ms | dark, and on again once, 0.44 to 0.47 s after the supply is back |
+| the first start **without** U4 | lit from 0.09 s, while the store still fills; the box has to give 0.79 A at once |
 
-So a dip that a person would not notice costs a third of a second of pictures. It does not repeat.
+U4 counts from 18 V on, not from 24, and at the slowest ramp the rest of the climb takes about 0.1 s of its 180 ms or more. A dip that a person would not notice costs half a second of pictures. It does not repeat.
 
 ## 4. Faults
 
@@ -137,6 +141,28 @@ limit 1 does not even act. With two in series, one cracked, the other blocks. (b
 **This board needs none there.** C1 and C2 are aluminum parts. Its ceramics sit behind 2.2 kΩ (C3), 430 kΩ (C6) or in signals; a cracked one makes little heat, and what it does to the light is in
 the fault table (C3 to C7 short). If the layout shows that one is needed across 24 V after all, it is a pair in series at right angles, soft-ended.
 
+## 5a. Surges at the input, and a change they forced
+
+U1 may have 40 V between its input and its output, and with the store empty that is the whole input. **The first version of this circuit failed here:** one SMBJ36CA, which itself lets 58 V through at 10 A, and 47 µF put up to about 80 V across U1 in
+simulation when a shorted lead was let go. Now two 5 kW clamps, 2 Ω (R19) and 220 µF of low resistance stand in the way. The highest voltages over all cases (§6a of the tables): plugged in live at 25.2 and 28.3 V with 1 and 3 m of lead; the lead shorted
+at the lamp for 0.2 ms and let go, with the store full and empty; a dead short in the lamp and then the box opening; both rows switched off at full current; a unit pulled while lit; a row's lead shorted
+across the units or to ground and let go; each with the clamps at their highest voltage, and C1 new, cold (5 times its resistance) and aged (5 times its resistance, half its value; both ASSUMED).
+
+| Part | Highest | Its rating | Where |
+|---|---|---|---|
+| U1A, U1B, input to output | **34.7 V** | 40 V (13 % left) | short let go, store still empty, 1 m, C1 aged. 23.5 V when only plugged in live |
+| C1, and U1's input | 37.6 V | 63 V | short let go, 1 m, C1 cold or aged |
+| D1, backward | 27.9 V | 100 V | lead shorted, store full |
+| the plug, at D2, D5 and F1 (without the box's own clamp, see below) | 67.7 V | no part there but these: F1 125 V, D1 forward | short let go, 1 m |
+| U4's SENSE, behind R17 and R18 | 1.5 V | 7 V | the same |
+| Q1's drain | 32.4 V | 100 V | dead short in the lamp, then the box opens. Pulling or shorting a unit's lead: 26.7 V |
+| C2 | 26.3 V | 63 V | |
+
+**A damper of 1.5 Ω and 4.7 µF film, as in the eye box, is not needed:** R19 and C1 are one already, with 220 µF. Live plugging alone does not come near a rating here. What this leaves open: the inductance of lead and rows is ASSUMED (0.7 µH/m, 10 µH a row), and the box's own output is not in it: a limit of 0.92 A, about 0.3 µF and an
+SMAJ26A right behind its socket, which clamps at about 42 V (its side). With it the plug's 67.7 V would be lower. The eye box's side simulates the two together.
+
+The supply in these runs has no limit and no resistance of its own, which is harder than the box or any bench supply. R19 takes 1.2 W in steady out of U1's share, so the box gets no warmer. U4 senses ahead of R19: behind it, a supply of 19 to 20 V would have made the lamp blink.
+
 ## 6. Testing each limit alone, without opening the lamp
 
 No animal in the booth.
@@ -149,8 +175,8 @@ No animal in the booth.
 
 ## 7. Heat, and one housing
 
-One row in steady at 24 V, nominal: 18 W go in, 6 W into the units, whose heat sinks stand in free air (2 W each, their light included), and **11.8 W stay in the driver box:** 4.6 in R2, 5.6 in U1A and
-U1B together, 1 in R1A and R1B, 0.4 in D1. Two rows: 12.0 W. At 28.3 V with all tolerances high: **16.5 W**. In flash 2 to 7 W.
+One row in steady at 24 V, nominal: 18 W go in, 6 W into the units, whose heat sinks stand in free air (2 W each, their light included), and **11.8 W stay in the driver box:** 4.6 in R2, 4.4 in U1A and
+U1B together, 1.1 in R19, 1 in R1A and R1B, 0.4 in D1. Two rows: 12.0 W. At 28.3 V with all tolerances high: **16.5 W**. In flash 2 to 7 W.
 
 | Way | Heat in the driver box, one row steady at 24 V | What bounds the LEDs' current at a fault |
 |---|---|---|
@@ -293,17 +319,19 @@ DigiKey, read 2026-12-27, one piece, US dollars, before tax and shipping. **Not 
 | U3 | TI LM4040D50IDBZR | 296-20905-1-ND | 2,619 | 1.28 | M (TI's is encrypted) |
 | U4 | TI TPS3808G01QDRVRQ1 | 296-27676-1-ND | 2,219 | 2.74 | D (the plain TPS3808's was read; that one has no stock until January 2027), M |
 | D1 | Diodes B2100-13-F | B2100-FDICT-ND | 88,512 | 0.76 | M |
-| D2, D3 | Littelfuse SMBJ36CA | SMBJ36CALFCT-ND | 125,694 | 0.61 | D (Bourns' sheet of the same type was read), M |
+| D2, D5 | Littelfuse 5.0SMDJ36CAS, 5 kW | 5.0SMDJ36CASCT-ND | 123 | 2.38 | D (figures as DigiKey lists them), M |
+| R19 | Vishay AC05000002008JAC00, 2 Ω 5 % 5 W wirewound | 749-AC05000002008JAC00CT-ND | 1,042 | 1.41 | D |
+| D3 | Littelfuse SMBJ36CA | SMBJ36CALFCT-ND | 125,694 | 0.61 | D (Bourns' sheet of the same type was read), M |
 | D4 | onsemi MMSD4148T1G | MMSD4148T1GOSCT-ND | 89,691 | 0.15 | M |
 | F1 | Littelfuse 0451002.MRL, 2 A, 125 V | F2581CT-ND | 10,411 | 2.47 | D |
 | C2 | Nichicon UHE1J102MHD, 1000 µF 63 V | 493-1654-ND | 6,052 | 2.74 | M |
-| C1 | Panasonic EEE-FK1J470P, 47 µF 63 V | PCE3823CT-ND | 6,659 | 1.11 | D, M |
+| C1 | Nichicon UHE1J221MPD, 220 µF 63 V, 0.20 Ω | 493-1640-ND | 15,249 | 1.18 | M |
 | R4 | Vishay CRCW25122K20FKEG, 2.2 kΩ 1 W | 541-2.20KAFCT-ND | 14,485 | 0.28 | none |
 | plug in | ATTEND 219A-04MAF, M8, 4 pins, male | 4827-219A-04MAF-ND | 102 | 10.09 | D |
 | sockets | 3 × ATTEND 219A-04FAR, M8, 4 pins, female | 4827-219A-04FAR-ND | 87 | 9.96 | D |
 | small parts | about 30 resistors and ceramics, 0603, 1 % | not looked up | not looked up | 0.10 ASSUMED | S, D |
 
-**About 83 dollars for the driver** with both rows' drivers and one row's sockets, without board, housing, pads and lead; 30 more for the second row's sockets. **The units: €748.71 a row.** The comparison of §8a adds about 6 dollars a row: TI TLV1704AIPWR
+**About 89 dollars for the driver** with both rows' drivers and one row's sockets, without board, housing, pads and lead; 30 more for the second row's sockets. **The units: €748.71 a row.** The comparison of §8a adds about 6 dollars a row: TI TLV1704AIPWR
 (296-38432-1-ND, 20,630 in stock, 3.38; sheet read), four 0.1 % resistors of 10 kΩ, four of 294 Ω, R41 and small ones.
 
 Every part stands 36 V steady. The tightest: U1's 40 V between in and out (its input can be at 36 V while the store is empty), and U5 of §8, 36 V.

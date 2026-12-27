@@ -43,7 +43,9 @@ BRICK_FAILED = 28.3  # V at the lamp's socket, for as long as the brick's fault 
 # Limit 1, in the eye box, by its parts' tolerance, and its start: told by the eye box's side, 2026-12-27; calculated there, not measured
 LIMIT1_LOW, LIMIT1, LIMIT1_HIGH = 0.87, 0.92, 0.98  # A
 LIMIT2_MOST = 0.86  # A: limit 2 at its highest, with all else that the lamp draws, stays under this
-BOX_START, BOX_ON, BOX_OFF = 0.13, 21.5, 19.0  # A while the lamp's store is filled; V at which it starts and stops
+BOX_ON, BOX_OFF = 21.5, 19.0  # V at which the box starts and stops
+BOX_RAMP = (71.0, 116.0, 185.0)  # V/s, the box's output at a start: 24 V in 0.34, 0.21 and 0.13 s (the eye box's side, calculated)
+HOLD_OFF = (0.18, 0.30, 0.42)  # s, U4 with CT to VDD, its sheet
 
 PERIOD, FLASH = 10e-3, 1e-3  # 100 flashes a second of 1 ms
 
@@ -100,8 +102,10 @@ class Lamp:
     # limit 1, in the eye box: a model, not a part
     limit1: float = LIMIT1
     # hold: an ideal limiter; loop: one with a loop of limit1_hz; trip: it switches off; none: a bench supply;
-    # box: as hold, but it fills the lamp at BOX_START first, and is off below BOX_OFF
+    # box: as hold, but at a start its output climbs at box_ramp, and it is off below BOX_OFF
     limit1_kind: str = "hold"
+    box_ramp: float = BOX_RAMP[1]
+    hold_off: float = HOLD_OFF[1]
     limit1_hz: float = 50e3
     trip_after: float = 5e-3   # ASSUMED: s of limiting before the tripping kind switches off
     trip_retry: float = 0.1    # ASSUMED: s until it tries again
@@ -120,6 +124,7 @@ class Lamp:
     c5: str = "2.2n|0.1"
     row_uh: float = 10.0       # uH, ASSUMED: R2 is wound of wire, and the units have leads
     d2_ohm: float = 0.105  # D2 and D5 side by side, their rise above 42 V: each 58.1 V at 77.5 A, as DigiKey lists them
+    d2_bv: float = 42.1  # V at 1 mA, the middle; 40.0 to 44.2 by the SMBJ36CA's sheet
     r19: float = 2.0  # between D1 and C1: keeps a surge off U1
     c1: float = 220e-6
     c1_esr: float = 0.20
@@ -167,7 +172,6 @@ def fault_corner(base: Lamp) -> Lamp:
 MODELS = """
 .model DSCH D(IS=1e-7 N=1.05 RS=0.08 BV=100 CJO=200p)
 .model DSIG D(IS=2.5e-9 N=1.9 RS=0.6 BV=100 CJO=2p)
-.model DTVS D(IS=1e-12 N=1.0 RS=10m BV=42.1 IBV=1m CJO=600p)
 .model DESD D(IS=1e-14 N=1.0 RS=5)
 .model MN VDMOS(VTO=1.64 KP=23 RD=0.02 RS=0.01 RG=2 CGS=1.6n CGDMAX=1.5n CGDMIN=0.12n A=0.3 CJO=0.6n IS=1e-12)
 .model SF SW(VT=0.5 VH=0.1 RON=5m ROFF=1e9)
@@ -206,12 +210,12 @@ Bz k a I=max(0,(V(k,a)-{v5})/0.5)
 D1 a k DESD
 .ends
 * U4: TPS3808G01: holds its output low until SENSE has been over 0.405 V (+1.5 % to rise) for 300 ms (CT to VDD); 20 us to go low
-.subckt HOLD sns vdd vss out mr
+.subckt HOLD sns vdd vss out mr PARAMS: td=0.3
 Bok vss ok I=100u*tanh((V(sns,vss)-0.411+0.006*V(ok,vss))*1000) - 1m*max(V(ok,vss)-1,0) - 1m*min(V(ok,vss),0)
 Cok ok vss 1n
 Rok ok vss 1e9
 Bon on vss V=min(max(V(ok,vss),0),1)*0.5*(1+tanh((V(mr,vss)-0.5*V(vdd,vss))*10))
-Bt vss dly I=3.17u*V(on,vss) - 50m*(1-V(on,vss))*V(dly,vss) - 1m*max(V(dly,vss)-1,0)
+Bt vss dly I={0.951u/td}*V(on,vss) - 50m*(1-V(on,vss))*V(dly,vss) - 1m*max(V(dly,vss)-1,0)
 Ct dly vss 1u
 Rt dly vss 1e9
 Bo out vss I=V(out,vss)/60*(1-tanh((V(dly,vss)-0.95)*200))
@@ -226,7 +230,8 @@ Bo out vee I=V(out,vee)/100*0.5*(1-tanh(V(z)*3))*min(1,max(0,V(vcc,vee)-2))
 Bq vcc vee I=min(55u,max(0,V(vcc,vee)*50u))
 .ends
 * D2 and D3: 42 V, then the slope up to the sheet's clamping voltage (58.1 V at 77.5 A for the 5 kW size of D2 and D5, at 10.4 A for the SMBJ)
-.subckt TVS a b PARAMS: rs=1.5
+.subckt TVS a b PARAMS: rs=1.5 bv=42.1
+.model DTVS D(IS=1e-12 N=1.0 RS=10m BV={bv} IBV=1m CJO=600p)
 D1 m a DTVS
 D2 m b2 DTVS
 R2 b b2 {rs}
@@ -308,7 +313,7 @@ def parts(p: Lamp) -> dict[str, tuple[str, list[str]]]:
     d = 0.01 * p.driver
     return {
         "F1": ("0.0367", ["P1", "N1"]),
-        "D2": (f"TVS PARAMS: rs={p.d2_ohm}", ["N1", "LG"]),
+        "D2": (f"TVS PARAMS: rs={p.d2_ohm} bv={p.d2_bv}", ["N1", "LG"]),
         "D1": ("DSCH", ["N1", "ND"]),
         "R19": (f"{p.r19}", ["ND", "N2"]),
         "C1": (f"{p.c1}|{p.c1_esr}", ["N2", "LG"]),
@@ -336,7 +341,7 @@ def parts(p: Lamp) -> dict[str, tuple[str, list[str]]]:
         "R17": ("430k", ["ND", "SNS"]),
         "R18": ("10k", ["SNS", "LG"]),
         "C6": ("1n|0.1", ["SNS", "LG"]),
-        "U4": ("HOLD", ["SNS", "V5", "LG", "T2", "MR"]),
+        "U4": (f"HOLD PARAMS: td={p.hold_off}", ["SNS", "V5", "LG", "T2", "MR"]),
         **row_parts(p, 1),
         **row_parts(p, 2),
         **(check_parts(p) if p.check else {}),
@@ -452,10 +457,10 @@ def netlist(p: Lamp) -> str:
         kk = 2 * math.pi * p.limit1_hz * 1e-6
         out += [f"B1x 0 L1X I={kk}*({i1}-I(V1)) - 10*max(V(L1X)-2,0) - 10*min(V(L1X),0)", "C1x L1X 0 1u", "R1x L1X 0 1e8",
                 "B1 SUP BX I=max(0,min(V(L1X),V(SUP,BX)/0.15))"]
-    elif p.limit1_kind == "box":  # OKB: started; FUL: the lamp is filled, latched until the supply goes
+    elif p.limit1_kind == "box":  # OKB: started; RMP: what the output may reach by now
         out += [f"Bok 0 OKB I=(V(SUP)>{BOX_ON} ? 1m : (V(SUP)<{BOX_OFF} ? -1m : 0)) - 10m*max(V(OKB)-1,0) - 10m*min(V(OKB),0)", "Cok OKB 0 1n", "Rok OKB 0 1e9",
-                "Bfu 0 FUL I=(V(OKB)<0.5 ? -1m : (V(SUP,BX)<0.3 ? 1m : 0)) - 10m*max(V(FUL)-1,0) - 10m*min(V(FUL),0)", "Cfu FUL 0 100n", "Rfu FUL 0 1e9",
-                f"B1 SUP BX I=max(0,V(OKB))*({BOX_START}+{i1 - BOX_START}*max(0,V(FUL)))*tanh(max(0,V(SUP,BX))/{i1 * 0.15})"]
+                f"Brm 0 RMP I=(V(OKB)>0.5 ? {p.box_ramp}u : -1m*V(RMP)) - 10m*max(V(RMP)-40,0)", "Crm RMP 0 1u", "Rrm RMP 0 1e9",
+                f"B1 SUP BX I=max(0,V(OKB))*{i1}*tanh(max(0,min(V(SUP),V(RMP))-V(BX))/{i1 * 0.15})"]
     else:
         on = "V(T_ON)*" if p.limit1_kind == "trip" else ""
         out.append(f"B1 SUP BX I={on}{i1}*tanh(max(0,V(SUP,BX))/{i1 * 0.15})")
@@ -497,7 +502,7 @@ def netlist(p: Lamp) -> str:
     if p.limit1_kind == "trip":
         ic += ["V(TT)=0", "V(TR)=0", "V(T_ON)=1"]
     if p.limit1_kind == "box":
-        ic += ["V(OKB)=0", "V(FUL)=0"] if p.supply_wave and p.supply_wave.startswith("PWL(0 0") else ["V(OKB)=1", "V(FUL)=1"]
+        ic += ["V(OKB)=0", "V(RMP)=0"] if p.supply_wave and p.supply_wave.startswith("PWL(0 0") else ["V(OKB)=1", "V(RMP)=40"]
     out.append(".ic " + " ".join(ic))
     out.append(OPTIONS)
     out.append(f".tran {p.step} {p.end} 0 {p.step}")
@@ -963,13 +968,15 @@ def start_cases() -> list[tuple[str, Lamp]]:
     out += [("start, trigger already high, 2 rows, 22.8 V", replace(s, rows=2, supply=22.8, supply_wave="PWL(0 0 1m 22.8)")),
             ("start, trigger flashing, 2 rows", replace(s, rows=2, trigger="flash")),
             ("start, trigger already high, 2 rows, NO hold-off (U4 open)", replace(s, rows=2, faults=("open:U4.out",), fault_at=1e-5))]
+    out += [(f"start, {word} ramp of the box, hold-off {1e3 * h:.0f} ms, trigger already high, 2 rows", replace(s, rows=2, box_ramp=v, hold_off=h))
+            for word, v in zip(("slowest", "fastest"), BOX_RAMP[::2]) for h in HOLD_OFF[::2]]
     out += [(f"dip to {v} V for {long} ms, trigger high, {n} row{'s'[:n - 1]}", replace(d, rows=n, supply_wave=dip(v, long)))
             for v, long, n in ((20, 50, 2), (15, 5, 1), (15, 5, 2), (0, 2, 2), (0, 100, 2))]
     return out
 
 
 def section_start(run) -> str:
-    """Limit 1 with the box's start: BOX_START until the lamp is filled, then its limit; it is off below BOX_OFF."""
+    """Limit 1 with the box's start: a ramp of its output, under its limit; it is off below BOX_OFF."""
     rows = []
     jobs = start_cases()
     for (n, p), r in zip(jobs, run(jobs)):
@@ -983,11 +990,12 @@ def section_start(run) -> str:
         ups = int(np.sum(lit[1:] & ~lit[:-1]))
         before = i[t < full] if full else np.zeros(1)
         rows.append([n, f"{1e3 * full:.0f}" if full else "-", f"{1e3 * before.max():.1f}" if full else "-", str(ups),
-                     f"{1e3 * grid[1:][lit[1:] & ~lit[:-1]][-1]:.0f}" if ups else "-", f"{r.average:.3f}", f"{i_in[t > p.end - 0.04].min():.2f}"])
-    return (f"Limit 1 as the eye box starts it: {BOX_START:g} A until the lamp is filled, off below {BOX_OFF:g} V, on from {BOX_ON:g} V (the eye box's side, calculated there). "
+                     f"{1e3 * grid[1:][lit[1:] & ~lit[:-1]][-1]:.0f}" if ups else "-", f"{r.average:.3f}", f"{i_in[t > p.end - 0.04].min():.2f}",
+                     f"{i_in[t < 0.36].max():.2f}" if p.vc0 == 0 else "-"])
+    return (f"Limit 1 as the eye box starts it: its output climbs at {BOX_RAMP[1]:g} V/s ({BOX_RAMP[0]:g} to {BOX_RAMP[2]:g}), off below {BOX_OFF:g} V, on from {BOX_ON:g} V (the eye box's side, calculated there). "
             "The dips begin at 200 ms. A light that comes on once and stays is what is wanted.\n\n"
             + table(["Case", "Filled after, ms", "LEDs before that, most, mA", "Times the light comes on", "The last time at, ms", "LEDs at the end, average, A",
-                     "From the box at the end, least, A"], rows))
+                     "From the box at the end, least, A", "From the box in the first 0.36 s, most, A"], rows))
 
 
 def section_drawn(run) -> str:
@@ -1032,20 +1040,29 @@ def section_drawn(run) -> str:
 U1_MOST, SURGE_MARGIN = 40.0, 0.10  # V between U1's input and output (its sheet); the least margin wanted
 
 
+HIGH_CLAMP = dict(d2_bv=44.2, d2_ohm=0.09)  # the clamps at their highest: 58.1 V at 77.5 A each
+
+
 def surge_cases() -> list[tuple[str, Lamp]]:
     c1s = (("C1 new", {}), ("C1 cold, 5 times its resistance", dict(c1_esr=1.0)), ("C1 aged, 5 times its resistance, half its value", dict(c1_esr=1.0, c1=110e-6)))
     out = []
     for cn, c in c1s:
         for v in (25.2, BRICK_FAILED):
             for m in (1.0, 3.0):
-                p = Lamp(supply=v, cable_m=m, step=2e-6, limit1_kind="none", trigger="off", **c)
+                p = Lamp(supply=v, cable_m=m, step=2e-6, limit1_kind="none", trigger="off", **HIGH_CLAMP, **c)
                 out.append((f"plugged in live, store empty | {v:g} | {m:g} | {cn}", replace(p, supply_wave=f"PWL(0 0 100n {v})", vc0=0.0, end=2e-3)))
                 out.append((f"lead shorted at the lamp for 0.2 ms, let go | {v:g} | {m:g} | {cn}", replace(p, faults=("brief:P1:LG:0.2",), fault_at=1e-3, end=3e-3)))
         for m in (1.0, 3.0):
             out.append((f"the same, store still empty | {BRICK_FAILED:g} | {m:g} | {cn}",
                         replace(p, cable_m=m, supply_wave=f"PWL(0 0 100n {BRICK_FAILED})", vc0=0.0, faults=("brief:P1:LG:0.2",), fault_at=1e-3, end=3e-3)))
-        q = replace(fault_corner(Lamp(rows=2, step=2e-6, end=0.0142, **c)), supply=BRICK_FAILED)
+        out.append((f"dead short in the lamp, then the box opens | {BRICK_FAILED:g} | 3 | {cn}",
+                    replace(p, faults=("tie:P1:LG",), fault_at=1e-3, supply_off_at=1.2e-3, end=3e-3)))
+        q = replace(fault_corner(Lamp(rows=2, step=2e-6, end=0.0142, **HIGH_CLAMP, **c)), supply=BRICK_FAILED)
         out.append((f"both rows switched off at full current | {BRICK_FAILED:g} | 3 | {cn}", q))
+        on = replace(q, trigger="on", fault_at=5e-3, end=8e-3)
+        out.append((f"a unit pulled while lit | {BRICK_FAILED:g} | 3 | {cn}", replace(on, faults=("open:D12",))))
+        out.append((f"a row's lead shorted across the units for 0.2 ms, let go | {BRICK_FAILED:g} | 3 | {cn}", replace(on, faults=("brief:LA1:LD1:0.2",))))
+        out.append((f"a row's lead shorted to ground for 0.2 ms, let go | {BRICK_FAILED:g} | 3 | {cn}", replace(on, faults=("brief:LA1:LG:0.2",))))
     return out
 
 
@@ -1058,9 +1075,9 @@ def section_surge(run) -> str:
         across = max(float((d["v(n2)"] - d[x]).max()) for x in ("v(n3a)", "v(n3b)"))
         rows.append([*n.split(" | "), f"{(d['v(n1)'] - lg).max():.1f}", f"{(d['v(nd)'] - d['v(n1)']).max():.1f}", f"{(d['v(n2)'] - lg).max():.1f}", f"{across:.1f}",
                      f"{100 * (1 - across / U1_MOST):.0f} %" + ("" if across <= U1_MOST * (1 - SURGE_MARGIN) else " **TOO LITTLE**"),
-                     f"{(d['v(nd)'] - lg).max() * 10 / 440:.2f}", f"{d['i(v1)'].max():.0f}"])
+                     f"{(d['v(nd)'] - lg).max() * 10 / 440:.2f}", f"{(d['v(ld1)'] - lg).max():.1f}", f"{(d['v(vc)'] - lg).max():.1f}", f"{d['i(v1)'].max():.0f}"])
     return table(["Case", "Supply, V", "Lead, m", "C1", "At the plug (D2, D5), V", "D1 backward, V (100)", "C1 and U1's input, V (63 for C1)", "Across U1, V (40)", "U1's margin",
-                  "U4's SENSE, V (7)", "Current in the lead, A"], rows)
+                  "U4's SENSE, V (7)", "Q1's drain, V (100)", "The store, V (63)", "Current in the lead, A"], rows)
 
 
 def section_crack(run) -> str:
