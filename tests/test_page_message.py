@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 import make_golden_page as golden
-from wl_xspectator import message
+from wl_xspectator import bodyref, message
 from wl_xspectator import pagemsg as p
 
 FOLDER = Path(__file__).resolve().parent / "golden" / "page-v2"
@@ -24,7 +24,7 @@ STEP = golden.example_step()
 
 NAMES = ("table_example", "table_escapes", "table_numbers", "step_example", "step_every_why", "step_two_states",
          "step_lab_unknown", "step_nulls", "step_numbers", "step_out_and_usual", "step_head", "step_head_left",
-         "step_head_turned")
+         "step_head_turned", "step_body", "step_body_one", "step_body_alone")
 
 
 def _bytes(name: str) -> bytes:
@@ -74,6 +74,11 @@ def test_the_golden_files_hold_what_their_names_say():
     turned = p.unpack(_bytes("step_head_turned")).head
     assert turned == p.PageHead(2, 7, None, None, None, False, "right"), "a face lost after a turn says the side, no angle"
     assert p.unpack(_bytes("step_example")).head is None
+    bodies = [p.unpack(_bytes(n)).body for n in ("step_example", "step_body", "step_body_one", "step_body_alone")]
+    assert bodies == [
+        p.PageBody(None, None), p.PageBody(p.PageRate(0, 0, 123.7113, 2.0157), p.PageRate(0, 0, 31.0, 0.0001)),
+        p.PageBody(p.PageRate(0, 0, 210.0, 12.5), p.PageRate(2, 6, None, None)), p.PageBody(None, p.PageRate(2, 8, None, None)),
+    ]
     two = p.unpack(_bytes("step_two_states"))
     assert [s.state for s in two.states].count(p.State.ON) == 2
     assert p.unpack(_bytes("step_lab_unknown")).lab_us == 0
@@ -116,7 +121,8 @@ def test_the_bytes_are_these():
         b'"states":[{"state":1,"why":0,"since_lab_us":100000,"from":[{"source":"left","against":"today",'
         b'"factor":2.4}],"out":[{"source":"right","why":1}],"usual":["past","today"],"today_from_us":90000},'
         b'{"state":2,"why":9,"since_lab_us":0,"from":[],"out":[{"source":"left","why":9}],"usual":[],"today_from_us":null},'
-        b'{"state":0,"why":0,"since_lab_us":0,"from":[],"out":[],"usual":[],"today_from_us":null}],"head":null}' % ident
+        b'{"state":0,"why":0,"since_lab_us":0,"from":[],"out":[],"usual":[],"today_from_us":null}],"head":null,'
+        b'"body":{"heart":null,"breath":null}}' % ident
     )
     whole = p.pack_step(step)
     turned = dataclasses.replace(step, head=p.PageHead(0, 0, (30, -2.5, 0), (1.5, 0.00002, 2), (1.25, 0.00001, 0.5), True, "right"))
@@ -125,6 +131,9 @@ def test_the_bytes_are_these():
     lost = dataclasses.replace(step, head=p.PageHead(2, 10, None, None, None, False, None))
     assert p.pack_step(lost) == whole.replace(b'"head":null', b'"head":{"state":2,"why":10,"deg":null,"deg_error":null,"deg_noise":null,'
                                               b'"provisional":false,"side":null}')
+    rates = dataclasses.replace(step, body=p.PageBody(p.PageRate(0, 0, 124, 2.6), p.PageRate(2, 7, None, None)))
+    assert p.pack_step(rates) == whole.replace(b'"body":{"heart":null,"breath":null}', b'"body":{"heart":{"state":0,"why":0,"rate":124.0,'
+                                               b'"rate_error":2.6},"breath":{"state":2,"why":7,"rate":null,"rate_error":null}}')
 
 
 @pytest.mark.parametrize(("value", "text"), [
@@ -231,6 +240,36 @@ def test_a_head_that_breaks_a_rule_is_refused(head, change, match):
         p.pack_step(dataclasses.replace(STEP, head=dataclasses.replace(head, **change)))
 
 
+RATE, NO_RATE = p.PageRate(0, 0, 124.0, 2.6), p.PageRate(2, 6, None, None)
+
+
+@pytest.mark.parametrize("sensor", ["heart", "breath"])
+@pytest.mark.parametrize(("rate", "change", "match"), [
+    (RATE, dict(state=1), "0 or 2"), (RATE, dict(state=3), "state"), (RATE, dict(state=2), "state 2 with why 0"),
+    (RATE, dict(why=6), "state 0 with why 6"), (NO_RATE, dict(why=0), "state 2 with why 0"), (NO_RATE, dict(why=9), "why"),
+    (RATE, dict(rate=None), "rate"), (RATE, dict(rate_error=None), "rate_error"), (RATE, dict(rate=0.0), "above 0"),
+    (RATE, dict(rate=0.00004), "above 0"), (RATE, dict(rate=-1.0), "above 0"), (RATE, dict(rate=math.nan), "rate"),
+    (RATE, dict(rate=1e11), "rate"), (RATE, dict(rate="124"), "rate"), (RATE, dict(rate_error=0.0), "above 0"),
+    (RATE, dict(rate_error=-1.0), "above 0"), (RATE, dict(rate_error=math.nan), "rate_error"),
+    (RATE, dict(rate_error=math.inf), "rate_error"), (NO_RATE, dict(rate=0.0), "none when not measured"),
+    (NO_RATE, dict(rate_error=1.0), "none when not measured"),
+])
+def test_a_rate_that_breaks_a_rule_is_refused_by_its_sensor(sensor, rate, change, match):
+    def packed(one):
+        return p.pack_step(dataclasses.replace(STEP, body=p.PageBody(**{sensor: one})))
+
+    packed(rate)
+    with pytest.raises(p.PageFormatError, match=f"{sensor}: .*{match}"):
+        packed(dataclasses.replace(rate, **change))
+
+
+def test_the_bodys_whys_are_the_body_messages_and_no_data():
+    assert {w.name: int(w) for w in p.BodyWhy} == {**{w.name: int(w) for w in bodyref.Why}, "NO_DATA": 8}
+    for why in range(1, 9):
+        step = dataclasses.replace(STEP, body=p.PageBody(p.PageRate(2, why, None, None), None))
+        assert p.unpack(p.pack_step(step)).body == step.body
+
+
 @pytest.mark.parametrize(("why", "name"), [(10, "BLOCKED"), (11, "TOO_ROUGH")])
 def test_blocked_and_too_rough_are_whys_everywhere(why, name):
     assert p.Why[name] == why == message.Why[name]
@@ -310,6 +349,16 @@ def _changed(name: str, change) -> bytes:
     (lambda: _changed("step_head", lambda d: d["head"]["deg_error"].__setitem__(0, 0.0)), "above 0"),
     (lambda: _changed("step_head", lambda d: d.update(head=[])), "the head is not an object"),
     (lambda: _changed("step_head", lambda d: d.update(head=False)), "the head is not an object"),
+    (lambda: _without("step_example", "body"), "missing key 'body'"),
+    (lambda: _changed("step_example", lambda d: d.update(body=None)), "the body is not an object"),
+    (lambda: _changed("step_example", lambda d: d["body"].pop("breath")), "the body: missing key 'breath'"),
+    (lambda: _changed("step_body", lambda d: d["body"].update(force=None)), "the body: extra key 'force'"),
+    (lambda: _changed("step_body", lambda d: d["body"].update(heart=[])), "heart is not an object"),
+    (lambda: _changed("step_body", lambda d: d["body"].update(heart=False)), "heart is not an object"),
+    (lambda: _changed("step_body", lambda d: d["body"]["breath"].pop("rate_error")), "breath: missing key 'rate_error'"),
+    (lambda: _changed("step_body", lambda d: d["body"]["heart"].update(beats=1)), "heart: extra key 'beats'"),
+    (lambda: _changed("step_body", lambda d: d["body"]["heart"].update(rate_error=0.0)), "above 0"),
+    (lambda: _changed("step_body", lambda d: d["body"]["heart"].update(rate=124)), "canonical"),
     (lambda: b"[1]", "not an object"),
     (lambda: b"{", "not JSON"),
     (lambda: b"\xff", "not JSON"),

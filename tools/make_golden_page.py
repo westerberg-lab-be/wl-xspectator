@@ -70,8 +70,9 @@ def _looking_away() -> p.PageState:
     return p.PageState(p.State.NOT_MEASURED, p.Why.NOT_CALIBRATED, 0, ())
 
 
-def _step(table: p.PageTable, signals, states, lab_us: int = LAB_US, head: p.PageHead | None = None) -> p.PageStep:
-    return p.PageStep(table.run, p.table_id(table), STEP, lab_us, tuple(signals), tuple(states), head)
+def _step(table: p.PageTable, signals, states, lab_us: int = LAB_US, head: p.PageHead | None = None,
+          body: p.PageBody = p.PageBody()) -> p.PageStep:
+    return p.PageStep(table.run, p.table_id(table), STEP, lab_us, tuple(signals), tuple(states), head, body)
 
 
 def _rows() -> list[p.PageSignal]:
@@ -142,6 +143,27 @@ def _head_turned() -> p.PageStep:
     return _step(example_table(), _rows(), (_off(), _off(), _looking_away()), head=head)
 
 
+def _with_body(heart: p.PageRate | None, breath: p.PageRate | None) -> p.PageStep:
+    return _step(example_table(), _rows(), (_off(), _off(), _looking_away()), body=p.PageBody(heart, breath))
+
+
+def _body() -> p.PageStep:
+    """Both measured, the breath's error too small for four decimals: never written 0.0."""
+    return _with_body(p.PageRate(p.State.OFF, p.BodyWhy.NONE, 123.711340206, 2.01571),
+                      p.PageRate(p.State.OFF, p.BodyWhy.NONE, 31, 0.00002))
+
+
+def _body_one() -> p.PageStep:
+    """The heart measured, the breath not: unsteady."""
+    return _with_body(p.PageRate(p.State.OFF, p.BodyWhy.NONE, 210, 12.5),
+                      p.PageRate(p.State.NOT_MEASURED, p.BodyWhy.UNSTEADY, None, None))
+
+
+def _body_alone() -> p.PageStep:
+    """No pulse clip on this rig; of the breath no data."""
+    return _with_body(None, p.PageRate(p.State.NOT_MEASURED, p.BodyWhy.NO_DATA, None, None))
+
+
 def _nulls() -> p.PageStep:
     rows = [p.PageSignal(p.State.OFF, p.Why.NONE, None, None) for _ in SIGNALS]
     drowsy = p.PageState(p.State.ON, p.Why.NONE, 0, (p.PageSource('the "left" é', None, None),))
@@ -181,7 +203,8 @@ def goldens() -> dict[str, bytes]:
         "step_example": example_step(), "step_every_why": _every_why(), "step_two_states": _two_states(),
         "step_lab_unknown": _lab_unknown(), "step_nulls": _nulls(), "step_numbers": _numbers_step(),
         "step_out_and_usual": _out_and_usual(), "step_head": _head(), "step_head_left": _head_left(),
-        "step_head_turned": _head_turned(),
+        "step_head_turned": _head_turned(), "step_body": _body(), "step_body_one": _body_one(),
+        "step_body_alone": _body_alone(),
     }
     return {**{k: p.pack_table(v) for k, v in tables.items()}, **{k: p.pack_step(v) for k, v in steps.items()}}
 

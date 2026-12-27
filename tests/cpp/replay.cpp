@@ -29,12 +29,16 @@
 //                     [[from, before], ...] frames that never came, "at": [[phase, after_ns], ...] asked at the end}.
 //                     Writes a JSON object: "events", "changes", "halves" (`at(0.5, found_ns)` after each block that ended
 //                     with an event of the first kind), "asked" ([the block's last frame, `at(0, ...)`, `at(0.5, ...)` as of it] after
-//                     each block that gave an event or a change), "at", "taps", and "block_ns", how long `block` took for each.
+//                     each block that gave an event or a change), "rates" ([its last frame, `Rates::now`'s state, why, rate and
+//                     error as of it] after the same blocks), "at", "taps", and "block_ns", how long `block` took for each.
 //                     With "save": {"path", "sensor_file", "run", "opened_ns", "lab": [program_ns, lab_ns, error_ns, rig_clock]},
 //                     it also writes that `body.bin` as a session would: the state before the first block, then what each gave.
 //   xspectator_replay --body-messages FILE --out FILE
 //                     `bodymsg::decode` over each 80 bytes: a u8, taken or refused, and then what `encode` makes of it (0s
 //                     when refused)
+//   xspectator_replay --rates FILE --out FILE
+//                     `Rates` told what the file's JSON list says (tests/test_rates.py writes it): [why, time_ns], a change, or
+//                     [kind, found_ns, period_ms, error_ms], an event. After each a page step with it as the heart, one a line
 
 #include <algorithm>
 #include <array>
@@ -60,6 +64,7 @@
 #include "xspectator/lines.hpp"
 #include "xspectator/message.hpp"
 #include "xspectator/sensor.hpp"
+#include "xspectator/rates.hpp"
 #include "xspectator/signals.hpp"
 #include "xspectator/sound.hpp"
 #include "xspectator/states.hpp"
@@ -340,10 +345,11 @@ int say_body(std::map<std::string, std::string>& args) {
   const std::size_t width = card.facts().width();
   const bool pulse = ask.at("sensor").get<std::string>() == "pulse";
   Body body(pulse ? BodySensor::pulse : BodySensor::breath, card.facts(), f, settings);
-  json events = json::array(), changes = json::array(), halves = json::array(), asked = json::array(), at = json::array(), took = json::array();
+  json events = json::array(), changes = json::array(), rated = json::array(), halves = json::array(), asked = json::array(), at = json::array(), took = json::array();
   const auto predicted = [](const std::optional<Predicted>& p) {
     return p ? json{p->time_ns, p->error_ms} : json(nullptr);
   };
+  Rates rates;
   std::optional<bodymsg::File> kept;
   std::optional<bodymsg::Teller> teller;
   bodymsg::LabTime lab;
@@ -374,9 +380,15 @@ int say_body(std::map<std::string, std::string>& args) {
     if (!found.empty() && found.back().kind != BodyKind::breath_out)
       halves.push_back(predicted(body.at(0.5, found.back().found_ns)));
     for (const BodyChange& c : body.changes()) changes.push_back({static_cast<int>(c.why), c.time_ns});
-    if (!found.empty() || !body.changes().empty())
+    if (!found.empty() || !body.changes().empty()) {
       asked.push_back({b.first_sample + b.frames - 1, predicted(body.at(0, b.arrived_ns - lag_ns)),
                        predicted(body.at(0.5, b.arrived_ns - lag_ns))});
+      for (const BodyChange& c : body.changes()) rates.change(c);
+      for (const BodyEvent& e : found) rates.event(e);
+      const page::PageRate now = rates.now();
+      rated.push_back({b.first_sample + b.frames - 1, now.state, now.why, now.rate ? json(*now.rate) : json(nullptr),
+                       now.rate_error ? json(*now.rate_error) : json(nullptr)});
+    }
     if (teller) teller->tell(found, body.changes(), lab, keep);
   };
   for (;;) {
@@ -405,7 +417,7 @@ int say_body(std::map<std::string, std::string>& args) {
     }
   }
   for (const auto& one : ask.at("at")) at.push_back(predicted(body.at(one.at(0).get<double>(), one.at(1).get<std::int64_t>())));
-  std::ofstream(args["--out"]) << json{{"events", events}, {"changes", changes}, {"halves", halves}, {"asked", asked}, {"at", at},
+  std::ofstream(args["--out"]) << json{{"events", events}, {"changes", changes}, {"rates", rated}, {"halves", halves}, {"asked", asked}, {"at", at},
                                        {"taps", undo(f, settings.wait_ms).taps}, {"block_ns", took}};
   if (kept && !kept->close()) throw std::runtime_error(kept->error());
   return 0;
@@ -424,6 +436,30 @@ int say_body_messages(std::map<std::string, std::string>& args) {
   return out ? 0 : 1;
 }
 
+int say_rates(std::map<std::string, std::string>& args) {
+  std::ifstream in(args["--rates"]);
+  std::ofstream out(args["--out"], std::ios::binary);
+  Rates rates;
+  page::PageStep step;
+  step.table_id = 1;
+  step.states.resize(page::kStates.size());
+  for (const auto& one : nlohmann::json::parse(in)) {
+    if (one.size() == 2) {
+      rates.change({static_cast<BodyWhy>(one.at(0).get<int>()), one.at(1).get<std::int64_t>()});
+    } else {
+      BodyEvent e;
+      e.kind = static_cast<BodyKind>(one.at(0).get<int>());
+      e.found_ns = one.at(1).get<std::int64_t>();
+      e.period_ms = one.at(2).get<float>();
+      e.error_ms = one.at(3).get<float>();
+      rates.event(e);
+    }
+    step.body.heart = rates.now();
+    out << page::pack(step) << "\n";
+  }
+  return out ? 0 : 1;
+}
+
 int refused(const auto& e) {
   std::cerr << e.key() << "\n" << e.what() << "\n";
   return 2;
@@ -438,6 +474,7 @@ int main(int argc, char** argv) {
     if (args.count("--sensor")) return say_sensor(args["--sensor"]);
     if (args.count("--barcode")) return say_barcode(args);
     if (args.count("--body")) return say_body(args);
+    if (args.count("--rates")) return say_rates(args);
     if (args.count("--body-messages")) return say_body_messages(args);
     return run(args);
   } catch (const SignalsError& e) {

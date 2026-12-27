@@ -84,7 +84,7 @@ program gives it what it shows. wl-xcon's session agreed on 2026-12-24 that it c
 - **It never acts,** and "not measured" never looks like calm or off.
 
 **What comes from here:** the page message, version 2 (rows, `licking` with its confidence, our three states, where the
-head points) and the pictures of five cameras, live and past, straight from the camera computer. Their
+head points, heart rate and breathing) and the pictures of five cameras, live and past, straight from the camera computer. Their
 contract comes with this repository's plan. **To agree in that plan:** the network and address by which the page reaches
 the camera computer, and who may open it.
 
@@ -106,3 +106,6 @@ is of simulated animals.
 
 **Two lines on the behavior page:** "heart" and "breath", as rows of their own, whose look the PI approved on 2026-12-26. Each beat and each
 breath at its time, and every stretch not measured drawn as such with its reason.
+
+**New in each step of the page message, 2026-12-27:** `body`, the heart's and the breath's rate, each with its error, or `null` for a sensor not set up ([the rates](../contracts/page-message.md)).
+Its `why` has the numbers of the message of heartbeats and breaths and 8 "no data", not a signal's. The version stays 2.

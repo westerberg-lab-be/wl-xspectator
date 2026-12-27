@@ -47,6 +47,12 @@ struct Writer {
     if (text.find('.') == std::string_view::npos) out += ".0";
   }
 
+  // A number above 0 that is written so: an error is `least` or more, and another that rounds to 0 is refused.
+  void above_zero(const std::optional<double>& value, double least = 0) {
+    require(value && *value > 0 && (least > 0 || *value * 1e4 + 0.5 >= 1));
+    if (ok) number(std::max(*value, least));  // rounding is monotonic: it is written as `least` or more
+  }
+
   // A name of 1 to 16 bytes of UTF-8 without control characters, as an ASCII JSON string.
   void name(const std::string& s) {
     require(!s.empty() && s.size() <= message::kMaxNameBytes);
@@ -71,8 +77,8 @@ struct Writer {
     raw("]");
   }
 
-  void state_and_why(std::uint8_t state, std::uint8_t why) {
-    require(state <= kNotMeasured && why <= kWhyMost && (state == kNotMeasured) == (why != 0));
+  void state_and_why(std::uint8_t state, std::uint8_t why, std::uint8_t most = kWhyMost) {
+    require(state <= kNotMeasured && why <= most && (state == kNotMeasured) == (why != 0));
   }
 };
 
@@ -124,6 +130,26 @@ void head_of(Writer& w, const PageHead& h) {
   if (h.deg_noise) angles(w, *h.deg_noise, true); else w.raw("null");
   w.raw(h.provisional ? ",\"provisional\":true" : ",\"provisional\":false");
   w.raw(!h.side ? ",\"side\":null}" : *h.side == Side::left ? ",\"side\":\"left\"}" : ",\"side\":\"right\"}");
+}
+
+void rate_of(Writer& w, const std::optional<PageRate>& r) {
+  if (!r) return w.raw("null");
+  w.state_and_why(r->state, r->why, kWhyNoData);
+  w.require(r->state != kOn);
+  w.raw("{\"state\":");
+  w.integer(r->state);
+  w.raw(",\"why\":");
+  w.integer(r->why);
+  if (r->state == kOff) {
+    w.raw(",\"rate\":");
+    w.above_zero(r->rate);
+    w.raw(",\"rate_error\":");
+    w.above_zero(r->rate_error, kLeastError);
+    w.raw("}");
+  } else {
+    w.require(!r->rate && !r->rate_error);
+    w.raw(",\"rate\":null,\"rate_error\":null}");
+  }
 }
 
 /// The table's JSON; with `id` 0, without the `table_id` key, as its CRC is taken.
@@ -265,7 +291,11 @@ std::string pack(const PageStep& s) {
     head_of(w, *s.head);
   else
     w.raw("null");
-  w.raw("}");
+  w.raw(",\"body\":{\"heart\":");
+  rate_of(w, s.body.heart);
+  w.raw(",\"breath\":");
+  rate_of(w, s.body.breath);
+  w.raw("}}");
   return w.ok ? std::move(w.out) : std::string{};
 }
 

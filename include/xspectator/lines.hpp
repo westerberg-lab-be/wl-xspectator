@@ -59,7 +59,7 @@ class Steps {
   Steps(const SignalSet& signals, std::int64_t step_ns, const message::HeadEntry& head);
 
   /// Takes a set's states (`record.signals`), its head and times, and its lines. Gives the step before it once a set
-  /// of a later step arrives; its `run`, `table_id` and `states` are left for the caller to fill. Throws
+  /// of a later step arrives; its `run`, `table_id`, `states` and `body` are left for the caller to fill. Throws
   /// std::invalid_argument if the states or the lines are not one a signal.
   std::optional<page::PageStep> add(const message::RecordView& record, std::span<const Line> lines);
 

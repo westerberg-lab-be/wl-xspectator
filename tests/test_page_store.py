@@ -43,12 +43,12 @@ def table(run=7, names=("licking", "voice")) -> m.PageTable:
     return m.PageTable(run, tuple(m.SignalEntry(n, "confidence") for n in names), cameras)
 
 
-def step(number, of=None, lab_us=None, on=1, head=None) -> m.PageStep:
+def step(number, of=None, lab_us=None, on=1, head=None, body=m.PageBody()) -> m.PageStep:
     of = of or table()
     rows = tuple(m.PageSignal(on, 0, 0.9, 0.6) for _ in of.signals)
     calm = tuple(m.PageState(0, 0, 0, ()) for _ in m.STATES)
     lab = LAB + number * 50_000 if lab_us is None else lab_us
-    return m.PageStep(of.run, m.table_id(of), number, lab, rows, calm, head)
+    return m.PageStep(of.run, m.table_id(of), number, lab, rows, calm, head, body)
 
 
 def picture(slot=0, number=0, lab_us=LAB, keypoints=None, width=8, height=4, gray=None, scale=0.25) -> Picture:
@@ -175,6 +175,19 @@ def test_a_missing_step_says_no_data_of_the_head_where_there_is_one(tmp_path):
     assert {n: rows[n].head for n in heads} == heads, "what was measured stays with its own step"
     assert rows[2].head == m.PageHead(2, 8, None, None, None, True, None)
     assert rows[4].head == m.PageHead(2, 8, None, None, None, False, None) and rows[6].head is None
+    for filled in rows.values():
+        assert m.unpack(m.pack_step(filled)) == filled
+
+
+def test_a_missing_step_says_no_data_of_each_sensor_of_the_body_there_is(tmp_path):
+    store = store_with_table(tmp_path)
+    measured, starting, lost = m.PageRate(0, 0, 124.0, 2.5), m.PageRate(2, 7, None, None), m.PageRate(2, 8, None, None)
+    bodies = {1: m.PageBody(measured, starting), 3: m.PageBody(None, measured), 5: m.PageBody(), 7: m.PageBody()}
+    for number, body in bodies.items():
+        store.add_message(m.pack_step(step(number, body=body)))
+    rows = {s.step: s for s in store.steps(0)}
+    assert {n: rows[n].body for n in bodies} == bodies
+    assert [rows[n].body for n in (2, 4, 6)] == [m.PageBody(lost, lost), m.PageBody(None, lost), m.PageBody()]
     for filled in rows.values():
         assert m.unpack(m.pack_step(filled)) == filled
 

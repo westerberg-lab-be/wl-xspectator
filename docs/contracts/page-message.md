@@ -2,11 +2,13 @@
 
 What the behavior page is drawn from (the page's design, `docs/superpowers/specs/2026-12-24-behavior-page-design.md`,
 §4): for each 50 ms step, each named signal's state with its confidence or level and its threshold, and the three
-states judged here, and where the head points. The camera program writes it; the page program and wl-xcon read it. The signals message
+states judged here, where the head points, and the heart's and the breath's rate. The camera program writes it; the page program and wl-xcon read it. The signals message
 (`signals-message.md`) is unchanged by it.
 
 **Version 2 replaces version 1, which is withdrawn:** no reader of it was built outside this repository, and a version 1
-message is refused. No other program reads version 2 yet, so `head_still` came into its table (2026-12-26) with no new number. New: a fifth camera, the reasons 10 (blocked) and 11 (too rough), and `head` in each step.
+message is refused. No other program reads version 2 yet, so `head_still` came into its table (2026-12-26)
+and `body` into its step (2026-12-27) with no new number; a step without `body` is refused. New: a fifth camera, the reasons 10 (blocked) and 11 (too rough), and
+`head` and `body` in each step.
 
 - **Who owns it:** this repository, until wl-xcon adopts it; a change is then made there first.
 - **Its readings:** Python `wl_xspectator/pagemsg.py` (the reference: `pack_table`, `pack_step`, `unpack`,
@@ -67,7 +69,8 @@ out**, that is `{"v":2,"kind":"table","run":R,"step_ms":50,...}`; where that CRC
      "states":[{"state":1,"why":0,"since_lab_us":U,"from":[{"source":"shaking","against":"today","factor":2.4}],
                 "out":[{"source":"body_l","why":1}],"usual":["past","today"],
                 "today_from_us":U}, ... ×3],
-     "head":{"state":0,"why":0,"deg":[12.5,-4.0,1.0],"deg_error":[0.8,1.2,2.0],"deg_noise":[0.4,0.6,1.5],"provisional":false,"side":null}}
+     "head":{"state":0,"why":0,"deg":[12.5,-4.0,1.0],"deg_error":[0.8,1.2,2.0],"deg_noise":[0.4,0.6,1.5],"provisional":false,"side":null},
+     "body":{"heart":{"state":0,"why":0,"rate":124.0,"rate_error":2.6},"breath":{"state":2,"why":6,"rate":null,"rate_error":null}}}
 
 | Key | Meaning |
 |---|---|
@@ -77,13 +80,14 @@ out**, that is `{"v":2,"kind":"table","run":R,"step_ms":50,...}`; where that CRC
 | `signals` | one row for each of the table's signals, in its order: always four entries |
 | `states` | exactly three: drowsy, restless, looking_away |
 | `head` | where the head points, or `null`: below |
+| `body` | the heart's and the breath's rate, always there: "The rates", below |
 
 - **`state`** is the signals contract's: 0 off, 1 on, 2 not measured.
 - **`why`** is one of its reasons (0 none, 1 camera, 2 lamp, 3 model, 4 sound input, 5 not calibrated, 6 not set,
   7 likelihood, 10 blocked, 11 too rough), plus two of this message's own: **8 no data** and **9 learning its usual**.
   *Blocked*: something of the rig, the stereoscope, hides what the camera should see. *Too rough*: measured, but with too
   large an error to say.
-- **State 2 if and only if `why` is not 0**, for signals, states and the head.
+- **State 2 if and only if `why` is not 0**, for signals, states, the head and the two rates.
 - **`value`** is the confidence or the level, and **`threshold`** what it is held against; `null` for none.
 - **`since_lab_us`** is 0 when the state is off, or began at an unknown lab time.
 - **`from`** names what made a state hold: an empty list unless the state is on; at most 16 entries. `source` is a
@@ -117,10 +121,52 @@ out**, that is `{"v":2,"kind":"table","run":R,"step_ms":50,...}`; where that CRC
   - **Not measured, `deg`, `deg_error` and `deg_noise` are `null`** and `why` says the reason: never the last value, and never a
     zero that reads as one.
   - The head's place in mm is not sent here; the signals message has it.
+- **`body`**, and its own list of `why`: "The rates", below.
 - **How the states are judged,** and which set's state a step carries: `states.md`.
 
 **A step is read only by the table whose id it carries.** A reader that does not hold that table, or finds another
 number of rows than its signals, uses nothing of the step (`check_step`); `unpack` alone cannot know this.
+
+## The rates: `body`
+
+`"body":{"heart":X,"breath":Y}` is in every step. X, from the pulse clip, and Y, from the breath probe, are each `null` when that
+sensor is not set up on this rig, else:
+
+| Key | Meaning |
+|---|---|
+| `state` | 0 measured or 2 not measured, never 1 |
+| `why` | why it is not measured, by the list below; 0 exactly when measured |
+| `rate` | beats, or breaths, a minute, above 0; `null` when not measured. One that would be written `0.0` is refused |
+| `rate_error` | its error, one standard deviation, above 0; `null` when not measured. **One that rounds to 0 is written `0.0001`,** as the head's |
+
+**`why` here has numbers of its own. They are the [body message's](body-message.md), not a signal's:** a 6 is *unsteady* here and *not set* in a
+signal, a state or the head. A reader needs two lists.
+
+| `why` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| | measured | card | sentinel | no barcode | flat | clipped | unsteady | starting | no data |
+
+1 to 7 are said by the finder ([what is not measured, and why](beats-and-breaths.md)); **8 is this message's own**: nothing says anything of that time, as in a step
+that never came.
+
+C++ `include/xspectator/rates.hpp` (`Rates`, one for each sensor's `Body`); Python `wl_xspectator/ratesref.py`, the reference and the judge.
+`tests/test_rates.py` holds the two together.
+
+- **`rate`** is 60000 / `period_ms` of the newest event. The breath's is from its breaths in only: each kind has a period of its own.
+- **`rate_error`** is `rate` × √2 × `error_ms` / `period_ms`: what one interval between two found events is off by when their errors are
+  independent. The period is the median of five such intervals, so this is on the safe side for a steady rate. **It does not hold how
+  the rate itself moved within those five:** the mean rate over them can lie further off, for the breath, whose lengths vary more, oftener than for
+  the heart.
+- **Any change to another `why` than none takes the rate away at once,** and that `why` is said. After a change to none there is no rate
+  until an event was found with that `why`, for the breath a breath in: until then it is not measured, 7 starting.
+- **It starts as 1, card,** since nothing has come.
+- **The calling order:** the changes of a block (`Body::changes`), then its events. Where a none of no length stands before what ends it, the
+  end holds, and that event gives no rate. Nor does an event of the same block that was found before the last change. So the rate at the end of a block does not
+  hang on how the samples were cut into blocks.
+- **A step's rate is the one held when the step is closed.** Whoever closes it fills `body`, as it fills `states`. The newest rate stands until the
+  next event or change; a rate that no event renews ends as *flat* when the finder says so, after its longest interval.
+  **That needs samples:** when the card stops sending, whoever feeds `Body` must call `lost()` and tell `Rates` the change, or the last rate would stand.
+- It is what the sensor's found events say, and no medical statement.
 
 ## Lines: the confidence or level of a set
 
@@ -153,10 +199,10 @@ judge. `tests/test_lines.py` requires the same bytes from both.
 ## Steps: the sets of 50 ms
 
 `Steps` gathers sets by `step = floor(mid_rig_ns / 50 000 000)` and gives a step once a set of a later one arrives, so
-the last step before the sets stop is not given. Its caller fills `run`, `table_id` and `states`.
+the last step before the sets stop is not given. Its caller fills `run`, `table_id`, `states` and `body`.
 
 - **A step no set fell in is not sent. A step number that is missing means "no data"** (state 2, why 8,
-  with `out` and `usual` empty) for every signal, every state and a head that is not `null`: a reader shows it so, and never carries the step before it
+  with `out` and `usual` empty) for every signal, every state, a head that is not `null` and each rate that is not `null`: a reader shows it so, and never carries the step before it
   across.
 - **A signal's state** is on if any of its sets was on; else not measured, with the lowest `why`, if any was; else off.
 - **`value`** is the step's lowest confidence or highest level, among the sets that have one, with that set's
@@ -187,4 +233,7 @@ the last step before the sets stop is not given. Its caller fills `run`, `table_
 | `step_head.json` | a head measured |
 | `step_head_left.json` | a provisional shape, a head turned to its left, an error that would round to 0 |
 | `step_head_turned.json` | a head not measured, turned to its right: no angle, but its side |
+| `step_body.json` | heart and breath measured, an error that would round to 0 |
+| `step_body_one.json` | the heart measured, the breath not: unsteady |
+| `step_body_alone.json` | no pulse clip set up; of the breath no data |
 | `step_numbers.json` | numbers of many sizes and the cases of rounding, under `table_numbers.json` |

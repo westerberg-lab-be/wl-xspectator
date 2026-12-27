@@ -25,11 +25,11 @@ USUALS = ("past", "today")  # a state's `usual`, in this order: the last session
 MAX_SOURCES = 16  # a state's `from`, and its `out`
 MAX_INTEGER = 2**53 - 1  # the largest a browser's number holds with no digit lost
 NUMBER_LIMIT = 1e11  # a number whose rounded size reaches this is refused
-LEAST_ERROR = 1e-4  # an angle's error that rounds to 0 is written as this: 0 would say "exact"
+LEAST_ERROR = 1e-4  # an angle's or a rate's error that rounds to 0 is written as this: 0 would say "exact"
 _U32 = 2**32 - 1
 
-__all__ = ["State", "Why", "SignalEntry", "PageCamera", "PageTable", "PageSignal", "PageSource", "PageOut",
-           "PageState", "PageHead", "PageStep", "PageFormatError", "table_id", "pack_table", "pack_step", "unpack",
+__all__ = ["State", "Why", "BodyWhy", "SignalEntry", "PageCamera", "PageTable", "PageSignal", "PageSource", "PageOut",
+           "PageState", "PageHead", "PageRate", "PageBody", "PageStep", "PageFormatError", "table_id", "pack_table", "pack_step", "unpack",
            "check_step"]
 
 
@@ -48,6 +48,21 @@ class Why(IntEnum):
     LEARNING = 9  # learning its usual
     BLOCKED = 10  # something of the rig, the stereoscope, stands in the camera's view
     TOO_ROUGH = 11  # measured, with too large an error to say
+
+
+class BodyWhy(IntEnum):
+    """Why a rate of the body is not measured: the body message's list (`bodyref.Why`), and the page's own 8. **Not `Why`'s
+    numbers:** 6 is unsteady here and "not set" there."""
+
+    NONE = 0
+    CARD = 1
+    SENTINEL = 2
+    NO_BARCODE = 3
+    FLAT = 4
+    CLIPPED = 5
+    UNSTEADY = 6
+    STARTING = 7
+    NO_DATA = 8
 
 
 class PageFormatError(ValueError):
@@ -119,6 +134,24 @@ class PageHead:
 
 
 @dataclass(frozen=True)
+class PageRate:
+    """The heart's or the breath's rate."""
+
+    state: int  # State.OFF for measured, or State.NOT_MEASURED
+    why: int  # BodyWhy; 0 exactly when measured
+    rate: float | None  # a minute, above 0; None when not measured
+    rate_error: float | None  # one standard deviation, above 0; None when not measured
+
+
+@dataclass(frozen=True)
+class PageBody:
+    """Each None when that sensor is not set up on this rig."""
+
+    heart: PageRate | None = None
+    breath: PageRate | None = None
+
+
+@dataclass(frozen=True)
 class PageStep:
     run: int
     table_id: int
@@ -127,6 +160,7 @@ class PageStep:
     signals: tuple[PageSignal, ...]  # the table's order
     states: tuple[PageState, ...]  # STATES' order
     head: PageHead | None = None  # None only when the signals message's table names no head shape and no calibration
+    body: PageBody = PageBody()
 
 
 # ---- Writing --------------------------------------------------------------------------------------------------
@@ -227,9 +261,9 @@ def pack_table(table: PageTable) -> bytes:
     return _dump({**head, "table_id": _id({**head, **document}), **document})
 
 
-def _state_and_why(state: object, why: object, what: str) -> list[int]:
+def _state_and_why(state: object, why: object, what: str, whys: type[IntEnum] = Why) -> list[int]:
     state = _integer(state, f"{what}: state", high=State.NOT_MEASURED)
-    why = _integer(why, f"{what}: why", high=max(Why))
+    why = _integer(why, f"{what}: why", high=max(whys))
     if (state == State.NOT_MEASURED) != (why != Why.NONE):
         raise PageFormatError(f"{what}: state {state} with why {why}; state 2 if and only if why is not 0")
     return [state, why]
@@ -303,6 +337,27 @@ def _head_document(head: PageHead) -> dict:
             "provisional": head.provisional, "side": head.side}
 
 
+def _rate_document(rate: PageRate | None, name: str) -> dict | None:
+    if rate is None:
+        return None
+    state, why = _state_and_why(rate.state, rate.why, name, BodyWhy)
+    if state == State.ON:
+        raise PageFormatError(f"{name}: state 1; 0 or 2")
+    numbers_ = {}
+    for key, least in (("rate", 0.0), ("rate_error", LEAST_ERROR)):
+        value = getattr(rate, key)
+        if state == State.NOT_MEASURED:
+            if value is not None:
+                raise PageFormatError(f"{name}: {key} is {value!r}; none when not measured")
+        else:
+            rounded = _number(value, f"{name}: {key}")
+            if rounded is None or not value > 0 or not max(rounded, least) > 0:
+                raise PageFormatError(f"{name}: {key} is {value!r}; above 0 when measured")
+            value = max(rounded, least)
+        numbers_[key] = value
+    return {"state": state, "why": why, **numbers_}
+
+
 def pack_step(step: PageStep) -> bytes:
     """A step message. Raises `PageFormatError`."""
     if len(step.signals) > MAX_SIGNALS:
@@ -322,6 +377,7 @@ def pack_step(step: PageStep) -> bytes:
         ],
         "states": [_state_document(entry, name) for entry, name in zip(step.states, STATES)],
         "head": None if step.head is None else _head_document(step.head),
+        "body": {"heart": _rate_document(step.body.heart, "heart"), "breath": _rate_document(step.body.breath, "breath")},
     })
 
 
@@ -370,7 +426,7 @@ def _read_table(document: dict) -> PageTable:
 
 
 def _read_step(document: dict) -> PageStep:
-    _object(document, ("v", "kind", "run", "table_id", "step", "lab_us", "signals", "states", "head"), "the step")
+    _object(document, ("v", "kind", "run", "table_id", "step", "lab_us", "signals", "states", "head", "body"), "the step")
     signals = []
     for i, row in enumerate(_list(document["signals"], "signals")):
         if not isinstance(row, list) or len(row) != 4:
@@ -396,9 +452,12 @@ def _read_step(document: dict) -> PageStep:
         three = [None if head[key] is None else tuple(_list(head[key], f"the head: {key}", 3))
                  for key in ("deg", "deg_error", "deg_noise")]
         head = PageHead(head["state"], head["why"], *three, head["provisional"], head["side"])
+    rates = _object(document["body"], ("heart", "breath"), "the body")
+    body = PageBody(**{name: None if rate is None else PageRate(**_object(rate, ("state", "why", "rate", "rate_error"), name))
+                       for name, rate in rates.items()})
     return PageStep(
         document["run"], document["table_id"], document["step"], document["lab_us"], tuple(signals), tuple(states),
-        head,
+        head, body,
     )
 
 

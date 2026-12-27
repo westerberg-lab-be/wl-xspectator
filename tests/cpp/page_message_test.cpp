@@ -77,8 +77,8 @@ PageState off() { return {kOff, kNone, 0, {}}; }
 PageState looking_away() { return {kNot, kNotCalibrated, 0, {}}; }
 
 PageStep step_of(const PageTable& t, std::vector<PageSignal> signals, std::vector<PageState> states,
-                 std::int64_t lab_us = kLabUs, std::optional<PageHead> head = std::nullopt) {
-  return {t.run, table_id(t), kStepNumber, lab_us, std::move(signals), std::move(states), head};
+                 std::int64_t lab_us = kLabUs, std::optional<PageHead> head = std::nullopt, PageBody body = {}) {
+  return {t.run, table_id(t), kStepNumber, lab_us, std::move(signals), std::move(states), head, body};
 }
 
 std::vector<PageSignal> rows() {
@@ -141,6 +141,14 @@ PageStep head_turned() {
                  PageHead{kNot, 7, std::nullopt, std::nullopt, std::nullopt, false, Side::right});
 }
 
+PageStep with_body(std::optional<PageRate> heart, std::optional<PageRate> breath) {
+  return step_of(example_table(), rows(), {off(), off(), looking_away()}, kLabUs, std::nullopt, {heart, breath});
+}
+
+PageStep body() { return with_body(PageRate{kOff, kNone, 123.711340206, 2.01571}, PageRate{kOff, kNone, 31.0, 0.00002}); }
+PageStep body_one() { return with_body(PageRate{kOff, kNone, 210.0, 12.5}, PageRate{kNot, 6, std::nullopt, std::nullopt}); }
+PageStep body_alone() { return with_body(std::nullopt, PageRate{kNot, kWhyNoData, std::nullopt, std::nullopt}); }
+
 PageStep nulls() {
   const std::vector<PageSignal> r(12, PageSignal{kOff, kNone, std::nullopt, std::nullopt});
   const PageState drowsy{kOn, kNone, 0, {{"the \"left\" é", std::nullopt, std::nullopt}}};
@@ -190,7 +198,8 @@ TEST(PageMessage, WritesTheGoldenFiles) {
       {"step_lab_unknown", pack(lab_unknown())}, {"step_nulls", pack(nulls())},
       {"step_numbers", pack(numbers_step())},    {"step_out_and_usual", pack(out_and_usual())},
       {"step_head", pack(head())},               {"step_head_left", pack(head_left())},
-      {"step_head_turned", pack(head_turned())}};
+      {"step_head_turned", pack(head_turned())}, {"step_body", pack(body())},
+      {"step_body_one", pack(body_one())},       {"step_body_alone", pack(body_alone())}};
   std::size_t files = 0;
   for (const auto& entry : fs::directory_iterator(fs::path(XSPECTATOR_TESTS) / "golden" / "page-v2")) {
     ASSERT_TRUE(made.contains(entry.path().stem().string())) << entry.path();
@@ -302,6 +311,35 @@ TEST(PageMessage, RefusesWhatAReaderWould) {
   EXPECT_TRUE(refused_head(lost, [](PageHead& h) { h.deg_noise = {{1.0, 1.0, 1.0}}; }));
   EXPECT_FALSE(refused_head(lost, [](PageHead& h) { h.side = Side::right; }));  // a face lost after a turn
   EXPECT_TRUE(refused_head(lost, [](PageHead& h) { h.side = static_cast<Side>(2); }));
+
+  for (const bool heart : {true, false}) {
+    const auto refused_rate = [heart](PageRate r, auto&& change) {
+      PageStep s = example_step();
+      change(r);
+      (heart ? s.body.heart : s.body.breath) = r;
+      return pack(s).empty();
+    };
+    const PageRate rate{kOff, kNone, 124.0, 2.6}, none{kNot, 6, std::nullopt, std::nullopt};
+    EXPECT_FALSE(refused_rate(rate, [](PageRate&) {}));
+    EXPECT_FALSE(refused_rate(none, [](PageRate&) {}));
+    EXPECT_FALSE(refused_rate(PageRate{}, [](PageRate&) {}));
+    EXPECT_TRUE(refused_rate(rate, [](PageRate& r) { r.state = kOn; }));
+    EXPECT_TRUE(refused_rate(rate, [](PageRate& r) { r.state = kNot; }));
+    EXPECT_TRUE(refused_rate(rate, [](PageRate& r) { r.why = 6; }));
+    EXPECT_TRUE(refused_rate(rate, [](PageRate& r) { r.rate.reset(); }));
+    EXPECT_TRUE(refused_rate(rate, [](PageRate& r) { r.rate_error.reset(); }));
+    for (const double bad : {0.0, -0.0, -1.0, kNan, inf, 1e11}) {
+      EXPECT_TRUE(refused_rate(rate, [bad](PageRate& r) { r.rate = bad; })) << bad;
+      EXPECT_TRUE(refused_rate(rate, [bad](PageRate& r) { r.rate_error = bad; })) << bad;
+    }
+    EXPECT_TRUE(refused_rate(rate, [](PageRate& r) { r.rate = 0.00004; }));  // it would be written 0.0
+    EXPECT_FALSE(refused_rate(rate, [](PageRate& r) { r.rate_error = 0.00004; }));
+    EXPECT_TRUE(refused_rate(none, [](PageRate& r) { r.why = 0; }));
+    EXPECT_FALSE(refused_rate(none, [](PageRate& r) { r.why = kWhyNoData; }));
+    EXPECT_TRUE(refused_rate(none, [](PageRate& r) { r.why = 9; }));
+    EXPECT_TRUE(refused_rate(none, [](PageRate& r) { r.rate = 0.0; }));
+    EXPECT_TRUE(refused_rate(none, [](PageRate& r) { r.rate_error = 1.0; }));
+  }
 
   const auto refused_table = [](auto&& change) {
     PageTable t = example_table();

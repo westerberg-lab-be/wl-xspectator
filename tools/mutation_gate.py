@@ -128,6 +128,7 @@ RETURNS: dict[str, str] = {
     "page/store": "None",
     "pagemsg": "None",
     "poseref": "None",
+    "ratesref": "None",
     "rig": "None",
     "signalsref": "None",
     "simbody": "None",
