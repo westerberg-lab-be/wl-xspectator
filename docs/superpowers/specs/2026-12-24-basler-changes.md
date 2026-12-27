@@ -50,6 +50,8 @@ Four cameras, one fanless switch in the booth, one 10G fiber, one network card i
   **the bench test is four cameras for four hours with no picture lost**, before a second rig's switches are bought.
 - **Settings, from the maker:** packets of about 9000 bytes; larger receive and send queues on the card; lost packets asked
   for again. Packets asked for again are counted and shown.
+- **The cameras' leads to the eye box** (supply, trigger, barcode): M8 with 6 pins at both ends (wl-xgaze, 2026-12-27), shield joined at the box and open at the camera. No ready lead with a male plug at each end was found; an open-ended one is joined to
+  a second plug. **An eye camera has the same socket, so each lead is labeled at both ends:** a behavior lead in an eye camera would give it 24 V and tie its ground to the box.
 - **Not in series production yet:** the maker's page of the a2A2464-115g5mBAS says so, "All information is subject to change" (MAKER, read 2026-12-27). When it can be delivered is asked before an order.
 - **Unproven:** the switch's electrical noise beside neural recording. Its power brick stays outside the booth if the lead
   reaches.

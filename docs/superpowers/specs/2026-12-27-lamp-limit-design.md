@@ -76,5 +76,6 @@ in both modes and with the flash line held on, before any animal.
 - **Two limits in a row, at the same value,** may swing against each other or run hot when both limit at once. That pair is simulated first; the one at the lamp may be set a little higher than the box's.
 - **Each limit can be tested alone without opening the lamp:** how, is part of the circuit. The box reads each lamp's current, which shows a failed limit only while the lamp asks for more.
 - A simulation of the faults in §4 (ngspice) once the parts are named; then the board, drawn beside the eye box's.
+- **The lead:** M12, 5 pins, B-coded (the PI, 2026-12-27), female at the box, all five wires connected, about 3 m (ASSUMED). Its shield joins the box's case and is open at the lamp.
 - The nearest place the eyes can reach, and the light there.
 - **The eye box's guards stay in front of these** (wl-xgaze, 2026-12-27): it ends each flash after 1.15 to 1.40 ms, and can cut the supply. The PI sees both sets as one item, and any change of the lamp, its place or its supply closes the release again.
