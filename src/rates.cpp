@@ -31,9 +31,13 @@ void Rates::event(const BodyEvent& event) noexcept {
   last_ns_ = event.time_ns;
   missed_ = false;
   if (came_ < (event.kind == BodyKind::beat ? kEnoughBeats : kEnoughBreaths)) return;
-  std::array<double, kIntervals> sorted = intervals_ms_;
+  std::array<double, kIntervals> sorted{};
   const std::size_t held = std::min(came_, kIntervals);
-  std::sort(sorted.begin(), sorted.begin() + held);
+  for (std::size_t i = 0; i < held; ++i) {  // each to its place: g++ 13 takes std::sort of so few for a read past the end
+    std::size_t at = i;
+    for (; at > 0 && sorted[at - 1] > intervals_ms_[i]; --at) sorted[at] = sorted[at - 1];
+    sorted[at] = intervals_ms_[i];
+  }
   const double period_ms = (sorted[(held - 1) / 2] + sorted[held / 2]) / 2, rate = 60000.0 / period_ms;
   rate_ = {rate, rate * std::numbers::sqrt2 * event.error_ms / period_ms};
 }
