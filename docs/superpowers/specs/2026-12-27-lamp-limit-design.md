@@ -17,7 +17,13 @@ The PI's choice. **The figures of §3 below are for the OSRAM LED and are worked
 - **The written check** is a step of the setup page, before the 24 V is switched on: each label read against its partner, unit by unit, at every assembly and whenever a lamp was unplugged. The page is written with the lamp (XA-046).
 - **No lens on our units.** Their thread takes one, and a lens at a wrong distance can make a small, very bright image of the chip: by wl-xgaze's sums for its own lamp several times the lasting limit for people's retinas, in under a second, with no current limit to stop it. A flat cover does not do that. If the pictures need more light, a second row comes first.
 - **Any unit added or moved: the light at the eyes is measured again,** and the PI sees it before an animal. A lens would need a design of its own, with its distance fixed for good.
-- **Open:** steady light in one row leaves about 14 W as heat in a linear driver at 24 V.
+- **The circuit is worked out, PROPOSED:** [the lamp's driver and its two limits](2026-12-27-lamp-circuit.md), with its simulated tables. What it changes here:
+  - **Limit 1, in the box: 0.92 A, by tolerance 0.87 to 0.98 A** (the eye box's side, calculated, not measured). **Limit 2, in the lamp, is always the lower one:** under 0.86 A with all else the lamp draws; 0.76 A nominal, 0.72 to 0.80 A. Limit 2 sets the steady level, and limit 1 is
+    the backup. This replaces "0.9 A for both" above and "the one at the lamp may be set a little higher" in §6.
+  - **Start:** the box fills the lamp's 1,000 µF in about 0.19 s at 0.13 A (its side, calculated). The lamp stays dark until its supply has been up for 300 ms, also when the trigger is already high.
+  - **The highest voltage at the lamp's socket is 28.3 V,** for as long as the 24 V supply's fault lasts (its side, calculated and simulated). Every part stands 36 V.
+  - **Heat:** one row in steady leaves about 12 W in the lamp's driver box at 24 V.
+  - **Whether the driver can tell its own units** is worked out there in §8 and is not decided.
 
 ## 1. What it must do
 - No single fault may give steady light at the flash current: a line stuck, cut or shorted, a program that hangs, a failed part.

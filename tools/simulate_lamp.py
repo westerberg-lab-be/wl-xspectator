@@ -126,6 +126,7 @@ class Lamp:
     units: tuple[Led, ...] = ()      # row 1's units one by one, when they are not all alike
     units_dv: tuple[float, ...] = ()  # V, each one's own shift
     check: bool = False        # the proposed check of the units
+    marks: tuple[float, ...] | None = None  # ohm: the proposed marks on row 1's three units, across pins 3 and 4; None: not built
     window: float = 294.0      # ohm, R43, R44, R47 and R48
     # the trigger
     trigger: str = "flash"     # flash, worst (1.40 ms in every 8.0), on, off, or a PWL text
@@ -277,6 +278,26 @@ def check_parts(p: Lamp) -> dict[str, tuple[str, list[str]]]:
     }
 
 
+def mark_parts(p: Lamp) -> dict[str, tuple[str, list[str]]]:
+    """PROPOSED: a mark of 1 kohm across pins 3 and 4 of each unit, the three in series.
+
+    R80 and R81 make 1.0 V behind 3 kohm in all (with R82), so three right marks read 0.50 V, and no memory chip ever sees more than 1.0 V.
+    """
+    assert p.marks is not None
+    a, b, c = p.marks
+    return {
+        "R80": ("10k", ["V5", "MT"]), "R81": ("2.49k", ["MT", "LG"]), "R82": ("1k", ["MT", "MS"]),
+        "RM1": (f"{a}", ["MS", "MA"]), "RM2": (f"{b}", ["MA", "MB"]), "RM3": (f"{c}", ["MB", "LG"]),
+        "R83": ("100k", ["MS", "MI"]), "C9": ("1n|0.1", ["MI", "LG"]),
+        "R84": ("20k", ["V5", "MH"]), "R85": ("360", ["MH", "ML"]), "R86": ("2.05k", ["ML", "LG"]),
+        "U7A": ("COMP", ["MI", "MH", "VC", "LG", "OE"]), "U7B": ("COMP", ["ML", "MI", "VC", "LG", "OF"]),
+        "R87": ("10k", ["V5", "OE"]), "R88": ("10k", ["V5", "OF"]), "R89": ("100k", ["OE", "SUM"]), "R90": ("100k", ["OF", "SUM"]),
+        **({} if p.check else {
+            "C8": ("4.7n|0.1", ["SUM", "LG"]), "R70": ("100k", ["V5", "SREF"]), "R71": ("6.2k", ["SREF", "LG"]),
+            "U6": ("OPA", ["SREF", "SUM", "V5", "LG", "GOOD"]), "R72": ("1k", ["GOOD", "MR"]), "R73": ("10k", ["MR", "LG"])}),
+    }
+
+
 def parts(p: Lamp) -> dict[str, tuple[str, list[str]]]:
     """Every part on the lamp's board: (netlist text after the nodes, its nodes). LG = the lamp's ground."""
     d = 0.01 * p.driver
@@ -313,13 +334,14 @@ def parts(p: Lamp) -> dict[str, tuple[str, list[str]]]:
         **row_parts(p, 1),
         **row_parts(p, 2),
         **(check_parts(p) if p.check else {}),
+        **(mark_parts(p) if p.marks else {}),
     }
 
 
 PINS = {"U1A": ["in", "adj", "out"], "U1B": ["in", "adj", "out"], "Q1": ["d", "g", "s"],
         "U2A": ["p", "n", "vcc", "vee", "out"], "U2B": ["p", "n", "vcc", "vee", "out"],
         "U4": ["sns", "vdd", "vss", "out", "mr"], "U6": ["p", "n", "vcc", "vee", "out"],
-        **{f"U5{x}": ["p", "n", "vcc", "vee", "out"] for x in "ABCD"}}
+        **{f"U5{x}": ["p", "n", "vcc", "vee", "out"] for x in "ABCD"}, **{f"U7{x}": ["p", "n", "vcc", "vee", "out"] for x in "AB"}}
 
 
 def _emit(name: str, text: str, nodes: list[str]) -> str:
@@ -1063,6 +1085,39 @@ def section_check(run) -> str:
     return "\n\n".join([first, second, *lines])
 
 
+def section_marks(run) -> str:
+    """The proposed marks: supply on at t = 0 with the trigger high, as for the check of the units."""
+    base = replace(Lamp(), marks=(1e3, 1e3, 1e3), trigger="on", warm=False, end=0.6, step=5e-5)
+    none, eye = 1e7, 47e3
+    say = lambda x: "lit" if x.average > 0.02 else "dark"
+    cases = [("three marks of 1 kohm", (1e3, 1e3, 1e3), "lit"), ("all 1 % high", (1010, 1010, 1010), "lit"), ("all 1 % low", (990, 990, 990), "lit"),
+             ("each mark loaded by a chip of 50 kohm (ASSUMED)", (980.4, 980.4, 980.4), "lit"),
+             ("one unit without a mark, or a mark that is open, or a unit missing", (1e3, none, 1e3), "dark"), ("the same with a chip of 50 kohm across the pins", (1e3, 50e3, 1e3), "dark"),
+             ("one mark shorted", (1e3, 1.0, 1e3), "dark"), ("the eye lamp's own mark, 47 kohm, in one place", (1e3, eye, 1e3), "dark"),
+             ("the eye lamp's own mark, 100 kohm, in one place", (1e3, 100e3, 1e3), "dark"), ("the eye lamp's reading resistor, 2.2 kohm, in one place", (1e3, 2.2e3, 1e3), "dark"),
+             ("three eye lamps with 47 kohm", (eye, eye, eye), "dark"), ("two marks open", (none, none, 1e3), "dark"), ("two marks shorted", (1e3, 1.0, 1.0), "dark"),
+             ("one shorted and one of 2 kohm: the sum is right again", (1.0, 2e3, 1e3), "dark")]
+    res = run([(n, replace(base, marks=m)) for n, m, _ in cases])
+    note = lambda x, want: "as wanted" if say(x) == want else ("**MISSED**" if want == "dark" else "dark without need")
+    first = table(["The marks", "Light", ""], [[n, say(x), note(x, w)] for (n, _, w), x in zip(cases, res)])
+    broken = [("U7 without supply", tuple(f"open:U7{x}.vcc" for x in "AB")), ("U7A output stuck low", ("tie:OE:LG",)), ("U7B output stuck low", ("tie:OF:LG",)),
+              ("U7A output open", ("open:U7A.out",)),
+              *((f"{n} {k}", (f"{k}:{n}",)) for n in ("R80", "R81", "R82", "R83", "R84", "R85", "R86", "R87", "R89", "C9") for k in ("short", "open"))]
+    wrong = (("no mark in one place", (1e3, none, 1e3)), ("one shorted", (1e3, 1.0, 1e3)))
+    rb = run([(n, replace(base, faults=f, fault_at=1e-5, marks=m)) for n, f in broken for m in ((1e3, 1e3, 1e3), *(w for _, w in wrong))])
+    rows = []
+    for k, (n, _) in enumerate(broken):
+        good, *bad = (say(x) for x in rb[3 * k:3 * k + 3])
+        end = ("shows itself: dark with good marks" if good == "dark" else "still works" if bad == ["dark", "dark"]
+               else "**lost for a missing mark, and nothing shows it**" if bad[0] == "lit" else "lost for a shorted mark only, and nothing shows it")
+        rows.append([n, good, *bad, end])
+    live = run([("live", replace(base, warm=True, faults=("open:RM2",), fault_at=0.05, end=0.6))])[0]
+    i, t = live.run["i(vled1)"], live.run["t"]
+    late = t[(t > 0.05) & (i > 0.05)]
+    return "\n\n".join([first, table(["Part that fails", "Good marks", *(n for n, _ in wrong), ""], rows),
+                        f"A mark that opens while the lamp is lit: dark {1e3 * (late[-1] - 0.05) if len(late) else 0:.1f} ms later, average at the end {1e3 * live.average:.1f} mA."])
+
+
 def runner(workers: int):
     def run(jobs: list[tuple[str, Lamp]]) -> list[Result]:
         with ThreadPoolExecutor(workers) as ex:
@@ -1102,6 +1157,7 @@ def write_tables(run, keep) -> str:
     start = keep("start", lambda: section_start(run))
     value = keep("value", lambda: section_value(run))
     other = keep("other", lambda: section_other(run))
+    marks = keep("marks", lambda: section_marks(run))
     double = keep("double", lambda: section_double(run))
     pair = keep("pair", lambda: section_pair(run))
     trip = keep("trip", lambda: section_trip(run))
@@ -1208,6 +1264,12 @@ One row. The supply comes on with the trigger high; the check has to see good un
 until real units of both kinds are measured: no spread is stated for either, and 75 mV each way is ASSUMED.
 
 {check}
+
+## 9a. PROPOSED, not decided: a mark on each of our own units
+
+One row, without the comparison of §9. A mark is 1 kohm across pins 3 and 4 of a unit's plug; the three are read in series.
+
+{marks}
 
 ## 10. What the lamp draws from the box
 

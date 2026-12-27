@@ -10,7 +10,7 @@ measured light stay the PI's, before any animal.
 - **Whether a single electrical fault passes 90 W/m² is being simulated:** the table is not in yet, and this line does not claim it.
 - **A wrong light on the row can pass it, and no current limit stops that.** The eye lamp (M850LP1) with its lens, plugged in place of one of our three
   units: about 45 to 110 W/m² with the lamp held on, and 65 more if another eye lamp is in its place (COMPUTED from wl-xgaze's figures). Today only labels and a
-  written check stand against it. §8 proposes a check in hardware.
+  written check stand against it. §8 proposes two checks in hardware.
 - **Limit 2, in the lamp, is always the lower one:** 0.72 to 0.80 A over its tolerance, 0.76 A nominal. Limit 1, in the box (0.87 to 0.98 A, the eye box's
   side), is only the backup. They do not meet unless one has failed.
 - **Steady light is therefore 16 % lower than the 0.9 A first planned:** 14 W/m² at worst from both lamps, about 10 with typical units.
@@ -94,7 +94,7 @@ At the lamp's 24 V input, simulated. The spread is over all tolerances and 22.8 
 - **At the input:** C1, 47 µF aluminum, 0.65 Ω of its own. Ahead of it: the lead (0.11 to 0.32 Ω for 1 to 3 m of 22 AWG, both wires), F1 0.04 Ω and D1.
 - **From the trigger's edge to 10, 50 and 90 % of the LED current:** (being simulated). No overshoot.
 - **At a start the box fills C1 and C2, 1,047 µF, and sees nothing else but the rest current** (10 of its 130 mA). A second row needs **no more capacitance**, so the box's 0.19 s stands.
-- **The units' test, if it is built (§8), delays no flash.** Its current flows whenever the driver is off, and it goes on watching while the lamp is lit. The only wait is the hold-off of 300 ms (180 to 420) after power or
+- **The units' test, if it is built (§8), delays no flash.** The marks are read all the time. The comparison's current flows whenever the driver is off, and it goes on watching while the lamp is lit. The only wait is the hold-off of 300 ms (180 to 420) after power or
   after a refusal, in which the units have to look right all the time. That is the test's length.
 
 **Start and dips** (simulated, trigger already high, the box as its side describes it):
@@ -176,10 +176,12 @@ insulating pads; R2 and R202 bolted to it apart from them; and **not under the u
 | Each socket's voltage against a fixed value | an M850LP1, on paper: 2.55 against 2.27 V at 10 mA | overlaps by about 10 mV once spread and warmth are both at their worst (the eye tracker's sum) | 3 comparators | drift |
 | **Units compared with each other (drawn below)** | one or two M850LP1 in a row, a missing or shorted unit | three wrong ones; a lens on one of ours | about 6 dollars a row, no program | the "lost" ones below |
 | Reading each unit's memory chip | possibly every wrong type | its type is not published | a program in the way, which the design excludes | many |
-| A resistor fixed to each unit's body and cable | everything, as long as it stays with the unit | a unit changed behind its resistor | our own plugs on their cables | a loose resistor means dark |
+| **A mark on each of our units (drawn below)** | every light without our mark: any number of eye lamps, a spare, a missing unit, a broken mark | a mark that stayed behind on the socket; a wrong unit that was given one; a lens | a short M8 piece on each unit and 2 comparators a row, no program | the "lost" ones below |
 | Looking for the eye lamp's **own** coding resistor | exactly the dangerous lamp, if that resistor is on pins 3 and 4 of its M8 | an eye lamp whose resistor is open | 1 comparator a socket; agreed with wl-xgaze | a stuck output |
 
-**The comparison, for row 1:**
+### 8a. The units compared with each other
+
+For row 1:
 
 ```
  LA1 (row's top) --R42 10k--+--R43 294--(M1)--R44 294--+--R45 10k-- T2      (T1: between units 1 and 2; T2: between 2 and 3)
@@ -225,7 +227,33 @@ look right for U4's 300 ms before any light.
 
 **It sinks the idea if** any M850LP1 comes within 150 mV of any of our units **when lit**, at any two temperatures up to 50 K apart, or if our own units, picked, differ by more than 100 mV when lit.
 
-**Recommended:** build the comparison in, call it a help and not a guard, keep the labels and the written check, and ask wl-xgaze to put the eye lamp's coding resistor on pins 3 and 4. That is the one mark of the dangerous lamp that does not rest on millivolts.
+### 8b. A mark on each of our own units
+
+A short M8 piece, socket to plug, straight through on all four pins, with **1 kΩ, 1 %, across pins 3 and 4**, glued onto the unit's own plug so that it travels with it. The three marks are read in series:
+
+```
+ V5 --R80 10k--+--R82 1k--(MS)-- pin 4 | mark 1 | pin 3 -- pin 4 | mark 2 | pin 3 -- pin 4 | mark 3 | pin 3 -- LG
+               |            |
+              R81 2.49k     +--R83 100k--+-- U7A: under 0.538 V?   U7B: over 0.457 V?      (R84 20k, R85 360, R86 2.05k from V5)
+               |                         |
+               LG                       C9 1 nF
+ U7A and U7B pull low for "good" and are added up like U5 in 8a; U6 and R73 then drive MR of U4: a dead part means dark
+```
+
+- **Three right marks read 0.499 V.** The window lets through 2.54 to 3.51 kΩ in all, so one mark may be 0.54 to 1.5 kΩ beside two right ones. Open, missing or 47 kΩ reads 0.94 V or more, one shorted 0.40 V.
+- **The memory chip across the same pins:** in order, each sees 0.17 V, plus on pin 4 (its data line) and minus on pin 3 (its ground). Under about 0.3 V no silicon junction conducts in either direction, so the chip should be neither woken nor harmed, whichever way round.
+  **With a mark missing it sees at most 1.0 V,** in its own polarity, behind 3 kΩ. Its type is not published, so this rests on silicon in general (UNVERIFIED until one unit is measured: the current at 0.17 V and at 1.0 V, both ways).
+- **If the chip loads it:** 50 kΩ across each mark moves the sum by 5 mV, and the lamp stays lit (simulated). To make it dark, each chip would have to load its mark with less than about 6 kΩ, and dark is the safe side. A chip alone passes for a mark only if it draws about 0.17 mA at 0.17 V: the same measurement tells.
+- **Our marks and the eye lamp's can be told apart:** 1 kΩ against its 47 to 100 kΩ. The eye lamp with its own mark on our row: 0.94 V, dark. One of ours on the eye lamp's side: its 2.2 kΩ to 3.3 V reads 1.0 V instead of 3.15 V or more, so its box can refuse ours as well, if its window ends below 3 V (wl-xgaze's to confirm).
+- **When:** all the time, by a current of its own that does not touch the LEDs. No flash waits, no light is made, and warmth does not matter. A mark that opens while the lamp is lit: (being simulated).
+- **What it misses:** a mark whose glue let go and that stayed on the socket, with the eye lamp plugged into it: **the eye lamp in our row, lit.** A wrong unit that somebody gave a mark. A lens on one of ours. One mark shorted and another of 2 kΩ, which are two faults.
+- **Its own parts, shorted and opened one at a time** (§9a of the tables): most mean dark. (being simulated)
+- **How it is tested,** at each fitting and at set times: pull each unit, dark; put a plug with 47 kΩ and one with a short in each place, dark; all three back, lit.
+- **Cost:** about 4 dollars a lamp on the board (one TLV1704AIPWR serves two rows, and small resistors), and one short M8 piece a unit, whose price was not found. A piece with a resistor inside is not known here, so it is made or altered by hand.
+- **It needs** a glue that cannot be undone without breaking the piece, a pull test of it, and the unit's number on it.
+
+**Recommended: the marks, as the check that counts, with the labels and the written check.** They are dark for everything unknown, need no measured spread, and do not care about warmth. **The comparison second:** leave its places on the board and its parts out until the
+measurements of §8a exist. What it adds is the mark left behind on a socket. Neither changes the rule that the light is measured after any unit is added or moved, and neither counts as a limit of the light.
 
 **How a person tells that the right units are in, before any light is measured:** (1) two people read the part number on each unit against the written list; (2) no lens, a flat cover only; (3) the row's voltage in steady is 7.5 to 9 V, which shows a missing or
 shorted unit but **not** a wrong one; (4) a spectrometer, or a camera through a filter that passes 850 nm and stops 940: ours stay dark in it.
@@ -275,7 +303,7 @@ DigiKey, read 2026-12-27, one piece, US dollars, before tax and shipping. **Not 
 | sockets | 3 × ATTEND 219A-04FAR, M8, 4 pins, female | 4827-219A-04FAR-ND | 87 | 9.96 | D |
 | small parts | about 30 resistors and ceramics, 0603, 1 % | not looked up | not looked up | 0.10 ASSUMED | S, D |
 
-**About 83 dollars for the driver** with both rows' drivers and one row's sockets, without board, housing, pads and lead; 30 more for the second row's sockets. **The units: €748.71 a row.** The check of §8 adds about 6 dollars a row: TI TLV1704AIPWR
+**About 83 dollars for the driver** with both rows' drivers and one row's sockets, without board, housing, pads and lead; 30 more for the second row's sockets. **The units: €748.71 a row.** The comparison of §8a adds about 6 dollars a row: TI TLV1704AIPWR
 (296-38432-1-ND, 20,630 in stock, 3.38; sheet read), four 0.1 % resistors of 10 kΩ, four of 294 Ω, R41 and small ones.
 
 Every part stands 36 V steady. The tightest: U1's 40 V between in and out (its input can be at 36 V while the store is empty), and U5 of §8, 36 V.
@@ -293,8 +321,8 @@ Every part stands 36 V steady. The tightest: U1's 40 V between in and out (its i
 ## 12. Questions for the PI
 
 1. **Is 0.76 A in steady enough,** 16 % below the 0.9 A first planned? More needs a higher limit 1 as well.
-2. **The check of the units (§8):** build it in as a help, as recommended, or stay with labels and the written check?
-3. **May wl-xgaze be asked** to put the eye lamp's coding resistor on pins 3 and 4, so that this driver can refuse exactly that lamp?
+2. **The comparison of the units (§8a):** leave its places on the board empty until real units are measured, as recommended?
+3. **A mark on each of our own units (§8b), dark without it:** build it in, as recommended? It means a short piece glued to each unit's plug, which cannot come off again.
 4. **One metal housing** of about 200 × 120 × 45 mm on the back of the bar, up to 55 °C, out of the animal's reach?
 5. **Both rows' drivers fitted from the start** (about 12 dollars more), so that a second row is only three units and three sockets?
 6. **ngspice as a tool of this repository:** parts of it are under copyleft licenses. It is only run, never linked or shipped; the rule asks for the PI's yes.
