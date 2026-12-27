@@ -106,6 +106,7 @@ class Lamp:
     limit1_kind: str = "hold"
     box_ramp: float = BOX_RAMP[1]
     hold_off: float = HOLD_OFF[1]
+    blind: bool = False        # U4 no longer sees a low supply: it darkens the lamp for a moment, and must not count as a limit
     limit1_hz: float = 50e3
     trip_after: float = 5e-3   # ASSUMED: s of limiting before the tripping kind switches off
     trip_retry: float = 0.1    # ASSUMED: s until it tries again
@@ -210,8 +211,8 @@ Bz k a I=max(0,(V(k,a)-{v5})/0.5)
 D1 a k DESD
 .ends
 * U4: TPS3808G01: holds its output low until SENSE has been over 0.405 V (+1.5 % to rise) for 300 ms (CT to VDD); 20 us to go low
-.subckt HOLD sns vdd vss out mr PARAMS: td=0.3
-Bok vss ok I=100u*tanh((V(sns,vss)-0.411+0.006*V(ok,vss))*1000) - 1m*max(V(ok,vss)-1,0) - 1m*min(V(ok,vss),0)
+.subckt HOLD sns vdd vss out mr PARAMS: td=0.3 th=0.411
+Bok vss ok I=100u*tanh((V(sns,vss)-{th}+0.006*V(ok,vss))*1000) - 1m*max(V(ok,vss)-1,0) - 1m*min(V(ok,vss),0)
 Cok ok vss 1n
 Rok ok vss 1e9
 Bon on vss V=min(max(V(ok,vss),0),1)*0.5*(1+tanh((V(mr,vss)-0.5*V(vdd,vss))*10))
@@ -341,7 +342,7 @@ def parts(p: Lamp) -> dict[str, tuple[str, list[str]]]:
         "R17": ("430k", ["ND", "SNS"]),
         "R18": ("10k", ["SNS", "LG"]),
         "C6": ("1n|0.1", ["SNS", "LG"]),
-        "U4": (f"HOLD PARAMS: td={p.hold_off}", ["SNS", "V5", "LG", "T2", "MR"]),
+        "U4": (f"HOLD PARAMS: td={p.hold_off} th={0.02 if p.blind else 0.411}", ["SNS", "V5", "LG", "T2", "MR"]),
         **row_parts(p, 1),
         **row_parts(p, 2),
         **(check_parts(p) if p.check else {}),
@@ -751,8 +752,12 @@ def all_faults() -> dict[str, tuple[str, ...]]:
 
 
 def fault_runs(base: Lamp, faults: tuple[str, ...]) -> tuple[Lamp, Lamp]:
-    """The same fault in flash (just before a flash, the store full) and in steady."""
-    p = fault_corner(replace(base, faults=faults))
+    """The same fault in flash (just before a flash, the store full) and in steady.
+
+    A lamp without limit 2 pulls its supply low, U4 darkens it, and it comes back 0.3 s later, after these runs end. Counted as
+    dark, that would hide what limit 1 lets through. So U4 does not see a low supply here, unless the fault is at U4 itself."""
+    own = any(x in f for f in faults for x in ("U4", "R17", "R18", "C6"))
+    p = fault_corner(replace(base, faults=faults, blind=not own))
     return replace(p, trigger="flash", end=0.22), replace(p, trigger="on", fault_at=0.08, end=0.24)
 
 
@@ -840,6 +845,18 @@ def section_faults(run, base: Lamp, names=None) -> tuple[str, float, str, list[s
     return table(["Fault", "Flash: average, A", "peak, A", "above the level for, ms", "Steady: average, A", "peak, A",
                   "above the level for, ms", "Light, W/m2", "Limit 1, W", "U1A, W", "Q1, W", "R2, W", "Housing, C",
                   "Parts stand it"], rows), worst, worst_name, hot
+
+
+def section_back(run) -> str:
+    """Limit 2 gone, with U4 as it is and long enough to see the lamp come back."""
+    fs = all_faults()
+    jobs = [(f"{n} | {rows}", replace(fault_runs(Lamp(rows=rows), fs[n])[1], blind=False, end=1.3, step=5e-5)) for n in (LIMIT2_GONE, "R1A short") for rows in (1, 2)]
+    out = []
+    for (n, p), r in zip(jobs, run(jobs)):
+        i = r.run["i(vled1)"] + r.run["i(vled2)"]
+        tenths = [r.run.mean(i, 0.2 + 0.1 * k, 0.3 + 0.1 * k) for k in range(10)]
+        out.append([*n.split(" | "), f"{r.run.mean(i, 0.2, 1.2):.3f}", f"{max(tenths):.3f}", f"{sum(a < 0.02 for a in tenths)}"])
+    return table(["Fault, steady", "Rows", "Average over the second after it, A", "Highest tenth of a second, A", "Tenths that are dark, of 10"], out)
 
 
 def section_pair(run) -> str:
@@ -1212,6 +1229,7 @@ def write_tables(run, keep) -> str:
     one, w1, n1, _ = keep("faults-1", lambda: section_faults(run, base, ONE_ROW))
     if w1 > worst:
         worst, worst_name = w1, n1 + " (one row)"
+    back = keep("back", lambda: section_back(run))
     check = keep("check", lambda: section_check(run))
     normal = keep("normal", lambda: section_normal(run))
     drawn = keep("drawn", lambda: section_drawn(run))
@@ -1276,6 +1294,13 @@ ampere decides. For the eye lamp see the top of this page.
 ## 2a. The same with one row
 
 {one}
+
+## 2b. Limit 2 gone, and the lamp's hold-off
+
+Without limit 2 the lamp can pull its supply low enough for U4 to darken it; it comes back after 0.3 s, and may stay. So U4 is **not** counted as a limit: in
+the tables above it does not see a low supply. Here it does.
+
+{back}
 
 ## 3. The value of limit 2's resistors
 
