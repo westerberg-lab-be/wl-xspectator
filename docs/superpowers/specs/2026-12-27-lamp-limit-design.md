@@ -8,7 +8,11 @@ The PI's choice. **The figures of §3 below are for the OSRAM LED and are worked
 - **Rows of three units in series,** 1 A at most, 8.3 V. A lamp has one row, and places for a second.
 - **The limit counts the average current of all rows together,** about 0.9 A a lamp (placeholder). A second row then brightens the flash and never the average, and no part of the limit is changed when it is added. With six units on for good at 1 A the lamps add 12.7 W/m² typical; at 0.9 A,
   10 % too high and units 40 % brighter than typical (ASSUMED, the maker gives no highest figure), 17.7: 89.1 with the eye lamp at fault.
-- **Driver and limits in one closed box a lamp;** the units plug into it. The units' plug is the 4-pin M8 that our 24 V lead has too, so the two must be made impossible to join.
+- **Driver and limits in one box a lamp;** the units plug into it with Thorlabs' own 4-pin M8, and the lamp's 24 V lead keeps Basler's 4-pin M8. **The PI chose labels and a written check** over different plugs (2026-12-27). What the labels then have to prevent (COMPUTED by wl-xgaze, nothing measured):
+  - our 24 V lead on a loose LED: dark, since pin 2 is empty, but the LED's memory chip may be damaged;
+  - an M850LP1 in our row, no lens: less light than an M940L3, but at 850 nm;
+  - **the eye lamp with its lens on our driver, steady: 45 to 115 W/m², up to 128 with the limit 10 % high. No limit stops this,** and the eye lamp's identity check does not either, since our driver does not look for it. Open: whether our driver can tell its own units;
+  - an M940L3 behind the eye lamp's lens: up to about 250 W/m². The eye lamp's identity check is to keep this dark.
 - **Any unit added, moved or given a lens: the light at the eyes is measured again,** and the PI sees it before an animal.
 - **Open:** steady light in one row leaves about 14 W as heat in a linear driver at 24 V.
 
