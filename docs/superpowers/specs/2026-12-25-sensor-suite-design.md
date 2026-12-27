@@ -87,6 +87,7 @@ Software for beats and breaths starts at once, on simulated signals.
   enough by itself, it is never worn with a USB cable or charger connected, and **a qualified person judges the electrical safety before use.**
 - **For the qualified person: two versions of the clip's circuit, reviewed on paper** (calculated, nothing measured): A fed by the hub, B with its own battery and an isolating coupler. Hand on the whole of
   section 7 of wl-xmultitap's `docs/superpowers/specs/2026-12-25-addon-board-design.md` (its commit 7651bcd), not single figures. The person first reads the coupler's data sheet, on which version B's figures rest (UNVERIFIED).
+  **B is judged as a separate small board inside the hub's case** (wl-xmultitap, 2026-12-27; not drawn yet), with its screws, wires and the clip's socket, and with version A's places on the add-on board empty.
   After the judgment the PI chooses. **Neither version covers the current between the clip's own leads when its insulation fails, nor the other sensors**, which stay joined to the hub.
 - The ear is looked at before and after each session, and the ears take turns by day. A veterinarian sets the longest wear and the clip's force. **No paper found says how macaques take hours of daily wear.**
 - Getting used to it comes first, in short steps. A clip that comes off is put back once; then the session goes on without it.
