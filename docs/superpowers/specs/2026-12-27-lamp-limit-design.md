@@ -58,7 +58,7 @@ How much more is read from the LED's own curve once it is chosen, cold and at it
 | Supply off, a line still high | dark once the capacitor is empty: a line feeds only its optocoupler's own diode, never the lamp. The box holds both lines low when the supply is off (wl-xgaze) |
 | Capacitor shorted | dark, both limits at work |
 | Capacitor open | the flash gets only the limited current: dim, and the pictures say so |
-| Supply too high (a failed brick) | both limits and the capacitor must stand the highest voltage it can give, to be stated by wl-xgaze for its input; the limits hold the same current there, with more heat in the driver |
+| Supply too high (a failed brick) | both limits and the capacitor must stand the highest voltage it can give, to be stated by wl-xgaze for its input (until then no part at the lamp that stands less than 36 V steady: a margin, not a worked-out figure); the limits hold the same current there, with more heat in the driver |
 | The driver's flash level too high | the average holds; the peak is the point in §3 |
 | One limit shorted | the other holds |
 | Some LEDs shorted | in our own lamp the same average current through fewer LEDs: less light |
