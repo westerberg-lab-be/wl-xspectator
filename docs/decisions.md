@@ -97,9 +97,9 @@ design (`docs/superpowers/specs/2026-12-16-wl-xcamacq-design.md`) holds the reas
 | 2026-12-27 | The behavior lamps' connector is an M12 with 5 pins, B-coded; the behavior cameras get an M8 with 6 pins at the eye box too, as at the camera (asked by wl-xgaze in its dialog, and passed on by it) | "Yes, M12 B-coded" (the lamps) |
 | 2026-12-27 | The behavior lamps are built by the lab, from infrared LEDs of 940 nm (candidate: ams OSRAM SFH 4728CS), and take plug, signals and supply of a Basler light, so that either can be used. This ends the wait for the camera maker's answer. The limits, the light at the eyes and the finished lamp still go to the PI. [What was found](research/2026-12-27-lamps-940.md) | "1, but make it as if basler would be supplying it. see what i mean? like make it compatible with the basler interface" |
 | 2026-12-27 | WELFARE, as a design: a behavior lamp that stays on is held by two current limits in a row to its steady level, at most 90 W/m² in all with the eye lamp at 70 (COMPUTED, brightest LEDs, 60 cm). This replaces the 15 % on-time circuit at the lamp of 2026-12-24. The lamp as built and its measured light still go to the PI before any animal ([the design](superpowers/specs/2026-12-27-lamp-limit-design.md)) | "Limit the current (Recommended)" |
+| 2026-12-27 | The behavior lamps use Thorlabs' complete 940 nm units (M940L3) in place of OSRAM LEDs: three a lamp to start with, and room to add more if the pictures need it. Nothing is ordered | "go thorlabs if possible"; "can we make it scalable with teh complete thorlabs? start with 3-per and add more if necessary?" |
 
 ## Approval
 The design was approved on 2026-12-19: "Approve, write the plan". That covers creating this public
 repository and writing the build plan. It orders nothing: cameras follow the eye-camera maker, and the
 PI chooses and buys.
-
