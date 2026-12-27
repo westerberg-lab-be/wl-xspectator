@@ -1,0 +1,300 @@
+# The behavior lamp's driver and its two current limits — the circuit
+
+**Status: PROPOSED, 2026-12-27. WELFARE.** For XA-009. Nothing is built, ordered or measured. Every current, light and heat here is COMPUTED or comes from
+a **simulation with simplified models, which is not a measurement**: [the tables](../../measurements/simulation/2026-12-27-lamp-limit-tables.md), written by
+`tools/simulate_lamp.py`. It works out §2 of [the limit's design](2026-12-27-lamp-limit-design.md) for the unit chosen there in §0. The limits' values and the
+measured light stay the PI's, before any animal.
+
+## 1. The answer first
+
+- **Whether a single electrical fault passes 90 W/m² is being simulated:** the table is not in yet, and this line does not claim it.
+- **A wrong light on the row can pass it, and no current limit stops that.** The eye lamp (M850LP1) with its lens, plugged in place of one of our three
+  units: about 45 to 110 W/m² with the lamp held on, and 65 more if another eye lamp is in its place (COMPUTED from wl-xgaze's figures). Today only labels and a
+  written check stand against it. §8 proposes a check in hardware.
+- **Limit 2, in the lamp, is always the lower one:** 0.72 to 0.80 A over its tolerance, 0.76 A nominal. Limit 1, in the box (0.87 to 0.98 A, the eye box's
+  side), is only the backup. They do not meet unless one has failed.
+- **Steady light is therefore 16 % lower than the 0.9 A first planned:** 14 W/m² at worst from both lamps, about 10 with typical units.
+
+## 2. The circuit
+
+```
+ M8 plug, male, 4 pins: 1 = +24 V, 2 = open, 3 = trigger, 4 = ground (LG)
+
+ pin 1 --F1--+--D1-->|--+--------+-- U1A in   out -- R1A --+
+             |          |        |      adj ---------------+
+            D2         C1        |                         |
+             |          |        +-- U1B in   out -- R1B --+
+            LG         LG               adj ---------------+
+                                                           |
+   limit 2 = U1A + R1A beside U1B + R1B                    +-- VC, the store: C2, R5 (bleed), R4 -> 5 V rail
+                                                           |
+                                +--------------------------+---------------------+
+                                |                                                |
+                          R2 (8.2 ohm)                                    R202 (8.2 ohm)
+                                |                                                |
+                     sockets 1, 2, 3 in series                        sockets 4, 5, 6 in series
+                      (three M940L3, row 1)                            (row 2, may stay empty)
+                                |                                                |
+                          Q1 drain                                         Q201 drain
+                 U2B --R15-- gate                               U202A --R215-- gate
+                          Q1 source                                        Q201 source
+                                |                                                |
+                          R3 (0.33 ohm)                                   R203 (0.33 ohm)
+                                |                                                |
+                                LG                                               LG
+
+ 5 V rail:   VC --R4-- V5, held by U3 (shunt, 5.0 V), C3
+ trigger:    pin 3 --+-- D4 -->|-- R6 --+-- T2 --> U2A (+)      U2A (-) = V5 divided by R8, R9 = 0.206 V
+                     |                  |                       R10: hysteresis from EN to T2
+                    D3 (to LG)         R7, C4 (to LG)           U2A out = EN
+ hold-off:   N2 (behind D1) --R17--+-- SENSE of U4               U4 RESET, open drain --> T2: holds the trigger low
+                                 R18, C6 (to LG)                until N2 was over 18 V for 300 ms
+ level:      EN --R11--+-- REF --> U2B (+) and U202A (+)         R12, C7 to LG: REF = 0.327 V when EN is high
+ each row:   source --R13-- (-) input, C5 from output to it; R14 from V5 pulls the input up by 14 mV, so that EN low is surely off
+```
+
+R5 10 kΩ, R6 10 k, R7 1.5 k, R8 100 k, R9 4.3 k, R10 150 k, R11 14.3 k, R12 1 k, R13 1 k, R14 330 k, R15 100 Ω, R16 100 k (gate to ground), R17 430 k, R18 10 k; C3
+100 nF, C4 and C6 1 nF, C5 2.2 nF, C7 10 nF. Row 2 has the same parts, numbered + 200. A socket's pins are Thorlabs' own: 1 = LED plus, 2 = LED minus, 3 and 4 = the unit's memory
+chip, **left open**.
+
+| Part | What it does |
+|---|---|
+| F1 | opens at a short in the lamp if both limits let it through; the last resort, not a limit |
+| D2 | clamps surges and hot plugging; symmetrical, so a reversed supply does not drive it |
+| D1 | blocks a reversed supply, and keeps the store from feeding back into the lead |
+| C1 | keeps the regulators stable and damps the lead. **Aluminum, not ceramic** (§5) |
+| U1A, U1B, R1A, R1B | **limit 2.** Two linear regulators, each a current source of 1.25 V / R1. An electronic fuse, as in the box, switches by its own logic; these are an analog loop and one resistor each, so the two limits do not fail for the same reason. Two share the heat |
+| C2, R5, R4 | the store for the flash; R5 and R4 empty it when the supply is off |
+| R2, R202 | take a large part of the steady heat, in a resistor made for heat, and bound the peak by themselves when a driver fails |
+| Q1, R3, U2B | one row's linear current driver: 0.95 A nominal, 0.90 to 0.993 A over its tolerance, so never more than the units' 1 A |
+| U2A, D3, D4 | make a clean "on" of the trigger; D4 keeps lamp current from going home through the line when the ground is cut; D3 is symmetrical, since a one-way clamp would open that path again |
+| U4 | the hold-off: dark until the supply has been up for 300 ms (180 to 420), also when the trigger is already high |
+
+**Linear all the way:** what flows in is all that can light the LEDs, whatever they are. That is why limiting the input limits the light.
+
+## 3. What the box sees, and the times
+
+At the lamp's 24 V input, simulated. The spread is over all tolerances and 22.8 to 25.2 V.
+
+| The lamp | Lowest | Nominal | Highest |
+|---|---|---|---|
+(being simulated)
+
+**The refill after a flash,** 100 flashes of 1 ms a second, nominal, current into the lamp:
+
+| | 0.2 ms from the trigger | 0.5 | 1.0 (the peak) | 2 | 4 | 9.9 |
+|---|---|---|---|---|---|---|
+| one row | 73 mA | 166 | **303** | 214 | 107 | 25 |
+| two rows | 144 mA | 335 | **607** | 425 | 203 | 35 |
+
+- **It is not the expected 0.8 A for 1.3 ms.** A flash takes 0.95 mC from 1000 µF, and the store sinks by less than 1 V. That is too little to bring limit 2 to its current: it stays nearly closed as a resistor of about 2 Ω. So the refill climbs through the flash, peaks as it ends, and
+  fades by half in about 2 ms. With one row it is over 100 mA from 0.3 to about 4 ms. **No filter was put in, and none is needed.** The whole table with its corners is in §10 of the tables.
+- **A good moment to read is the flash's end,** 1.0 ms after the edge: about 300 mA a row, against 10 to 26 mA when nothing lights. At rest and when refused the current is under what the box can read (50 mA), so "no_current" is "under 100 mA at the flash's end", not a value.
+- **Steady: 0.72 A at the least.**
+- **At the input:** C1, 47 µF aluminum, 0.65 Ω of its own. Ahead of it: the lead (0.11 to 0.32 Ω for 1 to 3 m of 22 AWG, both wires), F1 0.04 Ω and D1.
+- **From the trigger's edge to 10, 50 and 90 % of the LED current:** (being simulated). No overshoot.
+- **At a start the box fills C1 and C2, 1,047 µF, and sees nothing else but the rest current** (10 of its 130 mA). A second row needs **no more capacitance**, so the box's 0.19 s stands.
+- **The units' test, if it is built (§8), delays no flash.** Its current flows whenever the driver is off, and it goes on watching while the lamp is lit. The only wait is the hold-off of 300 ms (180 to 420) after power or
+  after a refusal, in which the units have to look right all the time. That is the test's length.
+
+**Start and dips** (simulated, trigger already high, the box as its side describes it):
+
+| Case | What the light does |
+|---|---|
+| 24 V comes on | dark while the store fills (0.16 s), on once at 0.42 s, stays |
+| dip to 20 V | nothing: the light stays |
+| dip to 15 V for 5 ms, or to 0 V for 2 to 100 ms | dark, and on again once, about 0.3 s after the supply is back |
+| the same start **without** U4 | the lamp never gets going: it takes all of the box's 0.13 A and glows at 0.14 A for good |
+
+So a dip that a person would not notice costs a third of a second of pictures. It does not repeat.
+
+## 4. Faults
+
+Two rows, the worst corner, both lamps counted as having the fault. All of them, and one row alone, are in the tables.
+
+(being simulated)
+
+- **What the peaks mean:** "a unit gets 1.9 A of 1" is a risk for the LED, for some milliseconds or for each flash, not for the average light. Its light against the retina's limit is in §9.
+- **Two faults:** (being simulated) So each limit is tested alone, when built and at set times after (§6).
+
+**The wrong thing in a socket or on the lead:**
+
+| Mix-up | What follows |
+|---|---|
+| our 24 V lead on a loose unit | dark: 24 V is on the LED's plus, and pin 2 of the lead is open. But the lead's trigger and ground meet the memory chip: 5 V backward through it may destroy it (its type is not published, UNVERIFIED) |
+| a Basler light in a socket of a row | dark: the row's return is pin 2, which the maker leaves open. Wired across the row by hand: the same limited current, its light not known |
+| an M850LP1 without a lens in a row | less light than one of ours, but at 850 nm (wl-xgaze) |
+| **the eye lamp with its lens in a row** | **about 45 to 110 W/m²; not stopped** (§1, §8) |
+| one of ours behind the eye lamp's lens | wl-xgaze's identity check is to keep it dark; not this board |
+
+**No lens on our units** (the design's §0): a flat cover only.
+
+## 5. Ceramic capacitors
+
+A cracked ceramic straight across 24 V turns into a resistor, and what limit 1 lets through can heat it: at 28.3 V and 0.98 A **27 W in a grain of a few millimeters** at the worst resistance, about 29 Ω, and
+limit 1 does not even act. With two in series, one cracked, the other blocks. (being simulated)
+
+**This board needs none there.** C1 and C2 are aluminum parts. Its ceramics sit behind 2.2 kΩ (C3), 430 kΩ (C6) or in signals; a cracked one makes little heat, and what it does to the light is in
+the fault table (C3 to C7 short). If the layout shows that one is needed across 24 V after all, it is a pair in series at right angles, soft-ended.
+
+## 6. Testing each limit alone, without opening the lamp
+
+No animal in the booth.
+
+- **Limit 2:** feed the lamp from a bench supply of 24 V set to 1.5 A, not from the box. Hold the trigger at 5 V. **It must draw 0.72 to 0.80 A.** If limit 2 has failed, one row draws 0.90 to 0.99 A (its driver stops there), two rows up to the supply's limit. So the test has to tell
+  0.80 from 0.90 A: a meter good to 2 %.
+- **Limit 1:** unplug the lamp and put a test plug on the lead: 15 Ω, 50 W, between pins 1 and 4. It asks for 1.6 A. **The box must hold 0.87 to 0.98 A,** or switch off as its design says.
+- **Hold-off:** trigger high first, then the 24 V: dark for at least 0.2 s, then on once.
+- **In use** the box's reading shows a failed limit 2 only while the lamp is in steady: over 0.80 A.
+
+## 7. Heat, and one housing
+
+One row in steady at 24 V, nominal: 18 W go in, 6 W into the units, whose heat sinks stand in free air (2 W each, their light included), and **11.8 W stay in the driver box:** 4.6 in R2, 5.6 in U1A and
+U1B together, 1 in R1A and R1B, 0.4 in D1. Two rows: 12.0 W. At 28.3 V with all tolerances high: **16.5 W**. In flash 2 to 7 W.
+
+| Way | Heat in the driver box, one row steady at 24 V | What bounds the LEDs' current at a fault |
+|---|---|---|
+| linear, all of it in the regulators | about 12 W, 10 of it in U1A and U1B | the input limit, directly |
+| **linear with R2 in each row (proposed)** | the same 12 W, but 4.6 of it in a wire resistor that stands 200 °C | the input limit, directly; R2 for the peak |
+| a lower rail from the box, 18 V | about 7 W | the input limit, directly. But it is no longer Basler's 24 V input |
+| a buck driver | about 2 W | **nothing direct.** It takes power: 0.80 A at 24 V can become about 2.3 A in a row (90 % efficient, COMPUTED), 65 + 41 W/m². Its own control would be the only guard |
+
+**Recommended: linear with R2.** 12 W is the price of a limit that cannot be fooled.
+
+**One housing on the back of the bar is possible, but heat sets its size.** It has to stay within **1.5 K/W** to the air: 18 K warmer at 24 V, 25 K at 28.3 V (48 and 55 °C in air of 30 °C, ASSUMED). By natural air and radiation, taken as 10 W/m²K (ASSUMED), that is
+**0.067 m² of free metal surface**, about a box of 200 × 120 × 45 mm standing free, or a finned one that is smaller. So: a metal box, 10 mm off the bar so that air passes behind it; U1A, U1B, Q1 and Q201 on its wall through
+insulating pads; R2 and R202 bolted to it apart from them; and **not under the units**, since its warm air would heat them unequally, which the check of §8 cannot stand. A plastic box is out. At 55 °C it stays out of the animal's reach (the PI's gate).
+
+## 8. PROPOSED, not decided: can the driver tell its own units?
+
+**The case that counts:** the eye lamp in place of one of our three, in series with two of ours. The row's whole voltage does not show it: our three need 7.5 to 9.9 V (ASSUMED ends), and two of ours with one M850LP1 about 8.6 V.
+
+| Way | Catches | Misses | Needs | New faults |
+|---|---|---|---|---|
+| Window on the row's voltage | one single LED of any kind, a short, an open row | **the case that counts** | 2 comparators | its own stuck output |
+| Loop through the sockets | a missing unit | every wrong unit. The row is such a loop already | a wire | none |
+| Each socket's voltage against a fixed value | an M850LP1, on paper: 2.55 against 2.27 V at 10 mA | overlaps by about 10 mV once spread and warmth are both at their worst (the eye tracker's sum) | 3 comparators | drift |
+| **Units compared with each other (drawn below)** | one or two M850LP1 in a row, a missing or shorted unit | three wrong ones; a lens on one of ours | about 6 dollars a row, no program | the "lost" ones below |
+| Reading each unit's memory chip | possibly every wrong type | its type is not published | a program in the way, which the design excludes | many |
+| A resistor fixed to each unit's body and cable | everything, as long as it stays with the unit | a unit changed behind its resistor | our own plugs on their cables | a loose resistor means dark |
+| Looking for the eye lamp's **own** coding resistor | exactly the dangerous lamp, if that resistor is on pins 3 and 4 of its M8 | an eye lamp whose resistor is open | 1 comparator a socket; agreed with wl-xgaze | a stuck output |
+
+**The comparison, for row 1:**
+
+```
+ LA1 (row's top) --R42 10k--+--R43 294--(M1)--R44 294--+--R45 10k-- T2      (T1: between units 1 and 2; T2: between 2 and 3)
+                       H1 --+                          +-- W1               U5A: T1 under H1?   U5B: T1 over W1?
+ T1 --R46 10k--+--R47 294--(M2)--R48 294--+--R49 10k-- LD1 (row's foot)
+          H2 --+                          +-- W2                            U5C: T2 under H2?   U5D: T2 over W2?
+ LD1 --R41 1.5k-- LG          the test current, about 10 mA, whenever the driver is off
+ U5A to U5D pull low for "good"; R50 to R53 pull to 5 V; R60 to R63 add them up; U6 = the free half of U202
+ U6 drives MR of U4 high only when all four are good; R73 pulls MR low, so a dead part means dark
+```
+
+T1 has to lie in the middle of units 1 and 2 together, T2 in that of units 2 and 3, within 1.4 %: **two neighbors may differ by about 130 mV at the test current and about 150 mV when lit.** The comparators are fed from the store. Units have to
+look right for U4's 300 ms before any light.
+
+**What the simulation says** (§9 of the tables): dark with the eye lamp in any one or two places, and with a unit missing or shorted; **lit with eye lamps in all three.** Of the check's parts failed one at a time, most mean dark or change nothing, but
+**these lose the check and nothing shows it:** (being simulated). So the check needs a test of its own: a plug that puts 47 Ω in series with one unit must keep the lamp dark.
+
+**The hard questions**
+
+- **When is it checked?** All the time. The test current flows between flashes and before the first light; when lit, the same comparators see the same units at full current, where the two kinds are 0.4 to 0.6 V apart instead of 0.28 (COMPUTED from fits of the
+  two curves). That second look catches what the first lets through. **No gap for a swap under way:** pulling a unit looks wrong at once, and the new one has to pass 300 ms of test. The same after hours of steady light.
+- **What a refusal looks like when lit:** units that pass at 10 mA but not at full current make the lamp try again three times a second, lit for some hundred microseconds. The eye lamp then gives far under 1 W/m² on average.
+- **Does the test current give light?** Yes: about 0.2 W/m² at worst from our units, 1.3 from an eye lamp with its lens. The lamp is never quite dark between flashes.
+- **Spread, as a sum.** Let S be the most that a unit departs from its kind's mean, and ΔT the most that two units in a row differ in temperature, at 3 mV/K. Ours differ by up to 2 S + 3 ΔT, a wrong pair by at least 260 − 2 S − 3 ΔT (mV). With S = 75 (ASSUMED)
+  and equal warmth that is **150 against 110: at the worst they overlap at the test current.** "Probably can" holds for most units, not for all. For no overlap, S + 1.5 ΔT has to stay under 65 mV. **So our units have to be picked:** three whose voltages lie within 40 mV.
+- **A cold unit beside two warm ones.** In steady each unit makes about 2 W. How warm it gets is not stated; 30 K is ASSUMED: 90 mV. A new unit of ours, cold, may be refused: dark without need. An eye lamp that comes **hot** from its place looks 90 mV more like ours: the
+  dangerous side at the test current, and the look when lit has to catch it.
+- **Lighting again after hours of steady:** all three are equally warm, and the comparison does not care. A fixed value would.
+- **Waiting time:** after a unit was changed or used elsewhere, until ΔT has fallen from 30 to 3 K, 2.3 time constants: **about 35 minutes if one is 15 minutes (ASSUMED, to be measured).**
+- **A draft on one unit:** 10 K is 30 mV, which adds to the spread. So one cover over all three.
+- **Three eye lamps in one row:** missed, always. **Two:** caught, since one of them has one of ours beside it.
+- **A second row** has its own R41 to R63 and comparators. While it is empty its check would keep the lamp dark, so one link switches row 2's driver and its check on together.
+- **Age:** units in one row age alike; a new one among old ones does not. No figure is stated. Dark without need is what one would see first.
+
+**It does not count as a protection** until this is measured, by a person who writes down each unit's number:
+
+| Measure | How many | At |
+|---|---|---|
+| voltage of M940L3 units | all that are bought, 10 at least | 10 mA, 0.4 A and 0.95 A (1 ms pulses), at 15, 25, 45 and 65 °C |
+| voltage of M850LP1 units | all of the lab's, 5 at least | the same |
+| how warm a unit gets in 2 h at 0.76 A, and how fast it cools | 3 | free air, and on the bar with its cover |
+| the finished lamp with an M850LP1 in each place, hot and cold | 1 lamp | 22.8 and 25.2 V |
+
+**It sinks the idea if** any M850LP1 comes within 150 mV of any of our units **when lit**, at any two temperatures up to 50 K apart, or if our own units, picked, differ by more than 100 mV when lit.
+
+**Recommended:** build the comparison in, call it a help and not a guard, keep the labels and the written check, and ask wl-xgaze to put the eye lamp's coding resistor on pins 3 and 4. That is the one mark of the dangerous lamp that does not rest on millivolts.
+
+**How a person tells that the right units are in, before any light is measured:** (1) two people read the part number on each unit against the written list; (2) no lens, a flat cover only; (3) the row's voltage in steady is 7.5 to 9 V, which shows a missing or
+shorted unit but **not** a wrong one; (4) a spectrometer, or a camera through a filter that passes 850 nm and stops 940: ours stay dark in it.
+
+## 9. The retina
+
+90 W/m² is the light at the eye. The retina has a limit of its own, on how bright the source looks. **It is a rule for people. For an animal it is a comparison and no permission;** no source for a macaque's limit was read.
+
+- **The limit:** 6000/α W/m²/sr for infrared, for long exposures, the light weighted by 0.33 at 940 nm; α is the source's size in radians, 0.011 at least. So 545,000 for a chip of 1 mm. Read in Lumileds' application brief AB191-4 of 2020-06-30 (Tables 2 and 5), which
+  explains IEC 62471. The standard itself was not read, nor whether its later parts changed the figure (UNVERIFIED).
+- **One bare unit at 1 A,** 0.76 W/sr typical, 1.06 if it is 40 % brighter (ASSUMED), averaged over 0.011 rad (COMPUTED):
+
+| Distance | Weighted radiance, typical to bright, W/m²/sr | Share of the limit |
+|---|---|---|
+| 60 cm | 7,400 to 10,300 | 1.3 to 1.9 % |
+| 30 cm | 29,000 to 41,000 | 5 to 8 % |
+| 20 cm | 66,000 to 93,000 | 12 to 17 % |
+| 10 cm or nearer | 250,000 to 350,000, the chip's own | 46 to 65 % |
+
+- The units stand 30 mm apart or more and make separate images, so each counts alone. Their dome makes the chip look larger and less bright, which is not counted: the figures are rather too high.
+- **Flashes of 1 A** have the same peak and a tenth of the average, so steady is the worse case. A driver fault gives about twice the peak for some milliseconds: at 60 cm still about 4 %.
+- **At 20 cm the light at the eye is nine times that at 60 cm** and passes 90 W/m² long before the retina's limit: 14 × 9 = 126 W/m² from our lamps alone in steady. A **lens** turns this around, and none may be fitted. How near a free head can come is still the PI's gate.
+
+## 10. Parts for one lamp
+
+DigiKey, read 2026-12-27, one piece, US dollars, before tax and shipping. **Not final: nothing is to be ordered from it.** "Misses" names which of the lab's three wishes a part fails: active and in stock (S), data sheet read (D), maker's simulation model used (M).
+
+| Ref | Part | DigiKey number | In stock | Each | Misses |
+|---|---|---|---|---|---|
+| units | 3 × Thorlabs M940L3 | not at DigiKey | "available" | €249.57 | D (figures from the lab's own notes), M |
+| U1A, U1B | onsemi LM317BTG | LM317BTGOS-ND | 17,550 | 1.21 | M. TI's model of its own LM317 gave the same currents within 0.1 % in the first version of this circuit |
+| R1A, R1B | Panasonic ERJ-1TRQF3R3U, 3.3 Ω 1 % 1 W | PT3.3YCT-ND | 8,365 | 1.22 | D |
+| R2, R202 | Ohmite HS25 8R2 J, 8.2 Ω 5 % 25 W | HS258R2J-ND | 157 | 6.73 | none |
+| R3, R203 | Bourns CRM2512-FX-R330ELF, 0.33 Ω 1 % 2 W | 118-CRM2512-FX-R330ELFCT-ND | 7,839 | 0.62 | none |
+| Q1, Q201 | Infineon IRL540NPBF | IRL540NPBF-ND | 63,630 | 2.47 | M |
+| U2, U202 | TI TLV9302IDR | 296-53513-1-ND | 6,177 | 1.21 | M. TI's model does not converge in the whole circuit; it agreed in a bench of the driver alone, first version |
+| U3 | TI LM4040D50IDBZR | 296-20905-1-ND | 2,619 | 1.28 | M (TI's is encrypted) |
+| U4 | TI TPS3808G01QDRVRQ1 | 296-27676-1-ND | 2,219 | 2.74 | D (the plain TPS3808's was read; that one has no stock until January 2027), M |
+| D1 | Diodes B2100-13-F | B2100-FDICT-ND | 88,512 | 0.76 | M |
+| D2, D3 | Littelfuse SMBJ36CA | SMBJ36CALFCT-ND | 125,694 | 0.61 | D (Bourns' sheet of the same type was read), M |
+| D4 | onsemi MMSD4148T1G | MMSD4148T1GOSCT-ND | 89,691 | 0.15 | M |
+| F1 | Littelfuse 0451002.MRL, 2 A, 125 V | F2581CT-ND | 10,411 | 2.47 | D |
+| C2 | Nichicon UHE1J102MHD, 1000 µF 63 V | 493-1654-ND | 6,052 | 2.74 | M |
+| C1 | Panasonic EEE-FK1J470P, 47 µF 63 V | PCE3823CT-ND | 6,659 | 1.11 | D, M |
+| R4 | Vishay CRCW25122K20FKEG, 2.2 kΩ 1 W | 541-2.20KAFCT-ND | 14,485 | 0.28 | none |
+| plug in | ATTEND 219A-04MAF, M8, 4 pins, male | 4827-219A-04MAF-ND | 102 | 10.09 | D |
+| sockets | 3 × ATTEND 219A-04FAR, M8, 4 pins, female | 4827-219A-04FAR-ND | 87 | 9.96 | D |
+| small parts | about 30 resistors and ceramics, 0603, 1 % | not looked up | not looked up | 0.10 ASSUMED | S, D |
+
+**About 83 dollars for the driver** with both rows' drivers and one row's sockets, without board, housing, pads and lead; 30 more for the second row's sockets. **The units: €748.71 a row.** The check of §8 adds about 6 dollars a row: TI TLV1704AIPWR
+(296-38432-1-ND, 20,630 in stock, 3.38; sheet read), four 0.1 % resistors of 10 kΩ, four of 294 Ω, R41 and small ones.
+
+Every part stands 36 V steady. The tightest: U1's 40 V between in and out (its input can be at 36 V while the store is empty), and U5 of §8, 36 V.
+
+## 11. ASSUMED or UNVERIFIED
+
+- **The units:** highest voltage 3.3 V, 40 % more light than typical, change with temperature, their warming. The maker states none of these.
+- **Pins of the units' plug:** from the eye tracker's session, and the same in a Thorlabs catalog page as a search quoted it; the drawing was not opened here.
+- **Models:** all written from data sheets. The speed of U1 (100 kHz), the inductance of lead and rows, the box's loop and its start are ASSUMED or told by the box's side. Temperature enters the heat sums and the LEDs' voltage, not the chips.
+- **No diode from the store back to U1's input,** on purpose: shorted, it would bypass limit 2. If C1 shorts, the store empties backward through R1 and U1 and may break them; limit 1 then remains.
+- **Below 4.5 V on its rail U2 is outside its sheet.** A glint at power-up is not excluded until it is seen on the bench.
+- **Air of 30 °C, the housing's 1.5 K/W, pads of 1 K/W.**
+- **Radio noise** from the lead at the flashes' edges, near the recordings, is not looked at.
+
+## 12. Questions for the PI
+
+1. **Is 0.76 A in steady enough,** 16 % below the 0.9 A first planned? More needs a higher limit 1 as well.
+2. **The check of the units (§8):** build it in as a help, as recommended, or stay with labels and the written check?
+3. **May wl-xgaze be asked** to put the eye lamp's coding resistor on pins 3 and 4, so that this driver can refuse exactly that lamp?
+4. **One metal housing** of about 200 × 120 × 45 mm on the back of the bar, up to 55 °C, out of the animal's reach?
+5. **Both rows' drivers fitted from the start** (about 12 dollars more), so that a second row is only three units and three sockets?
+6. **ngspice as a tool of this repository:** parts of it are under copyleft licenses. It is only run, never linked or shipped; the rule asks for the PI's yes.
