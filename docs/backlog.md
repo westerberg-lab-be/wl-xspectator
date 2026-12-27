@@ -33,9 +33,10 @@ Closing one removes its line in the commit that does the work.
 - **XA-034** Work out the behavior page's session strip from what is new: `combined()` goes through the whole session at each drawing, so its cost grows with the changes of state, and a long restless session could make the page fall behind. wl-xcon will do this work: its record will keep the stretches ready-made (2026-12-26). — 2026-12-26, [behavior.js](mockups/behavior.js) — waits on: nothing
 - **XA-041** Tell the breath finder when juice was given (wl-xcon knows each reward's time), so that breath is "not measured" from a reward until the probe is dry: drops at an even pace look like breaths, and with one every 5 s half of what was told was false in simulation before `slowest` went from 10 to 15 a minute; every 4 s would still pass. — 2026-12-26, [the plan's Task 7](superpowers/plans/2026-12-25-beats-and-breaths.md) — waits on: wl-xcon's answer on how the times come
 
-**Next free ID: XA-048** (XA-042 is on the branch `body-link`).
+**Next free ID: XA-049** (XA-042 is on the branch `body-link`).
 
 ## Waiting on the PI
+- **XA-048** WELFARE: close the swap of the two lamps' LEDs before an animal sits in the rig. The eye lamp with its lens on our driver gives 45 to 128 W/m² at the eyes, of 90 for all lamps together (COMPUTED by wl-xgaze); today only the labels prevent it. Put to the PI, as a question of its own with that figure, whether our driver gets an identity check, if possible the same small circuit as the eye lamp's. — 2026-12-27, [the lamp's limit](superpowers/specs/2026-12-27-lamp-limit-design.md) — waits on: what the check can do (our circuit's builder, wl-xgaze), then the PI
 - **XA-006** The design's changes for the Basler cameras: the PI's review of the rest; the lamps' modes and the body views were decided on 2026-12-24. — 2026-12-24, [the draft](superpowers/specs/2026-12-24-basler-changes.md) — waits on: the PI
 
 ## Waiting on hardware
