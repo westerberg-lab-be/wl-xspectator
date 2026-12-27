@@ -126,9 +126,11 @@ class Lamp:
     row_uh: float = 10.0       # uH, ASSUMED: R2 is wound of wire, and the units have leads
     d2_ohm: float = 0.105  # D2 and D5 side by side, their rise above 42 V: each 58.1 V at 77.5 A, as DigiKey lists them
     d2_bv: float = 42.1  # V at 1 mA, the middle; 40.0 to 44.2 by the SMBJ36CA's sheet
+    lead_uh: float = 0.7       # uH a meter of lead, ASSUMED
+    lead_ohm: float = 0.053    # ohm a meter and wire, 22 AWG
     r19: float = 2.0  # between D1 and C1: keeps a surge off U1
-    c1: float = 220e-6
-    c1_esr: float = 0.20
+    c1: float = 330e-6
+    c1_esr: float = 0.12
     # the LEDs, and the shift of each one's forward voltage from typical, V
     led: Led = LED
     led_dv: float = 0.0
@@ -275,11 +277,11 @@ def check_parts(p: Lamp) -> dict[str, tuple[str, list[str]]]:
     """
     t1, t2 = chain_nodes(p.led, 1)
     return {
-        "R41": ("1.5k", ["LD1", "LG"]),
+        "R41": ("1.5k", ["LD1", "LG"]), "R56": ("10k", [t1, "T1F"]), "R57": ("10k", [t2, "T2F"]),
         "R42": ("10k", ["LA1", "H1"]), "R43": (f"{p.window}", ["H1", "M1"]), "R44": (f"{p.window}", ["M1", "W1"]), "R45": ("10k", ["W1", t2]),
         "R46": ("10k", [t1, "H2"]), "R47": (f"{p.window}", ["H2", "M2"]), "R48": (f"{p.window}", ["M2", "W2"]), "R49": ("10k", ["W2", "LD1"]),
-        "U5A": ("COMP", [t1, "H1", "VC", "LG", "OA"]), "U5B": ("COMP", ["W1", t1, "VC", "LG", "OB"]),
-        "U5C": ("COMP", [t2, "H2", "VC", "LG", "OC"]), "U5D": ("COMP", ["W2", t2, "VC", "LG", "OD"]),
+        "U5A": ("COMP", ["T1F", "H1", "VC", "LG", "OA"]), "U5B": ("COMP", ["W1", "T1F", "VC", "LG", "OB"]),
+        "U5C": ("COMP", ["T2F", "H2", "VC", "LG", "OC"]), "U5D": ("COMP", ["W2", "T2F", "VC", "LG", "OD"]),
         **{f"R5{k}": ("10k", ["V5", f"O{x}"]) for k, x in enumerate("ABCD")},
         **{f"R6{k}": ("100k", [f"O{x}", "SUM"]) for k, x in enumerate("ABCD")},
         "C8": ("4.7n|0.1", ["SUM", "LG"]),
@@ -425,6 +427,10 @@ def netlist(p: Lamp) -> str:
         elif kind == "brief":  # two nodes shorted at the fault's time and let go again after this many ms
             t1 = p.fault_at + float(rest[2]) * 1e-3
             extra += [f"Vbr{k} BR{k} 0 PWL(0 0 {p.fault_at} 0 {p.fault_at + 1e-6} 1 {t1} 1 {t1 + 2e-7} 0)", f"Sf{k} {rest[0]} {rest[1]} BR{k} 0 SF"]
+        elif kind == "pinch":  # the same, through 1 uH (about 1.5 m of a unit's lead, ASSUMED) with its 100 pF
+            t1 = p.fault_at + float(rest[2]) * 1e-3
+            extra += [f"Vbr{k} BR{k} 0 PWL(0 0 {p.fault_at} 0 {p.fault_at + 1e-7} 1 {t1} 1 {t1 + 1e-7} 0)", f"Lpn{k} {rest[0]} PN{k} 1u", f"Rpn{k} {rest[0]} PN{k} 1k",
+                      f"Cpn{k} PN{k} LG 100p", f"Sf{k} PN{k} {rest[1]} BR{k} 0 SF"]
         elif kind == "stuck":
             extra += [f"Vk{k} K{k} LG {rest[1]}", f"Rk{k} K{k} K{k}a 20", f"Sf{k} K{k}a {rest[0]} flt 0 SF"]
         elif kind == "trigger":
@@ -479,8 +485,8 @@ def netlist(p: Lamp) -> str:
         out.append("Sl1 SUP BX flt 0 SF")
     out += ["Rb BOX BOXe 0.5", "Cb BOXe 0 1u"]
     # the lead: 22 AWG, 0.053 ohm a meter and wire; its inductance ASSUMED 0.7 uH a meter for the pair
-    r = 0.053 * p.cable_m
-    out += [f"Rc1 BOX CA {r}", f"Lc CA P1 {0.7e-6 * p.cable_m}", "Rdl CA P1 200", "Cp1 P1 0 1n"]
+    r = p.lead_ohm * p.cable_m
+    out += [f"Rc1 BOX CA {r}", f"Lc CA P1 {p.lead_uh * 1e-6 * p.cable_m}", "Rdl CA P1 200", "Cp1 P1 0 1n"]
     if "ground" in p.faults:
         out += [f"Rg LG LGs {r}", "Sg LGs 0 nflt 0 SF"]
     else:
@@ -511,7 +517,7 @@ def netlist(p: Lamp) -> str:
 
 
 PROBES = ["i(Vled1)", "i(Vled2)", "i(V1)", "v(SUP)", "v(BX)", "v(P1)", "v(N1)", "v(ND)", "v(N2)", "v(N3A)", "v(N3B)", "v(VC)", "v(LR1)", "v(LA1)", "v(LD1)", "v(S1)",
-          "v(G1)", "v(GO1)", "v(LR2)", "v(LA2)", "v(LD2)", "v(S2)", "v(V5)", "v(LG)", "v(P3)", "v(EN)", "v(T1)"]
+          "v(G1)", "v(GO1)", "v(LR2)", "v(LA2)", "v(LD2)", "v(S2)", "v(V5)", "v(LG)", "v(P3)", "v(EN)", "v(T1)", "v(T2)", "v(SNS)", "v(MR)"]
 CRACK = ["v(CR1)", "v(CS1)"]
 
 
@@ -591,6 +597,8 @@ def _simulate(p: Lamp, options: str, timeout: float) -> Run:
     if exe is None:
         raise SimError("ngspice is not installed")
     probes = PROBES + (CRACK if any(f.startswith("crack") for f in p.faults) else [])
+    if any(f.startswith("pinch") for f in p.faults):
+        probes = probes + [f"v({n})" for n in (*chain_nodes(p.led, 1), "INV1", *(("MI", "MS") if p.marks else ()))]
     with tempfile.TemporaryDirectory(prefix="lamp-") as tmp:
         deck = Path(tmp) / "lamp.cir"
         deck.write_text(netlist(p).replace(OPTIONS, options)
@@ -847,6 +855,24 @@ def section_faults(run, base: Lamp, names=None) -> tuple[str, float, str, list[s
                   "Parts stand it"], rows), worst, worst_name, hot
 
 
+def section_low(run) -> str:
+    """The least at the plug: 21.0 V, behind the box's 2 ohm and two Schottkys. With another R2 beside it."""
+    jobs = []
+    for r2 in (Lamp().r2, 5.6):
+        for rows in (1, 2):
+            for dv in (LED.dv_low, 0.0, LED.dv_high):
+                p = Lamp(supply=PLUG_LEAST, cable_m=0.02, limit1_kind="none", rows=rows, r2=r2, led_dv=dv)
+                v = f"{LED.volts(0.75) + dv:.1f}"
+                jobs += [(f"{r2:g} | {rows} | {v}", replace(p, trigger="on", end=0.12)), ("", limit2_max(replace(p, trigger="on", end=0.12))),
+                         ("", replace(p, trigger="flash", driver=-1.0, end=0.202))]
+    q1 = all_faults()["Q1 d to s"]
+    peaks = run([(f"{r2:g}", replace(fault_runs(Lamp(r2=r2), q1)[0], supply=BRICK_FAILED)) for r2 in (Lamp().r2, 5.6)])
+    res = run(jobs)
+    rows = [[*jobs[k][0].split(" | "), f"{res[k].average:.3f}", f"{res[k + 1].average:.3f}", f"{res[k + 2].peak:.3f}"] for k in range(0, len(jobs), 3)]
+    return (table(["R2, ohm", "Rows", "A unit at 0.75 A, V", "Steady, limit 2 nominal, A", "Steady, limit 2 at its highest, A", "Flash at the driver's lowest, peak, A"], rows)
+            + f"\n\nWith Q1 shorted at {BRICK_FAILED:g} V a unit gets {peaks[0].peak:.2f} A with {Lamp().r2:g} ohm, and {peaks[1].peak:.2f} A with 5.6.")
+
+
 def section_back(run) -> str:
     """Limit 2 gone, with U4 as it is and long enough to see the lamp come back."""
     fs = all_faults()
@@ -917,10 +943,10 @@ def section_other(run) -> str:
             ("lamp's ground cut, trigger high", Lamp(faults=("ground",), trigger="on", supply=25.2, fault_at=0.1, end=0.6)),
             ("lamp's ground cut, trigger low, 36 V", Lamp(faults=("ground",), trigger="off", supply=36.0, end=0.5)),
             ("supply reversed, a 25.2 V bench supply", Lamp(supply_wave="PWL(0 0 1u -25.2)", limit1_kind="none", vc0=0.0, trigger="off", end=0.05)),
-            ("hot plugging, 25.2 V bench supply, C1 0.1 ohm", Lamp(supply_wave="PWL(0 0 100n 25.2)", limit1_kind="none", vc0=0.0, trigger="off", c1_esr=0.1, end=0.3, step=1e-5)),
-            ("hot plugging, 25.2 V bench supply, C1 0.2 ohm", Lamp(supply_wave="PWL(0 0 100n 25.2)", limit1_kind="none", vc0=0.0, trigger="off", end=0.3, step=1e-5)),
+            ("hot plugging, 25.2 V bench supply, C1 0.06 ohm", Lamp(supply_wave="PWL(0 0 100n 25.2)", limit1_kind="none", vc0=0.0, trigger="off", c1_esr=0.06, end=0.3, step=1e-5)),
+            ("hot plugging, 25.2 V bench supply, C1 0.12 ohm", Lamp(supply_wave="PWL(0 0 100n 25.2)", limit1_kind="none", vc0=0.0, trigger="off", end=0.3, step=1e-5)),
             ("hot plugging, 25.2 V bench supply, C1 3 ohm", Lamp(supply_wave="PWL(0 0 100n 25.2)", limit1_kind="none", vc0=0.0, trigger="off", c1_esr=3.0, end=0.3, step=1e-5)),
-            ("hot plugging, 36 V bench supply, C1 0.2 ohm", Lamp(supply_wave="PWL(0 0 100n 36)", limit1_kind="none", vc0=0.0, trigger="off", end=0.3, step=1e-5)),
+            ("hot plugging, 36 V bench supply, C1 0.12 ohm", Lamp(supply_wave="PWL(0 0 100n 36)", limit1_kind="none", vc0=0.0, trigger="off", end=0.3, step=1e-5)),
             ]
     rows = []
     for (n, p), r in zip(jobs, run(jobs)):
@@ -1054,24 +1080,31 @@ def section_drawn(run) -> str:
                   "Within a period, nominal: least to most, mA"], rows) + "\n\nFrom the trigger's edge to 10, 50 and 90 % of a flash's current: " + "; ".join(edges) + "."
             + "\n\nThe refill at 100 flashes of 1 ms a second, from the trigger's edge, as current into the lamp in mA:\n\n" + shape)
 
-U1_MOST, SURGE_MARGIN = 40.0, 0.10  # V between U1's input and output (its sheet); the least margin wanted
+U1_MOST, SURGE_MARGIN = 40.0, 0.15  # V between U1's input and output (its sheet); the least margin wanted
 
 
+PLUG_LEAST = 21.0  # V at the lamp's plug at 0.8 A, the least (the eye box's side, calculated)
+BOX_PLUG_MOST, BOX_BELOW = 27.6, -3.8  # V at the lamp's plug, most and least, with the box's real output (its side's simulation, 2026-12-27; the least was seen before its cure)
 HIGH_CLAMP = dict(d2_bv=44.2, d2_ohm=0.09)  # the clamps at their highest: 58.1 V at 77.5 A each
 
 
 def surge_cases() -> list[tuple[str, Lamp]]:
-    c1s = (("C1 new", {}), ("C1 cold, 5 times its resistance", dict(c1_esr=1.0)), ("C1 aged, 5 times its resistance, half its value", dict(c1_esr=1.0, c1=110e-6)))
+    esr, c1 = Lamp().c1_esr, Lamp().c1
+    c1s = (("C1 new", {}), ("C1 cold, 5 times its resistance", dict(c1_esr=5 * esr)), ("C1 aged, 5 times its resistance, half its value", dict(c1_esr=5 * esr, c1=c1 / 2)))
+    twice = dict(lead_uh=2 * 0.7, lead_ohm=0.053 / 2)  # a lead of twice the inductance, that lets twice the current build up
     out = []
     for cn, c in c1s:
-        for v in (25.2, BRICK_FAILED):
-            for m in (1.0, 3.0):
-                p = Lamp(supply=v, cable_m=m, step=2e-6, limit1_kind="none", trigger="off", **HIGH_CLAMP, **c)
-                out.append((f"plugged in live, store empty | {v:g} | {m:g} | {cn}", replace(p, supply_wave=f"PWL(0 0 100n {v})", vc0=0.0, end=2e-3)))
-                out.append((f"lead shorted at the lamp for 0.2 ms, let go | {v:g} | {m:g} | {cn}", replace(p, faults=("brief:P1:LG:0.2",), fault_at=1e-3, end=3e-3)))
+        for v, what in ((BOX_PLUG_MOST, "the box's output, most at our plug"), (24 + 2 * (BOX_PLUG_MOST - 24), "the same, twice as far over 24 V")):
+            out.append((f"{what}, store empty | {v:.1f} | - | {cn}", Lamp(supply=v, cable_m=0.02, step=2e-6, limit1_kind="none", trigger="off", **HIGH_CLAMP, **c,
+                                                                            supply_wave=f"PWL(0 0 1u {v})", vc0=0.0, end=2e-3)))
         for m in (1.0, 3.0):
-            out.append((f"the same, store still empty | {BRICK_FAILED:g} | {m:g} | {cn}",
-                        replace(p, cable_m=m, supply_wave=f"PWL(0 0 100n {BRICK_FAILED})", vc0=0.0, faults=("brief:P1:LG:0.2",), fault_at=1e-3, end=3e-3)))
+            p = Lamp(supply=BRICK_FAILED, cable_m=m, step=2e-6, limit1_kind="none", trigger="off", **HIGH_CLAMP, **c)
+            up = dict(supply_wave=f"PWL(0 0 100n {BRICK_FAILED})", vc0=0.0)
+            short = dict(faults=("brief:P1:LG:0.2",), fault_at=1e-3, end=3e-3)
+            out.append((f"bench: plugged in live, store empty | {BRICK_FAILED:g} | {m:g} | {cn}", replace(p, **up, end=2e-3)))
+            out.append((f"bench: lead shorted at the lamp for 0.2 ms, let go | {BRICK_FAILED:g} | {m:g} | {cn}", replace(p, **short)))
+            out.append((f"bench: the same, store still empty | {BRICK_FAILED:g} | {m:g} | {cn}", replace(p, **up, **short)))
+            out.append((f"bench: the same, twice the current and inductance | {BRICK_FAILED:g} | {m:g} | {cn}", replace(p, **up, **short, **twice)))
         out.append((f"dead short in the lamp, then the box opens | {BRICK_FAILED:g} | 3 | {cn}",
                     replace(p, faults=("tie:P1:LG",), fault_at=1e-3, supply_off_at=1.2e-3, end=3e-3)))
         q = replace(fault_corner(Lamp(rows=2, step=2e-6, end=0.0142, **HIGH_CLAMP, **c)), supply=BRICK_FAILED)
@@ -1081,6 +1114,41 @@ def surge_cases() -> list[tuple[str, Lamp]]:
         out.append((f"a row's lead shorted across the units for 0.2 ms, let go | {BRICK_FAILED:g} | 3 | {cn}", replace(on, faults=("brief:LA1:LD1:0.2",))))
         out.append((f"a row's lead shorted to ground for 0.2 ms, let go | {BRICK_FAILED:g} | 3 | {cn}", replace(on, faults=("brief:LA1:LG:0.2",))))
     return out
+
+
+def section_below(run) -> str:
+    """The plug's 24 V and its trigger pulled below the lamp's ground for 100 us, and what the parts behind see."""
+    rows, jobs = [], []
+    for v in (BOX_BELOW, 2 * BOX_BELOW):
+        for what in ("24 V", "trigger", "both"):
+            p = Lamp(cable_m=0.02, limit1_kind="none", trigger="on", step=1e-6, end=2e-3)
+            wave = lambda top: f"PWL(0 {top} 1m {top} 1.001m {v} 1.1m {v} 1.101m {top})"
+            jobs.append((f"{what} | {v:g}", replace(p, **({} if what == "trigger" else dict(supply_wave=wave(24))), **({} if what == "24 V" else dict(trigger=wave(5))))))
+    for (n, _), r in zip(jobs, run(jobs)):
+        d = r.run
+        rows.append([*n.split(" | "), *(f"{(d[x] - d['v(lg)']).min():.2f}" for x in ("v(n1)", "v(nd)", "v(sns)", "v(p3)", "v(t1)", "v(t2)", "v(n2)", "v(v5)"))])
+    return table(["Pulled below ground", "To, V", "At D2 and D5", "ND, behind D1", "U4's SENSE (-0.3 allowed)", "At D3", "Behind D4", "U2A's input (-0.5 allowed)", "U1's input", "5 V rail"], rows)
+
+
+def section_pinch(run) -> str:
+    """A unit's lead pinched for 0.2 ms while lit and let go, with the marks of the units fitted."""
+    t1, t2 = chain_nodes(LED, 1)
+    cases = [("LED plus of unit 1 to ground", "LA1:LG"), ("between units 1 and 2 to ground", f"{t1}:LG"), ("between units 2 and 3 to ground", f"{t2}:LG"),
+             ("LED minus of unit 3 to ground", "LD1:LG"), ("the row, plus to minus", "LA1:LD1"), ("LED plus of unit 1 to pin 4, the mark", "MS:LA1")]
+    base = replace(fault_corner(Lamp(marks=(1e3, 1e3, 1e3), trigger="on", step=1e-6, end=2.6e-3)), supply=BRICK_FAILED)
+    jobs = [(n, replace(base, faults=(f"pinch:{x}:0.2",), fault_at=1.6e-3)) for n, x in cases]
+    seen: dict[str, dict[str, list[float]]] = {}
+    names = {"VC": "v(vc)", "LA1": "v(la1)", "T1": f"v({t1.lower()})", "T2": f"v({t2.lower()})", "LD1": "v(ld1)", "U2's input at R13": "v(inv1)",
+             "U7's input behind 100k": "v(mi)", "5 V rail": "v(v5)", "U1's input": "v(n2)"}
+    for (n, p), r in zip(jobs, run(jobs)):
+        d = r.run
+        w = d["t"] > 1.5e-3
+        for name, x in names.items():
+            v = (d[x] - d["v(lg)"])[w]
+            got = seen.setdefault(n, {}).setdefault(name, [math.inf, -math.inf])
+            got[:] = [min(got[0], float(v.min())), max(got[1], float(v.max()))]
+    return table(["Pinched for 0.2 ms, let go", *(f"{x}, V" for x in names)],
+                 [[n, *(f"{got[x][0]:.2f} to {got[x][1]:.2f}" for x in names)] for n, got in seen.items()])
 
 
 def section_surge(run) -> str:
@@ -1230,6 +1298,7 @@ def write_tables(run, keep) -> str:
     if w1 > worst:
         worst, worst_name = w1, n1 + " (one row)"
     back = keep("back", lambda: section_back(run))
+    low = keep("low", lambda: section_low(run))
     check = keep("check", lambda: section_check(run))
     normal = keep("normal", lambda: section_normal(run))
     drawn = keep("drawn", lambda: section_drawn(run))
@@ -1238,6 +1307,8 @@ def write_tables(run, keep) -> str:
     other = keep("other", lambda: section_other(run))
     marks = keep("marks", lambda: section_marks(run))
     surge = keep("surge", lambda: section_surge(run))
+    below = keep("below", lambda: section_below(run))
+    pinch = keep("pinch", lambda: section_pinch(run))
     double = keep("double", lambda: section_double(run))
     pair = keep("pair", lambda: section_pair(run))
     trip = keep("trip", lambda: section_trip(run))
@@ -1302,6 +1373,12 @@ the tables above it does not see a low supply. Here it does.
 
 {back}
 
+## 2c. The least supply, and R2
+
+{PLUG_LEAST:g} V at the plug.
+
+{low}
+
 ## 3. The value of limit 2's resistors
 
 Limit 1 shorted, trigger held on, two rows, so that limit 2 is alone. Limit 2 must also stay under {LIMIT2_MOST:g} A, so that it is always the
@@ -1330,9 +1407,17 @@ One row.
 
 ## 6a. Surges at the input
 
-From a bench supply without a limit of its own, which is harder than the box. In brackets each part's rating; U1 is to keep {100 * SURGE_MARGIN:.0f} %.
+The box's output is given by its highest voltage at our plug. The bench supply has no limit and no resistance of its own. In brackets each part's rating; U1 is to keep {100 * SURGE_MARGIN:.0f} %.
 
 {surge}
+
+Below ground, lowest voltage against the lamp's ground:
+
+{below}
+
+The units' leads, lowest and highest voltage against the lamp's ground, {BRICK_FAILED:g} V in. A comparator of §9 sees its tap through 10 kohm.
+
+{pinch}
 
 ## 7. Two faults at once
 
