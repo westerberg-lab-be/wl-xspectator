@@ -47,6 +47,7 @@ Two lamps, one either side; light at the eyes 26.7 W/m² for each ampere of aver
 | Flash line on for 1.40 ms in every 8.0, the worst the eye box lets through | 1.5 A for 17.5 % is 0.26 A: 7 W/m², 77 in all. The limit does not shorten the flash; it holds the average, whatever the on-time |
 | 24 V back after the hand switch, both lines low | dark until a line rises, with the capacitor empty or full |
 | 24 V off while a line stays high | the capacitor gives light for a few ms more: 4 ms at 1.5 A or 10 ms at 0.6 A down to 18 V, then a fading rest of about as much charge again (ASSUMED: no light below 12 V). A resistor empties it when both lines are low |
+| Flash line shorted to 24 V in the cable | the lamp is lit, at most at the steady level. The optocoupler's input has to stand 24 V, and so does the box's line driver. Whether the lamp should go dark instead is open |
 | One limit shorted | the other holds |
 | Some LEDs shorted | the same average current through fewer LEDs: less light |
 | Both limits failed | **not held.** So each is tested on its own, when built and at set times after |
