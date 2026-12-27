@@ -50,7 +50,7 @@ amplifiers, the heat camera with two network converters, and the radar. The add-
 ## 3. Routes
 - **One add-on board on the multitap** (wl-xmultitap designs it): lever force, pulse, breath, chair force: **four** of the last seven places of its
   link. Three are free since the chair's X, Y and Z were dropped (the PI, 2026-12-27: wl-xtilt has that job): on rig 1 the second breath sensor or the radar can take
-  one for a trial. The chair's four cells are added into one signal.
+  one for a trial. The chair's four cells are added into one signal. Their 0.35 m leads end in a junction box on the chair, from which **two** M12 plugs go to the board, two cells each (ten wires).
 - **All of them are saved as numbers** by the sync box's computer, about 500 a second, each with its lab time.
 - **Pulse and breath also leave the sync box as voltages** (the PI): to the neural recording card and to the camera computer's input card, which then takes six
   signals. The recording card stays the PXIe-6353 with room for a second.
@@ -114,7 +114,7 @@ the animal, about 0.1 to 0.45 mA could flow there.
 - The heat camera's shutter clicks and stops the picture; how loud and how long is not published. Whether an EU export rule applies is UNVERIFIED.
 - An amplifier for the breath probe that is in stock.
 - **Parts and plugs follow the lab's standards of 2026-12-27** (wl-orchestrator, `learnings/device-standards.md` and `registry/parts.yaml`): a sensor's plug is an M12 with 8 pins, or an M8 where that is too big, and
-  no part of either is chosen yet; amplifiers are preferred that DigiKey has in stock, with a data sheet and a simulation model. Where the shield is joined matters here, since many of these plugs join it to the shell.
+  no part of either is chosen yet. Two exceptions, by the board's design: the clip has a plug that fits no other socket (the PI, 2026-12-27), and the breath probe keeps its own type T plug; amplifiers are preferred that DigiKey has in stock, with a data sheet and a simulation model. Where the shield is joined matters here, since many of these plugs join it to the shell.
 - **The recording card has no speed to spare:** 20 inputs at 50 kS/s are exactly its 1.000 MS/s. wl-sync checks whether the card and SpikeGLX allow it, and has to bring a fallback if not.
 - Whether the recording computer's chassis has a free slot, and whether the camera computer has room for the heat camera's network port.
 
