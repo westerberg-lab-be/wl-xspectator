@@ -120,6 +120,9 @@ the animal, about 0.1 to 0.45 mA could flow there.
 - An amplifier for the breath probe that is in stock.
 - **Parts and plugs follow the lab's standards of 2026-12-27** (wl-orchestrator, `learnings/device-standards.md` and `registry/parts.yaml`): a sensor's plug is an M12 with 8 pins, or an M8 where that is too big, and
   no part of either is chosen yet. Two exceptions, by the board's design: the clip has a plug that fits no other socket (the PI, 2026-12-27), and the breath probe keeps its own type T plug; amplifiers are preferred that DigiKey has in stock, with a data sheet and a simulation model. Where the shield is joined matters here, since many of these plugs join it to the shell.
+- **The contacts of the M12 plugs** stand in one place only, the add-on board's design (wl-xmultitap, its section 3, "Sockets"); they changed on 2026-12-28, and no lead is made to an earlier table. The sockets have no
+  capacitor for the force cell and the pressure sensor, so what a sensor needs sits at its own end: **100 nF across the SDP816's supply** on its small board, as a precaution. Its sheet (read 2026-12-28) names none for the supply, and for the
+  output at most 100 nF, with 1 nF recommended where the load to ground is below 100 kΩ. The FX293X's sheet names none; test I looks at its supply and noise with the real lead. The chair's cells get 2.39 V, measured by the hub, so the weight does not depend on it.
 - **The recording card has no speed to spare:** 20 inputs at 50 kS/s are exactly its 1.000 MS/s. wl-sync checks whether the card and SpikeGLX allow it, and has to bring a fallback if not.
 - Whether the recording computer's chassis has a free slot, and whether the camera computer has room for the heat camera's network port.
 
