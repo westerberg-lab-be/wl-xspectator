@@ -13,7 +13,10 @@ The PI's choice. **The figures of §3 below are for the OSRAM LED and are worked
   - an M850LP1 in our row, no lens: less light than an M940L3, but at 850 nm;
   - **the eye lamp with its lens on our driver, steady: 45 to 115 W/m², up to 128 with the limit 10 % high. No limit stops this,** and the eye lamp's identity check does not either, since our driver does not look for it. Open: whether our driver can tell its own units;
   - an M940L3 behind the eye lamp's lens: up to about 250 W/m². The eye lamp's identity check is to keep this dark.
-- **Any unit added, moved or given a lens: the light at the eyes is measured again,** and the PI sees it before an animal.
+- **The labels,** the same words on both sides of a joint, at both ends of a lead and on each unit's own cable, which comes without one: "24 V, BEHAVIOR LAMP" and "BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX". The eye lamp's say "EYE LAMP" (wl-xgaze's to word). The lamp's name is on each because "bare LED" alone fits both lamps, and that is the dangerous swap.
+- **The written check** is a step of the setup page, before the 24 V is switched on: each label read against its partner, unit by unit, at every assembly and whenever a lamp was unplugged. The page is written with the lamp (XA-046).
+- **No lens on our units.** Their thread takes one, and a lens at a wrong distance can make a small, very bright image of the chip: by wl-xgaze's sums for its own lamp several times the lasting limit for people's retinas, in under a second, with no current limit to stop it. A flat cover does not do that. If the pictures need more light, a second row comes first.
+- **Any unit added or moved: the light at the eyes is measured again,** and the PI sees it before an animal. A lens would need a design of its own, with its distance fixed for good.
 - **Open:** steady light in one row leaves about 14 W as heat in a linear driver at 24 V.
 
 ## 1. What it must do
