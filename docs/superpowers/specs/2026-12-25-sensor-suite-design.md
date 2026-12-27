@@ -14,8 +14,8 @@ built.** Parts and prices were read on 2026-12-25 at sellers' and makers' pages;
 | Each heartbeat | stimuli timed to a part of the beat; a covariate for neurons | yes | pulse clip on the ear |
 | Each breath | the same | yes | thin temperature probe in front of the nostril, on the juice tube |
 | Lever force | effort and vigor | no | load cell in the lever |
-| Weight, restlessness | motivation, state; perhaps breath | restlessness | load cells under the chair |
-| Raw chair motion | posture, perhaps breath | no | accelerometer, three directions |
+| Weight, restlessness | motivation, state | restlessness | load cells under the chair |
+| Chair motion | restlessness; does movement explain a result | restlessness | wl-xtilt's box, one signal; no sensor of our own (the PI, 2026-12-27) |
 | Nose temperature | arousal over 10 to 30 s; perhaps breath | no | heat camera |
 | Heart and breath rate without contact | to replace the clip one day | when proven | radar, face cameras |
 | Face, ears, hands, grooming, movement in every image | state and covariates | drowsy, restless | the five cameras |
@@ -30,9 +30,8 @@ Already saved by others: the eye tracker's unsmoothed 1000/s (wl-xgaze) and the 
 |---|---|---|---|---|
 | Pulse | **PulseSensor 11574, $31.88** | ADInstruments MLT1060EC, $380 | chip ADPD4101 ($20.08) or AFE4490 ($25.28) and a clip | **cheap**: steady green light, nearly blind to infrared (1 % at 850 to 940 nm, by the detector's graph), used on awake macaques' ears beside neural recording ([Maeda 2018](https://doi.org/10.1371/journal.pbio.2005339)) |
 | Breath | Omega 5TC-TT-T-40-36, $149.02 for five | **Physitemp IT-18, $137** | Sensirion SDP816-125PA and a tube, $30.85 | **middle**, used in awake head-fixed macaques ([Kunimatsu 2022](https://doi.org/10.1523/ENEURO.0352-22.2022)); the third beside it as a trial |
-| Lever force | Interlink FSR 402, €6.54 | **TE FX293X-100A-0025-L, €23.73** | Omega LC103B-25, €321.21 | **middle**: 125 N, 0.5 to 4.5 V out, about 1 %; it feels push only |
+| Lever force | Interlink FSR 402, €6.54 | **TE FX293X-100A-0025-L, €23.73** | Omega LC103B-25, €321.21 | **middle**: 111 N, 0.5 to 4.5 V out, about 1 %; it feels push only |
 | Chair force | four TE FX292X-100A-0100-L, €22.95 each | **four Seeed 114990100, €9.14 each** | four Omega LC103B-100, €321.21 each | **middle**, with a stiff plate to be made |
-| Chair motion | | ADXL354BEZ, $70.28 | | a trial first, §4 |
 | Heat camera | FLIR Lepton 3.5 and USB board, €268 | **Optris Xi 410 LT, €2,450** | FLIR A700, about €14,650 | **middle**: 384 x 240, 25/s, Ethernet, 2.5 W from a battery |
 | Radar | **RFbeam K-LC5, €35.59** | Infineon BGT60TR13C board, €144.14, no stock | TI IWR6843ISK-ODS and DCA1000EVM, €1,107 | **cheap**, for the empty-booth test only |
 
@@ -45,24 +44,24 @@ amplifiers, the heat camera with two network converters, and the radar. The add-
 - **The breath probe worked 5 mm inside the nostril, not in front.** In front, where ours will sit, its signal came later. See §5.
 - **Radar gave rates over 8 s, not single beats** ([Zhang 2024](https://doi.org/10.1038/s41598-024-63994-w)). No method without contact is known to time single beats of a
   macaque. So "the clip until something better is proven" may mean the clip for a long time.
-- **Load cells under a chair show weight and restlessness; breath perhaps; heartbeat probably not.**
+- **Load cells under a chair show weight and restlessness, not breath or heartbeat:** a chair that is braced properly does not move with a breath (the PI, 2026-12-27).
 - **Do not use 77 GHz radar:** the EU rules that were read do not cover this use.
 
 ## 3. Routes
-- **One add-on board on the multitap** (wl-xmultitap designs it): lever force, chair X, Y, Z, pulse, breath, chair force. These are the last **seven** places of its
-  link. The board has more inputs than seven, and a setting says which seven are sent **[call]**: on rig 1 the second breath sensor or the radar can take
-  another's place for a trial. The chair's four cells are added into one signal.
-- **All seven are saved as numbers** by the sync box's computer, about 500 a second, each with its lab time.
+- **One add-on board on the multitap** (wl-xmultitap designs it): lever force, pulse, breath, chair force: **four** of the last seven places of its
+  link. Three are free since the chair's X, Y and Z were dropped (the PI, 2026-12-27: wl-xtilt has that job): on rig 1 the second breath sensor or the radar can take
+  one for a trial. The chair's four cells are added into one signal. Their 0.35 m leads end in a junction box on the chair, from which **two** M12 plugs go to the board, two cells each (ten wires). The shields are joined to the hub's case at the hub's end only, so the plug's shell and the shield are insulated at each sensor and at the junction box.
+- **All of them are saved as numbers** by the sync box's computer, about 500 a second, each with its lab time.
 - **Pulse and breath also leave the sync box as voltages** (the PI): to the neural recording card and to the camera computer's input card, which then takes six
   signals. The recording card stays the PXIe-6353 with room for a second.
-  From the add-on board's input the delay is constant (CALCULATED by wl-sync, its `breakout-rev-b` at 195654d, 2026-12-26; no board exists): to the camera computer 1.26 ms for the pulse and 1.56 ms for the breath probe, up to
+  From the add-on board's input the delay is constant (CALCULATED by wl-sync, its `breakout-rev-b` at 195654d, 2026-12-26; no board exists): to the camera computer 1.26 ms for the pulse and 1.56 ms for the breath probe (about 0.21 ms less with its circuit of 2026-12-27, by wl-xmultitap), up to
   0.02 ms on top, and a slot of 0 to 10 µs that its firmware must hold constant; to the recording card about 0.03 ms less. The sensors' own delays come on top. The two outputs are insulated BNCs, each with its own filter, and no supply may ever be put on them.
 - **The camera computer's input card:** six signals, high impedance, set to ±10 V, since -5.0 V ("not measured", at or below -4.90 V) is the very edge of a ±5 V range. The planned MCC USB-1608GX is no longer made. **Proposed [call]: NI PCIe-6341.** From its maker's sheet and shop page, read
   2026-12-26: 16 inputs, 16 bits, ±10 V, 500 kS/s over all channels together (six at 50 kS/s need 300), more than 10 GΩ, a small slot, 1,418 USD, 12 to 13 weeks. **Linux:** NI's compatibility list, read 2026-12-26, supports the PCIe-6341 on Ubuntu 24.04 from its drivers of 2024 Q4 on, and the 2026 Q4 drivers name 6.17 as the least kernel there;
   the USB-6341 is not supported on Linux.
   **Its slot, as wl-xcon proposes for its computer design (not decided; it goes to the PI):** one network card with two 25G ports instead of a camera card and a fiber card, one port for the cameras alone, the other to the rig's switch. The cameras' side allows it: five cameras send about 8.7 Gb/s over one 10G fiber (COMPUTED).
   To prove in the four-hour bench test (XA-008): no picture lost while the other port is busy. The heat camera takes a port of the board itself.
-- **Which seven are sent** is chosen when a session opens, saved with it, and fixed until it ends. If the hub's link falls back to half speed, all seven are "not measured".
+- **Which signals are sent** is chosen when a session opens, saved with it, and fixed until it ends. If the hub's link falls back to half speed, all of them are "not measured".
 - **The heat camera** goes by its own fiber to a network port of the camera computer. It needs a free view of the nose: no mirror, no window, so not with the
   stereoscope. About 17 GB an hour before lossless compression (COMPUTED).
   **Its place, as the PI proposed (2026-12-25): right above the front face camera,** about 60 cm away (ASSUMED), 25 degrees up, aimed at the same point. With the 18 degree lens it sees 19 x 12.6 cm at
@@ -77,10 +76,8 @@ amplifiers, the heat camera with two network converters, and the radar. The add-
 ## 4. Order of work
 1. **On the bench, no animal:** the clip's delay with a test light; each sensor's noise in a headstage in saline, on and off; the lamps' effect on the clip; clip, breath sensors and heat camera on a person.
 2. **In the empty booth:** the radar test. It passes with no new line in the spectrum and under 5 % more noise, limits set now **[call]**.
-3. **On the empty chair, then with an animal in its normal session:** an accelerometer's evaluation board, before any board is made for it. Nobody has shown that breath reaches the chair. If
-   it does, a small separate board is made (wl-xtilt's advice), so that its signed board stays as it is.
-4. **The add-on board**, once 1 to 3 say what it must carry.
-5. **The animal**, after §5 is approved as built.
+3. **The add-on board**, once 1 and 2 say what it must carry.
+4. **The animal**, after §5 is approved as built.
 Software for beats and breaths starts at once, on simulated signals.
 
 ## 5. WELFARE: on or near the animal
@@ -90,6 +87,7 @@ Software for beats and breaths starts at once, on simulated signals.
   enough by itself, it is never worn with a USB cable or charger connected, and **a qualified person judges the electrical safety before use.**
 - **For the qualified person: two versions of the clip's circuit, reviewed on paper** (calculated, nothing measured): A fed by the hub, B with its own battery and an isolating coupler. Hand on the whole of
   section 7 of wl-xmultitap's `docs/superpowers/specs/2026-12-25-addon-board-design.md` (its commit 7651bcd), not single figures. The person first reads the coupler's data sheet, on which version B's figures rest (UNVERIFIED).
+  **B is judged as a separate small board inside the hub's case** (wl-xmultitap, 2026-12-27; not drawn yet), with its screws, wires and the clip's socket, and with version A's places on the add-on board empty.
   After the judgment the PI chooses. **Neither version covers the current between the clip's own leads when its insulation fails, nor the other sensors**, which stay joined to the hub.
 - The ear is looked at before and after each session, and the ears take turns by day. A veterinarian sets the longest wear and the clip's force. **No paper found says how macaques take hours of daily wear.**
 - Getting used to it comes first, in short steps. A clip that comes off is put back once; then the session goes on without it.
@@ -107,6 +105,9 @@ ground, is settled before anything is made. To find out on the bench: whether ju
 **The steel spout, as proposed by wl-xreward for the PI's and the qualified person's judgment** (calculated, nothing measured): 316L, bore at least 2 mm, no weld or crevice in it, a rounded opening;
 insulated from its holder by a sleeve that also holds when wet, with no metal screw through it, and tied to nothing. Not wired to the recording's ground, which would add a low-resistance path through the
 mouth. Before any animal the noise is measured with a dummy load, insulated and, to compare, tied through about 1 megohm.
+**The breath probe's tip** is counted as bare. Its maker calls the IT-18 "Totally sheathed in chemical resistant Teflon" and "Isolated", which its catalog of 2026 uses in the electrical sense, but gives no resistance or voltage (physitemp.com, read 2026-12-27; it calls the IT-1E with its exposed bead "Isolated" too). And a sheath can be bitten or worn. If a bare tip touched an animal that is joined to the hub's ground, direct current could flow.
+CALCULATED by wl-xmultitap for its circuit of 2026-12-27 (drawn and reviewed once, the corrected version not yet again; nothing measured): 0.18 µA in use; at most 0.53 with a failed regulator or resistor; 26 to 53 with a failed amplifier; 105 when a shorted resistor, which nothing shows in use, comes before that; 279 with every fault it names together. The person gets its whole table, not this line. Doubling the two input resistors would halve the figures from 26 on, for about twice the noise; that is weighed after test E. **These go to the qualified person; what is acceptable is theirs to say.** The board tells a touch through up to about 100 MΩ and calls it "not measured" (its firmware is
+not written). Not caught there: a weaker touch, and the probe's two wires shorted together. Both give a flat line, which our breath finder calls not measured.
 **A point of its own for the qualified person:** in the recording booth the juice joins the mouth to earth at the wall's steel union through roughly 1 megohm, with a plastic spout too. If a fault elsewhere put 230 V on
 the animal, about 0.1 to 0.45 mA could flow there.
 
@@ -116,6 +117,8 @@ the animal, about 0.1 to 0.45 mA could flow there.
 - The strongest pull of our animals and the weight of the chair. Both can be measured here.
 - The heat camera's shutter clicks and stops the picture; how loud and how long is not published. Whether an EU export rule applies is UNVERIFIED.
 - An amplifier for the breath probe that is in stock.
+- **Parts and plugs follow the lab's standards of 2026-12-27** (wl-orchestrator, `learnings/device-standards.md` and `registry/parts.yaml`): a sensor's plug is an M12 with 8 pins, or an M8 where that is too big, and
+  no part of either is chosen yet. Two exceptions, by the board's design: the clip has a plug that fits no other socket (the PI, 2026-12-27), and the breath probe keeps its own type T plug; amplifiers are preferred that DigiKey has in stock, with a data sheet and a simulation model. Where the shield is joined matters here, since many of these plugs join it to the shell.
 - **The recording card has no speed to spare:** 20 inputs at 50 kS/s are exactly its 1.000 MS/s. wl-sync checks whether the card and SpikeGLX allow it, and has to bring a fallback if not.
 - Whether the recording computer's chassis has a free slot, and whether the camera computer has room for the heat camera's network port.
 

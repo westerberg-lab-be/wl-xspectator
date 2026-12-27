@@ -4,7 +4,7 @@
 
 | | Recommended | Price | Biggest risk |
 |---|---|---|---|
-| Lever force | TE FX293X-100A-0025-L, 125 N, amplified | €23.73 | No published peak pull for a large male |
+| Lever force | TE FX293X-100A-0025-L, 111 N, amplified | €23.73 | No published peak pull for a large male |
 | Chair force | 4 × Seeed 114990100, 50 kg, with TI ADS1235 | 4 × €9.14 + €16.48 per converter | Weight and restlessness will work; heartbeat may not |
 | Heat camera | Optris Xi 410 LT, 18° or 29° lens, Ethernet | €2,450 net | Shutter pauses; breath at 0.4–1 m is unproven in macaques |
 | Radar | Test RFbeam K-LC5 first (24 GHz, analog) | €35.59 | Effect on the neural recording is unknown |
@@ -17,14 +17,14 @@
 - Three rhesus (6, 8 and 15 kg) squeezed grips in a chair. Their strongest squeeze reached **151 % of the calibration force** [2]. No newtons are given, so leave at least 1.5 × headroom.
 - Six males pulling with arms and legs were about twice as strong as humans per body weight [3]. The absolute values are in a supplement I did not read.
 
-A 125 N range covers twice the 65 N load. A 15 kg animal that jerks may exceed it, so the lever needs a hard mechanical stop. **Record a few sessions before fixing the range.** The 250 N part has the same body and output.
+A 111 N range covers 1.7 times the 65 N load. A 15 kg animal that jerks may exceed it, so the lever needs a hard mechanical stop. **Record a few sessions before fixing the range.** The 222 N part has the same body and output.
 
 | Level | Part | What comes out | Supply | Price, stock | Limits |
 |---|---|---|---|---|---|
 | Cheap | Interlink FSR 402, 30-81794 [4] | Resistance | Any, with a divider | €6.54, 1998 | Repeats to ±2 %, parts differ ±6 %, +10 % hysteresis. Fails "a few percent"; shows only light or hard |
-| **Middle** | **TE FX293X-100A-0025-L** (125 N) [5] | **0.5–4.5 V**, 1 kHz | 5 V ±0.25 V, 3 mA | **€23.73, 48** | Push only. Linearity ±1 %, hysteresis ±0.8 %, repeatability ±0.8 % of span. Survives 2.5 × range |
-| | TE FX293X-100A-0050-L (250 N) | Same | Same | €23.01, 192 | Same percentages, so twice the error in newtons |
-| | TE FX292X-100A-0025-L (125 N) | Raw bridge, 20 mV/V | 1–6 V, about 3 kΩ | €22.80, 335 | Needs an amplifier. Radio immunity is listed (3 V/m) |
+| **Middle** | **TE FX293X-100A-0025-L** (25 lbf, 111 N) [5] | **0.5–4.5 V**, 1 kHz | 5 V ±0.25 V, 3 mA | **€23.73, 48** | Push only. Linearity ±1 %, hysteresis ±0.8 %, repeatability ±0.8 % of span. Survives 2.5 × range |
+| | TE FX293X-100A-0050-L (222 N) | Same | Same | €23.01, 192 | Same percentages, so twice the error in newtons |
+| | TE FX292X-100A-0025-L (111 N) | Raw bridge, 20 mV/V | 1–6 V, about 3 kΩ | €22.80, 335 | Needs an amplifier. Radio immunity is listed (3 V/m) |
 | **Best** | Omega LC103B-25 (25 lb, 111 N) [6] | Raw bridge, 2 mV/V | 5–12 V, 430 Ω (12 mA at 5 V) | €321.21, 80 | Push **and** pull, ±0.02 %. Safe to 150 %, breaks at 300 %. 51 × 61 × 15 mm |
 | | Omega LCM703-25 (miniature, push and pull) [7] | Raw bridge, 2 mV/V | 10 V, 360 Ω | €652.07, none | ±0.15 %, 41 × 17 × 19 mm |
 

@@ -36,7 +36,7 @@ One message is one UDP datagram on the direct link from wl-xcon to this program.
 | 4 | `version` | u16 | format version, 1 |
 | 6 | `state` | u8 | 0 no reward yet since the sender's start, 1 begins, 2 ended |
 | 7 | `source` | u8 | 0 a task's or an operator's request, 1 the button on the pump |
-| 8 | `run` | u32 | drawn at random for each start of the sender |
+| 8 | `run` | u32 | drawn at random for each start of the sender, **from the operating system's random source**: a generator with a fixed seed draws the same number again, and the first reward after a restart would then be missed |
 | 12 | `sequence` | u32 | the message's number in this run, from 0; a message sent again keeps its own |
 | 16 | `reward` | u64 | wl-xcon's number of the reward, the same in its begin and its end; 0 in state 0 |
 | 24 | `lab_ns` | i64 | lab time (ns since 1970 UTC): in a begin, of the request; in an end, of when the **result** was known; for the button the best wl-xcon knows; 0 unknown |
