@@ -443,6 +443,26 @@ TEST(Body, AProgramsClockThatIsSetBackIsFollowed) {
   }
 }
 
+TEST(Body, AClockSetBackWithinAMillisecondGivesThatMillisecondTheNewTime) {
+  constexpr std::int64_t kBack = 60'000'000'000;
+  constexpr std::uint64_t kSet = 40'029;  // 33 x 1213, odd: the millisecond's first sample came before the step, its second after
+  auto samples = session(30);
+  samples[kSet * kWidth + kPulse] = -5.0f;  // and that second one says "not measured"
+  Body body(BodySensor::pulse, card(), plain(), heart());
+  Said said;
+  feed(body, samples, 0, kSet, 33, said);
+  ASSERT_EQ(body.why(), BodyWhy::none);
+  daq::Block b = cut(samples, kSet, kSet + 33);
+  b.arrived_ns -= kBack;
+  body.block(b);
+  bool sentinel = false;
+  for (const BodyChange& c : body.changes()) {
+    sentinel = sentinel || c.why == BodyWhy::sentinel;
+    EXPECT_NEAR(static_cast<double>(c.time_ns), static_cast<double>(static_cast<std::int64_t>(kSet) * kFrameNs - kBack), 2e6);
+  }
+  EXPECT_TRUE(sentinel);
+}
+
 TEST(Body, WithoutTheCardsDelayTheTimesAreArrivals) {
   daq::DaqFacts c = card();
   c.delay_ms.reset();

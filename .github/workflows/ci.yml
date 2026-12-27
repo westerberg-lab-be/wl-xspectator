@@ -102,7 +102,7 @@ jobs:
     needs: mutation-map
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 180  # part 2 took 115 minutes on 2026-12-26, and hit 120 on its next run with 30 of 46 done
+    timeout-minutes: 180  # cut by count, one part met this on 2026-12-26; by time each should take about half of it
     strategy:
       fail-fast: false
       matrix:
@@ -120,7 +120,7 @@ jobs:
         with:
           name: mutation-map
           path: ${{ runner.temp }}
-      - run: python tools/mutation_gate.py --all --shard ${{ matrix.part }}/10 --map "$RUNNER_TEMP/mutation-map.json"
+      - run: python tools/mutation_gate.py --all --by-time --shard ${{ matrix.part }}/10 --map "$RUNNER_TEMP/mutation-map.json"
 
   gpu-build:
     # Part of the full check, never of a push: the build with XSPECTATOR_GPU=ON compiles, warnings as errors, and every

@@ -47,3 +47,24 @@ def test_a_change_selects_its_module(tool):
                        ("tests/test_mockups.py", [])):
         assert module.select([path], changed_only=True)[0] == want, path
     assert module.test_file("page/store") == "tests/test_page_store.py" and module.test_file("rig") == "tests/test_rig.py"
+
+
+def test_the_full_check_is_cut_by_time_into_equal_parts(tool):
+    """Cut by count, one part of ten took 154 minutes and another 11 (2026-12-26), and the first met its limit."""
+    name, gate = tool
+    if name == "mutate":
+        return
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "--by-time --shard ${{ matrix.part }}/10 " in ci and "part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]" in ci
+    modules = sorted(gate.RETURNS)
+    functions = {m: gate.module_functions(m) for m in modules}
+    weights = gate.load_weights()
+    parts = [gate.shard_plan(modules, k, 10, functions, weights) for k in range(1, 11)]
+    cut = [(m, f) for part in parts for m, names in part for f in names]
+    assert sorted(cut) == sorted((m, f) for m in modules for f in set(functions[m])), "each function in one part"
+    targets = gate.shard_targets(modules, functions)
+    weight = dict(zip(targets, gate.target_weights(targets, weights)))
+    heavy = [sum(weight[m, f] for m, names in part for f in names) for part in parts]
+    assert max(heavy) < 1.5 * sum(heavy) / 10, f"make the weights anew: {heavy}"
+    known = sum(f"{m}.{f}" in weights for m, f in targets)
+    assert known > 0.7 * len(targets), "most functions have no time of their own: make the weights anew"

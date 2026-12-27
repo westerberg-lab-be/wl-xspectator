@@ -181,12 +181,10 @@ MAP_FROM = 15
 #: its seconds in a full sweep's log over the seconds that shard's map took, so a function
 #: weighs the same whichever of GitHub's runners measured it. `tools/sweep_weights.py`
 #: writes it from full sweeps' logs; refreshing it means a new dated file and this line.
-#: An `estimates.json` beside it weighs what no log timed (`load_weights`). Since
-#: 2026-12-06: sweep 47513514864, whose shard 15 hit six hours on `drawings`, a module
-#: the 2026-12-02 weights had never timed and so weighed at the median of every weight,
-#: 0.0086 map-runs, where its functions measured 0.11-0.68.
+#: An `estimates.json` beside it weighs what no log timed (`load_weights`). Here: this
+#: repository's own, from two full checks of 2026-12-26 (the README beside it).
 SWEEP_WEIGHTS = (
-    ROOT / "docs" / "measurements" / "github-actions" / "2026-12-06-sweep-weights" / "weights.json"
+    ROOT / "docs" / "measurements" / "github-actions" / "2026-12-27-mutation-weights" / "weights.json"
 )
 
 

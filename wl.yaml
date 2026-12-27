@@ -155,6 +155,17 @@ tools:
       package: wl-xgaze
       at: tests/test_mockups.py
       commit: 0562380815bb8ed77d992a3e3d902364e93b6ded
+  - name: sweep-weights
+    at: tools/sweep_weights.py
+    topics: [testing, mutation, ci]
+    what: >-
+      Weighs each function's mutation from full checks' logs, so that the
+      check's parts take the same time. wl-xcon's, with one change: a module
+      may lie in a folder of the package.
+    forked_from:
+      package: wl-xcon
+      at: tools/sweep_weights.py
+      commit: 0f8a913526a18b7240bba0052e1fcda365c12804
 
 requires: []
 
