@@ -19,23 +19,23 @@ rows hidden or zoomed while their gaps go on.
 **Files:** `docs/contracts/page-message.md`, `wl_xspectator/pagemsg.py`, `include/xspectator/page_message.hpp`, `src/page_message.cpp`; new `include/xspectator/rates.hpp`, `src/rates.cpp`,
 `wl_xspectator/ratesref.py`; `tools/make_golden_page.py`, `tests/golden/page-v2/`, `tests/test_page_message.py`, new `tests/test_rates.py`, `tests/cpp/`; `docs/asks/wl-xcon.md`.
 
-- [ ] **The step gains one key after `head`: `"body":{"heart":X,"breath":Y}`,** always there. X and Y are `null` when that sensor is not set up on this rig, else
+- [x] **The step gains one key after `head`: `"body":{"heart":X,"breath":Y}`,** always there. X and Y are `null` when that sensor is not set up on this rig, else
   `{"state":0,"why":0,"rate":124.0,"rate_error":2.6}`: state 0 measured or 2 not measured, never 1; not measured, `rate` and `rate_error` are `null` and `why` is not 0. `rate` is a minute, above 0;
   `rate_error` above 0, one standard deviation, and one that rounds to 0 is written `0.0001`, as the head's.
-- [ ] **`why` here is the body message's own list** (1 card, 2 sentinel, 3 no barcode, 4 flat, 5 clipped, 6 unsteady, 7 starting; check it against `body-message.md`), plus the page's 8 "no data". The contract says
+- [x] **`why` here is the body message's own list** (1 card, 2 sentinel, 3 no barcode, 4 flat, 5 clipped, 6 unsteady, 7 starting; check it against `body-message.md`), plus the page's 8 "no data". The contract says
   plainly that these numbers mean something else than a signal's `why`.
-- [ ] **The version stays 2:** no program outside this repository reads it yet; the contract says so beside the sentence for `head_still`, with the date. A step without `body` is refused.
-- [ ] **`Rates`** (C++; `ratesref.py` is the reference and the judge): `event(const BodyEvent&)`, `change(const BodyChange&)`, `now() -> page::PageRate`, one object a sensor.
+- [x] **The version stays 2:** no program outside this repository reads it yet; the contract says so beside the sentence for `head_still`, with the date. A step without `body` is refused.
+- [x] **`Rates`** (C++; `ratesref.py` is the reference and the judge): `event(const BodyEvent&)`, `change(const BodyChange&)`, `now() -> page::PageRate`, one object a sensor.
   - `rate` = 60000 / `period_ms` of the newest event; the breath's from its breaths in only, since each kind has its own period.
   - `rate_error` = `rate` × √2 × `error_ms` / `period_ms`: what one interval between two found events is off by when their errors are independent. The period is a median of five such intervals, so this is on
     the safe side for a steady rate. The contract says so, and that it does not hold how the rate itself moved within those five.
   - Any change to another `why` than none takes the rate away at once. After a change to none there is no rate until an event with that `why` came: until then not measured, `starting`. Events and changes come as
     `Body` gives them: `changes()` of a block, then its events; where a `none` of no length stands before what ends it, the end holds and that event gives no rate. Write the calling order into the header and test it.
   - It starts as `card`. No allocation, no lock. The rate of a step is the one held when the step is closed; whoever closes it fills `body`, as it fills `states`.
-- [ ] A golden step with both measured, one with heart measured and breath not, one with a sensor not set up. C++ and Python give the same bytes for these and for 2000 random rates.
-- [ ] A test runs `simbody`'s standard session through `Body` and `Rates`: with every rate given, the true mean rate over the same intervals lies within twice `rate_error` in at least 90 % of beats, and no rate is
+- [x] A golden step with both measured, one with heart measured and breath not, one with a sensor not set up. C++ and Python give the same bytes for these and for 2000 random rates.
+- [x] A test runs `simbody`'s standard session through `Body` and `Rates`: with every rate given, the true mean rate over the same intervals lies within twice `rate_error` in at least 90 % of beats, and no rate is
   given inside a stretch said to be not measured. Missed: report the number, do not loosen it.
-- [ ] `docs/asks/wl-xcon.md`: the new key, in two lines. Commit: `Give the page message heart rate and breathing`.
+- [x] `docs/asks/wl-xcon.md`: the new key, in two lines. Commit: `Give the page message heart rate and breathing`.
 
 ## Task 2: the page draws them
 
