@@ -3,6 +3,15 @@
 **Status: DRAFT, 2026-12-27. WELFARE.** For XA-009. Nothing is built or measured. **Decided by the PI on 2026-12-27, as a design:** the lab builds the lamp, with a Basler light's interface, and the current limit of §2 keeps it safe. **The limit's value and the measured light stay the PI's,** before any animal. It adds to §5 of
 [the Basler changes](2026-12-24-basler-changes.md), whose light figures it uses (COMPUTED there, for lamps of four LEDs at 60 cm). They are worked out again for the lamp chosen.
 
+## 0. Changed on 2026-12-27: Thorlabs' complete units, three a lamp, more if needed
+The PI's choice. **The figures of §3 below are for the OSRAM LED and are worked out again** with the circuit; the principle of §2 stays. [The parts and the light](../../research/2026-12-27-lamps-thorlabs.md).
+- **Rows of three units in series,** 1 A at most, 8.3 V. A lamp has one row, and places for a second.
+- **The limit counts the average current of all rows together,** about 0.9 A a lamp (placeholder). A second row then brightens the flash and never the average, and no part of the limit is changed when it is added. With six units on for good at 1 A the lamps add 12.7 W/m² typical; at 0.9 A,
+  10 % too high and units 40 % brighter than typical (ASSUMED, the maker gives no highest figure), 17.7: 89.1 with the eye lamp at fault.
+- **Driver and limits in one closed box a lamp;** the units plug into it. The units' plug is the 4-pin M8 that our 24 V lead has too, so the two must be made impossible to join.
+- **Any unit added, moved or given a lens: the light at the eyes is measured again,** and the PI sees it before an animal.
+- **Open:** steady light in one row leaves about 14 W as heat in a linear driver at 24 V.
+
 ## 1. What it must do
 - No single fault may give steady light at the flash current: a line stuck, cut or shorted, a program that hangs, a failed part.
 - It must suit a bought lamp or one of our own, set by the value of a part, never by a program.
