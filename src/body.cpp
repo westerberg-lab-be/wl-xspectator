@@ -540,6 +540,7 @@ struct Body::State {
     const std::uint64_t first = b.first_sample;
     if (first != next_frame) {
       gone();
+      new_group();  // nothing of one that was cut short goes into the next
       in_group = static_cast<std::uint32_t>(first % group);
       group_lost = in_group > 0;  // its first samples never came
     }
@@ -576,6 +577,9 @@ struct Body::State {
 
   void sample(float volts, float code_volts, std::int64_t placed) noexcept {
     if (in_group == 0) group_ns = placed;
+    while (told_count > 0 && placed >= told.front().since_ns) first_holds();
+    wet = wet || probe == Probe::wet;
+    unheard = unheard || probe == Probe::unknown;
     code.block({&code_volts, 1});
     const double v = volts;
     dead = dead || !(v > kDeadV);  // no number is not above it either
@@ -583,14 +587,40 @@ struct Body::State {
     sum += v;
     if (++in_group < group) return;
     whole(placed);
+    new_group();
+  }
+
+  void new_group() noexcept {
     in_group = 0;
-    group_lost = dead = clipped = false;
+    group_lost = dead = clipped = wet = unheard = false;
     sum = 0;
+  }
+
+  // ---- Juice on the breath probe ----
+
+  void tell(Probe state, std::int64_t since_ns) noexcept {
+    while (told_count > 0 && told[told_count - 1].since_ns >= since_ns) --told_count;
+    if ((told_count > 0 ? told[told_count - 1].probe : probe) == state) return;
+    if (told_count == told.size()) {  // more than any program tells between two blocks: rather wet too early than too late
+      const Probe before = probe;
+      first_holds();
+      if (probe == Probe::dry) probe = before;
+    }
+    told[told_count++] = {state, since_ns};
+  }
+
+  /// The first of what was told holds from now on.
+  void first_holds() noexcept {
+    probe = told.front().probe;
+    for (std::size_t i = 1; i < told_count; ++i) told[i - 1] = told[i];
+    --told_count;
   }
 
   /// One group of samples is whole.
   void whole(std::int64_t placed) noexcept {
     const BodyWhy bad = group_lost     ? BodyWhy::card
+                        : wet           ? BodyWhy::reward
+                        : unheard       ? BodyWhy::rewards_unknown
                         : dead          ? BodyWhy::sentinel
                         : !code.alive() ? BodyWhy::no_barcode
                         : clipped       ? BodyWhy::clipped
@@ -845,8 +875,17 @@ struct Body::State {
   // The group that is being filled:
   std::uint32_t in_group = 0;
   std::int64_t group_ns = 0;
-  bool group_lost = false, dead = false, clipped = false;
+  bool group_lost = false, dead = false, clipped = false, wet = false, unheard = false;
   double sum = 0;
+
+  // The breath probe as of the last sample, and what it is to be from later ones on, in their order:
+  Probe probe = Probe::dry;
+  struct Told {
+    Probe probe;
+    std::int64_t since_ns;
+  };
+  std::array<Told, 8> told{};
+  std::size_t told_count = 0;
 
   // The stretch without a gap:
   bool running = false;
@@ -883,6 +922,12 @@ BodyWhy Body::why() const noexcept { return state_->why; }
 std::optional<Predicted> Body::at(double phase, std::int64_t after_ns) const noexcept {
   if (!(phase >= 0 && phase < 1) || state_->why != BodyWhy::none || state_->stopped(after_ns)) return std::nullopt;
   return state_->at(state_->finders.front(), phase, after_ns);
+}
+
+bool Body::reward(Probe probe, std::int64_t since_ns) noexcept {
+  if (state_->finders.front().kind == BodyKind::beat || probe > Probe::unknown) return false;
+  state_->tell(probe, since_ns);
+  return true;
 }
 
 void Body::lost() noexcept {

@@ -66,6 +66,7 @@ TEST(RewardMessage, PythonAndCppReadEachOthersBytes) {
   EXPECT_EQ(m.given, 2U);
   EXPECT_EQ(m.not_given, 0U);
   EXPECT_EQ(m.unsure, 1U);
+  EXPECT_EQ(m.last_dose_lab_ns, 1'798'300'808'500'000'123);
   EXPECT_EQ(decode(std::span(all).subspan(6 * kBytes, kBytes)).value().not_given, 258U);
 }
 
@@ -107,6 +108,11 @@ TEST(RewardMessage, WhatAReaderWouldRefuseIsNotEncoded) {
   EXPECT_TRUE(refused([](Message& m) { m.source = static_cast<Source>(2); }));
   EXPECT_TRUE(refused([](Message& m) { m.lab_error_ns = 5; }));
   EXPECT_TRUE(refused([](Message& m) { m.lab_ns = -1; }));
+  EXPECT_FALSE(refused([](Message& m) { m.last_dose_lab_ns = 5; }));  // also with one unsure
+  EXPECT_TRUE(refused([](Message& m) { m.last_dose_lab_ns = -1; }));
+  EXPECT_TRUE(refused([](Message& m) { m.last_dose_lab_ns = 5, m.lab_ns = 4; }));
+  EXPECT_FALSE(refused([](Message& m) { m.given = 0, m.not_given = 2; }));
+  EXPECT_TRUE(refused([](Message& m) { m.given = 0, m.not_given = 2, m.last_dose_lab_ns = 5; }));
 }
 
 TEST(RewardMessage, NothingIsAllocated) {

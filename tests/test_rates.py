@@ -104,10 +104,11 @@ def test_a_clock_set_back_makes_no_interval():
 # ---- C++ writes the same bytes ------------------------------------------------------------------------------------------
 
 
-def _bytes_of_both(folder: Path, told: list) -> list[tuple[bytes, bytes]]:
-    """After each change [why, time_ns] and each event [kind, found_ns, time_ns, error_ms, one_missed]: the step C++ writes, and Python's."""
+def _bytes_of_both(folder: Path, told: list, breath: bool = False) -> list[tuple[bytes, bytes]]:
+    """After each change [why, time_ns] and each event [kind, found_ns, time_ns, error_ms, one_missed]: the step C++ writes, and
+    Python's, with the rate as the heart's or the breath's."""
     (folder / "told.json").write_text(json.dumps(told))
-    done = subprocess.run([rp.REPLAY, "--rates", folder / "told.json", "--out", folder / "steps"], capture_output=True, text=True)
+    done = subprocess.run([rp.REPLAY, "--rates", folder / "told.json", "--out", folder / "steps", *(["--breath", "1"] if breath else [])], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     rates, steps = Rates(), []
     off = (p.PageState(0, 0, 0, ()),) * 3
@@ -117,7 +118,7 @@ def _bytes_of_both(folder: Path, told: list) -> list[tuple[bytes, bytes]]:
         else:
             kind, found_ns, time_ns, error_ms, missed = one
             rates.event(_event(time_ns / 1e6, Kind(kind), missed, error_ms, found_ns / 1e6))
-        steps.append(p.pack_step(p.PageStep(0, 1, 0, 0, (), off, None, p.PageBody(rates.now(), None))))
+        steps.append(p.pack_step(p.PageStep(0, 1, 0, 0, (), off, None, p.PageBody(None, rates.now()) if breath else p.PageBody(rates.now(), None))))
     lines = (folder / "steps").read_bytes().split(b"\n")[:-1]
     assert len(lines) == len(steps)
     return list(zip(lines, steps))
@@ -140,14 +141,15 @@ def test_both_languages_write_2000_random_rates_the_same(tmp_path):
 def test_both_languages_say_the_same_of_any_order(tmp_path, kinds):
     """A sensor's events and changes as they fall, breaths missed, and a clock that is set back now and then."""
     rng = np.random.default_rng(28)
+    whys = [w for w in Why if w and (2 in kinds or w not in bodyref.BREATH_ONLY)]
     told, now = [], 0
     for _ in range(6000):
         now += int(rng.integers(-2, 9)) * 100_000_000
         if rng.random() < 0.1:
-            told.append([int(rng.choice([0, 0, 0, *range(1, 8)])), now])
+            told.append([int(rng.choice([0, 0, 0, *whys])), now])
         else:
             told.append([int(rng.choice(kinds)), now, now - int(rng.integers(100, 300)) * 1_000_000, 5.0, 2 in kinds and bool(rng.random() < 0.3)])
-    both = _bytes_of_both(tmp_path, told)
+    both = _bytes_of_both(tmp_path, told, breath=2 in kinds)
     assert all(cpp == python for cpp, python in both)
     assert 600 < sum(b'"rate":null' not in one for one, _ in both) < 5000
 

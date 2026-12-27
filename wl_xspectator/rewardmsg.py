@@ -17,9 +17,9 @@ MAGIC = b"XSRW"
 VERSION = 1
 BYTES = 64
 
-#: magic, version, state, source, run, sequence, reward, lab, lab error, asked, given, not given, unsure, zeros; then the
-#: CRC-32 of these
-_MESSAGE = struct.Struct("<4sHBBIIQqIHHHH16s")
+#: magic, version, state, source, run, sequence, reward, lab, lab error, asked, given, not given, unsure, zeros, last dose,
+#: zeros; then the CRC-32 of these
+_MESSAGE = struct.Struct("<4sHBBIIQqIHHHH4sq4s")
 _CRC = struct.Struct("<I")
 assert _MESSAGE.size + _CRC.size == BYTES
 
@@ -48,12 +48,13 @@ class Message:
     sequence: int
     source: Source = Source.REQUEST
     reward: int = 0  # wl-xcon's number of it
-    lab_ns: int = 0  # of the request, or of the end; 0 unknown
+    lab_ns: int = 0  # of the request, or of when the result was known; 0 unknown
     lab_error_ns: int = UNKNOWN_ERROR
     asked: int = 0  # doses, as the next three
     given: int = 0
     not_given: int = 0
     unsure: int = 0
+    last_dose_lab_ns: int = 0  # lab time of the last dose known to be given; 0 none was, or not known
 
 
 def _require(ok: bool, text: str) -> None:
@@ -65,6 +66,9 @@ def _check(m: Message) -> None:
     """The rules on what a message says."""
     _require(m.lab_ns >= 0, f"lab time {m.lab_ns}: before 1970")
     _require(m.lab_ns != 0 or m.lab_error_ns == UNKNOWN_ERROR, "lab time is unknown, but its error is not")
+    _require(m.last_dose_lab_ns >= 0, f"the last dose's lab time {m.last_dose_lab_ns}: before 1970")
+    _require(m.last_dose_lab_ns == 0 or (m.state is State.ENDED and m.given > 0), "a last dose's time, but no dose known to be given")
+    _require(m.lab_ns == 0 or m.last_dose_lab_ns <= m.lab_ns, "the last dose is later than the end")
     if m.state is State.NONE_YET:
         _require(m == Message(State.NONE_YET, m.run, 0), "no reward yet, but something is said of one")
     elif m.state is State.BEGINS:
@@ -77,14 +81,14 @@ def _check(m: Message) -> None:
 def decode(data: bytes) -> Message:
     """The message in `data`. Raises FormatError, and nothing else, if it is not exactly one."""
     _require(len(data) == BYTES, f"{len(data)} bytes, not {BYTES}")
-    magic, version, state, source, run, sequence, reward, lab_ns, lab_error_ns, *doses, zero = _MESSAGE.unpack_from(data)
+    magic, version, state, source, run, sequence, reward, lab_ns, lab_error_ns, *doses, zero, last_dose_lab_ns, zero_too = _MESSAGE.unpack_from(data)
     _require(magic == MAGIC, f"starts with {magic!r}, not XSRW")
     _require(version == VERSION, f"format version {version}, not {VERSION}")
     _require(_CRC.unpack_from(data, _MESSAGE.size)[0] == zlib.crc32(data[: _MESSAGE.size]), "the checksum is not the message's")
     _require(state in iter(State), f"state {state}")
     _require(source in iter(Source), f"source {source}")
-    _require(not any(zero), "a zero byte is not 0")
-    message = Message(State(state), run, sequence, Source(source), reward, lab_ns, lab_error_ns, *doses)
+    _require(not any(zero + zero_too), "a zero byte is not 0")
+    message = Message(State(state), run, sequence, Source(source), reward, lab_ns, lab_error_ns, *doses, last_dose_lab_ns)
     _check(message)
     return message
 
@@ -93,7 +97,7 @@ def encode(m: Message) -> bytes:
     """The message's bytes. Raises FormatError if a reader would refuse them."""
     try:
         data = _MESSAGE.pack(MAGIC, VERSION, m.state, m.source, m.run, m.sequence, m.reward, m.lab_ns, m.lab_error_ns, m.asked,
-                             m.given, m.not_given, m.unsure, b"")
+                             m.given, m.not_given, m.unsure, b"", m.last_dose_lab_ns, b"")
     except struct.error as e:
         raise FormatError(f"a value does not fit its field: {e}") from e
     data += _CRC.pack(zlib.crc32(data))

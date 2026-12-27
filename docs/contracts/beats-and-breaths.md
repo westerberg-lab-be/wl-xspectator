@@ -214,10 +214,43 @@ as if nothing were kept.
 The lab chose the fourth for beats, since right after a movement more of those sent are false, and the second for breaths, where no
 difference could be told from chance. What each choice costs and gains: `docs/measurements/simulation/2026-12-26-beats-and-breaths.md`.
 
-**Drops of juice at an even pace look like breaths.** Each cools the probe further than a breath does and it warms again as it dries. When a finder starts among them, their size
+**Drops of juice at an even pace look like breaths** to a finder that is not told of them. Each cools the probe further than a breath does and it warms again as it dries. When a finder starts among them, their size
 becomes the usual one, and the breaths between are too small to count. All drops that come at a rate from `slowest` to `fastest` can be taken for breaths so, and
-are then sent as breaths, **with nothing to show it.** `slowest` 15 instead of 10 a minute only narrows this: every 5 s is now too slow, every 4 s would
-still pass. What cures it is to know when juice was given (XA-041): wl-xcon will say it by [the message of a reward](reward-message.md).
+are then sent as breaths, **with nothing to show it.** `slowest` 15 instead of 10 a minute only narrows this: in simulation a drop every 3 s still
+passes, and more than half of what is sent is then false; from every 4 s on hardly any was ([the record](../measurements/simulation/2026-12-27-juice.md)). What cures it is to know when juice was given:
+
+## Juice on the breath probe
+
+wl-xcon tells of each reward by [the message of a reward](reward-message.md). `Rewards` (`include/xspectator/rewards.hpp`; the reference is
+`wl_xspectator/rewardsref.py`) makes of it whether the probe is **dry, wet or unknown**, and since when; `Body::reward` takes that, for the breath alone.
+**A rig without the reward link** has no `Rewards`: its finder is told nothing, takes the probe for dry and works as described above.
+
+**Three settings of the rig's configuration, none with a default;** one that is not above 0 and at most 10^9 is refused by name:
+
+| Setting | |
+|---|---|
+| `dry_ms` | how long after the last juice the probe is dry. To be measured on the real probe; lab time's error is to be in it |
+| `silent_ms` | how long after its last message the link is not heard any more; well above 1000, since the last message comes again once a second |
+| `reward_most_ms` | the longest that a reward can take from its begin to its end. **Longer than 42 s:** an end can come that late (wl-xcon's word, 2026-12-27) |
+
+All times are arrivals on the program's clock, but for the last dose's.
+- **Wet from the arrival of a begin** until its end has come and the juice is dry. An end whose begin was lost is wet from its own arrival, if it is not dry by then.
+- **The juice is dry `dry_ms` after the last dose** when the end gives that dose's time, no dose is `unsure` and this program knows lab time (`LabTime`); a time later than the end's
+  arrival counts as the arrival. **Else `dry_ms` after the end's arrival:** also with one unsure dose, which may have come after the last sure one. Never before the end has come.
+- **An end with nothing given and nothing unsure** is dry on arrival. So may be one that comes late. The juice of an earlier reward still has to dry.
+- **Unknown** before the first message; from `silent_ms` after the last one, until one comes, a copy too; and from `reward_most_ms` after a begin without its end, unless
+  another reward keeps it wet. That lasts as long as the begin is the newest message. Once a newer one came, the end was lost, and by `reward_most_ms` the reward was over: it is forgotten after another `dry_ms`.
+- **Rewards may overlap:** each begin needs its own end, by `run` and `reward`. Eight are kept apart; with a ninth the oldest counts as wet for as long as it could be.
+- **A new `run`** ends nothing: juice of before dries as it would have, and a reward cut off by it is one without an end.
+- **Copies,** and older messages that end nothing, only show that the link is alive.
+- **Not seen:** a reward of which every message was lost while the link was heard otherwise, and one whose begin was lost, until its end comes.
+
+**The finder:** samples placed from `since_ns` on are a gap, with the reason `reward` while it is wet and `rewards_unknown` while it is unknown. A millisecond with any such sample is one, as for
+every other reason of the input: so it starts with the millisecond of the first sample at or after `since_ns`, and measuring starts anew with the first millisecond that has none. After it the rules of "After a short break" hold.
+- **How late it can start:** a sample already taken stays as it was. When each message is handed over before the next block, as `rewards.hpp` says, no sample placed after the message's arrival
+  is missed; handed over later, those of the blocks between are. The juice itself comes after the request, by how much is not measured. A breath in the last
+  `wait_ms` before the begin is never told, since the filter waits so long.
+- **What is told later replaces** what was to hold from its `since_ns` on.
 
 ## Predicting
 
@@ -241,7 +274,8 @@ to below 1) after the event k on is foot_i + (k + phase) p_i.
 ## What is not measured, and why
 
 One reason is said for each sample that comes in. **The input's own come first**, in this order, for a group with any such
-sample: `card` (never came), `sentinel` (at or below -4.90 V, or no number), `no_barcode` (not alive as of the group's last
+sample: `card` (never came), `reward` (juice was given, and the probe is not dry), `rewards_unknown` (the link that tells of rewards is set up, and not
+heard), `sentinel` (at or below -4.90 V, or no number), `no_barcode` (not alive as of the group's last
 sample), `clipped` (at or beyond `volts_low` or `volts_high`). Each is a gap: no sample is carried over it, and the filter needs L
 good groups after it.
 
@@ -253,11 +287,11 @@ Then, of the undone signal:
 | `unsteady` | three of a finder's last eight intervals outside the allowed rates; or a jump |
 | `starting` | not enough events of each kind yet: fewer than eight, or after a short break fewer than `after_break` in line; or the card's clock is not believed ("The card's clock") |
 
-**Two more have their numbers, and no finder says them yet** (XA-041): `reward` (9), juice was given and the probe is not dry, and `rewards_unknown` (10), the
-link that tells of rewards is set up and not heard. Both are the breath probe's alone. 8 is left out, being the page message's own.
+`reward` (9) and `rewards_unknown` (10) are the breath probe's alone ("Juice on the breath probe"). 8 is left out, being the page message's own.
 
 `flat` and `unsteady` are gaps too: the finders start afresh. Each is said until an event is found, then `starting` until each
-kind has enough; the last of these is sent. **A drop of juice** on the probe is a jump, and so `unsteady`, until breaths in line come again.
+kind has enough; the last of these is sent. **A drop of juice**
+that nobody told of is a jump, and so `unsteady`, until breaths in line come again.
 
 **An event is always sent while `none` is said.** The millisecond that sends one may also end the measuring, by a jump or by
 another finder: then `none` and what ends it are both said, at the same time and in this order, and the `Span` of `none` has no

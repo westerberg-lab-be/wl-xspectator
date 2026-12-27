@@ -77,7 +77,7 @@ A movement or a drop of juice ends the measuring. Before, eight new events of ea
 | 5 s | 12 / 12 | 4 / 5 | **53 / 54** | 0.9 / 0.9 | **81** | 4 |
 
 - **Before, with a drop every 5 s, the drops themselves were told as breaths,** and half of what was sent was false. A slowest rate of 15 a minute ends that at 5 s; a drop every 4 s
-  would pass again (not run). It costs a little at 10 s, where 35 and 39 % were found with 10 a minute. What cures it is to know when juice was given (XA-041).
+  would pass again (not run; run on 2026-12-27 it hardly did, one every 3 s does: [the juice record](2026-12-27-juice.md)). It costs a little at 10 s, where 35 and 39 % were found with 10 a minute. What cures it is to know when juice was given (XA-041).
 - **With a drop every 5 or 10 s most breaths stay unmeasured, and mostly because the simulated probe dries slowly** (1.5 s, ASSUMED). Tried once in a copy with a probe that dries in 0.3 s, breath from 10 a minute:
   50 / 65 % found at 5 s and 61 / 68 % at 10 s. That is a matter of the spout and the probe, not of the finder.
 - **The next one is foretold at once after a short break,** since what the last ten foretellings missed is kept too. With juice every 20 s 76 / 80 % of all breaths carry one (2 / 2 before), every 10 s 30 / 34 % (1 / 1 before).

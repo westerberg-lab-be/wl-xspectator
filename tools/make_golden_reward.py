@@ -26,15 +26,18 @@ FIRST_RUN, SECOND_RUN = 0xC0FFEE02, 7
 
 
 def session() -> list[r.Message]:
-    """Two starts of the sender: each state, a task's reward and the button's, doses given, not given and unsure, lab time known and not."""
+    """Two starts of the sender: each state, a task's reward and the button's, doses given, not given and unsure, lab time and the last
+    dose's known and not."""
     S, BUTTON = r.State, r.Source.BUTTON
     most = 2**16 - 1
     return [
         r.Message(S.NONE_YET, FIRST_RUN, 0),
         r.Message(S.BEGINS, FIRST_RUN, 1, reward=1, lab_ns=LAB_NS, lab_error_ns=250_000, asked=3),
-        r.Message(S.ENDED, FIRST_RUN, 2, reward=1, lab_ns=LAB_NS + 750_000_000, lab_error_ns=250_000, asked=3, given=3),
+        r.Message(S.ENDED, FIRST_RUN, 2, reward=1, lab_ns=LAB_NS + 750_000_000, lab_error_ns=250_000, asked=3, given=3,
+                  last_dose_lab_ns=LAB_NS + 410_000_000),
         r.Message(S.BEGINS, FIRST_RUN, 3, BUTTON, reward=2),  # the button: how much and when are not known yet
-        r.Message(S.ENDED, FIRST_RUN, 4, BUTTON, reward=2, lab_ns=LAB_NS + 9_000_000_000, lab_error_ns=80_000_000, given=2, unsure=1),
+        r.Message(S.ENDED, FIRST_RUN, 4, BUTTON, reward=2, lab_ns=LAB_NS + 9_000_000_000, lab_error_ns=80_000_000, given=2, unsure=1,
+                  last_dose_lab_ns=LAB_NS + 8_500_000_000),
         r.Message(S.BEGINS, FIRST_RUN, 5, reward=2**64 - 1, asked=most),
         r.Message(S.ENDED, FIRST_RUN, 6, reward=2**64 - 1, asked=most, given=most - 300, not_given=258, unsure=42),
         r.Message(S.NONE_YET, SECOND_RUN, 0),  # the sender was started anew

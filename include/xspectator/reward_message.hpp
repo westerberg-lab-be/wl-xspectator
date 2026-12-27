@@ -26,9 +26,10 @@ struct Message {
   Source source = Source::request;
   std::uint32_t run = 0, sequence = 0;
   std::uint64_t reward = 0;  // wl-xcon's number of it
-  std::int64_t lab_ns = 0;   // of the request, or of the end; 0 unknown
+  std::int64_t lab_ns = 0;   // of the request, or of when the result was known; 0 unknown
   std::uint32_t lab_error_ns = kUnknownError;
   std::uint16_t asked = 0, given = 0, not_given = 0, unsure = 0;  // doses
+  std::int64_t last_dose_lab_ns = 0;  // lab time of the last dose known to be given; 0 none was, or not known
 };
 
 /// Writes the message. False, and `out` is then unspecified, if it breaks a rule that a reader would refuse it for.

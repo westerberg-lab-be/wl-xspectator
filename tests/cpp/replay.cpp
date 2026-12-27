@@ -33,14 +33,21 @@
 //                     error as of it] after the same blocks), "at", "taps", and "block_ns", how long `block` took for each.
 //                     With "save": {"path", "sensor_file", "run", "opened_ns", "lab": [program_ns, lab_ns, error_ns, rig_clock]},
 //                     it also writes that `body.bin` as a session would: the state before the first block, then what each gave.
+//                     With "rewards": [[probe, since_ns, told_ns], ...], `Body::reward` is told each before the first block that arrives at
+//                     or after told_ns. With "link": {"settings", "messages", "lab"} as below, a `Rewards` is asked before each block,
+//                     as a session's program would, and "link" is what it said each time it changed.
 //   xspectator_replay --body-messages FILE --out FILE
 //                     `bodymsg::decode` over each 80 bytes: a u8, taken or refused, and then what `encode` makes of it (0s
 //                     when refused)
 //   xspectator_replay --reward-messages FILE --out FILE
 //                     the same of `rewardmsg::decode`, over each 64 bytes
-//   xspectator_replay --rates FILE --out FILE
+//   xspectator_replay --rewards FILE --out FILE
+//                     `Rewards` over a JSON object: "settings": [dry_ms, silent_ms, reward_most_ms], "messages": [[arrived_ns, the 64
+//                     bytes as numbers], ...], "lab": [program_ns, lab_ns], and "at": times in order, each asked after the messages
+//                     that arrived by then. Writes [probe, since_ns] for each.
+//   xspectator_replay --rates FILE --out FILE [--breath 1]
 //                     `Rates` told what the file's JSON list says (tests/test_rates.py writes it): [why, time_ns], a change, or
-//                     [kind, found_ns, time_ns, error_ms, one_missed], an event. After each a page step with it as the heart, one a line
+//                     [kind, found_ns, time_ns, error_ms, one_missed], an event. After each a page step with it as the heart, or the breath, one a line
 
 #include <algorithm>
 #include <array>
@@ -68,6 +75,7 @@
 #include "xspectator/sensor.hpp"
 #include "xspectator/rates.hpp"
 #include "xspectator/reward_message.hpp"
+#include "xspectator/rewards.hpp"
 #include "xspectator/signals.hpp"
 #include "xspectator/sound.hpp"
 #include "xspectator/states.hpp"
@@ -313,6 +321,47 @@ int say_barcode(std::map<std::string, std::string>& args) {
   return out ? 0 : 1;
 }
 
+/// A `Rewards` and the messages it is still to get.
+class Link {
+ public:
+  explicit Link(const nlohmann::json& ask)
+      : rewards_({ask.at("settings").at(0).get<double>(), ask.at("settings").at(1).get<double>(), ask.at("settings").at(2).get<double>()}) {
+    lab_.program_ns = ask.at("lab").at(0).get<std::int64_t>();
+    lab_.lab_ns = ask.at("lab").at(1).get<std::int64_t>();
+    for (const auto& one : ask.at("messages")) {
+      const auto numbers = one.at(1).get<std::vector<std::uint8_t>>();
+      const auto message = rewardmsg::decode(std::as_bytes(std::span(numbers)));
+      if (!message) throw std::runtime_error("a message of a reward that is none");
+      messages_.push_back({one.at(0).get<std::int64_t>(), *message});
+    }
+  }
+  /// What holds at `now_ns`, after every message that arrived by then.
+  Rewards::Now at(std::int64_t now_ns) {
+    for (; next_ < messages_.size() && messages_[next_].first <= now_ns; ++next_)
+      rewards_.message(messages_[next_].second, messages_[next_].first, lab_);
+    return rewards_.at(now_ns);
+  }
+
+ private:
+  Rewards rewards_;
+  bodymsg::LabTime lab_;
+  std::vector<std::pair<std::int64_t, rewardmsg::Message>> messages_;
+  std::size_t next_ = 0;
+};
+
+int say_rewards(std::map<std::string, std::string>& args) {
+  std::ifstream in(args["--rewards"]);
+  const auto ask = nlohmann::json::parse(in);
+  Link link(ask);
+  auto said = nlohmann::json::array();
+  for (const auto& now : ask.at("at")) {
+    const Rewards::Now held = link.at(now.get<std::int64_t>());
+    said.push_back({static_cast<int>(held.probe), held.since_ns});
+  }
+  std::ofstream(args["--out"]) << said;
+  return 0;
+}
+
 int say_body(std::map<std::string, std::string>& args) {
   using nlohmann::json;
   std::ifstream in(args["--body"]);
@@ -373,7 +422,23 @@ int say_body(std::map<std::string, std::string>& args) {
     keep(teller->state(body.why(), save.at("opened_ns").get<std::int64_t>(), lab));
   }
   const std::int64_t lag_ns = daq::ns_of_ms(card.facts().delay_ms.value_or(0));
+  const auto told = ask.value("rewards", std::vector<std::array<std::int64_t, 3>>{});
+  std::size_t told_next = 0;
+  std::optional<Link> link;
+  if (ask.contains("link")) link.emplace(ask.at("link"));
+  json linked = json::array();
+  const auto tell = [&](Probe probe, std::int64_t since_ns) {
+    if (!body.reward(probe, since_ns)) throw std::runtime_error("rewards: refused");
+  };
   const auto feed = [&](const daq::Block& b) {
+    for (; told_next < told.size() && told[told_next][2] <= b.arrived_ns; ++told_next)
+      tell(static_cast<Probe>(told[told_next][0]), told[told_next][1]);
+    if (link) {
+      const Rewards::Now now = link->at(b.arrived_ns);
+      tell(now.probe, now.since_ns);
+      const json said{static_cast<int>(now.probe), now.since_ns};
+      if (linked.empty() || linked.back() != said) linked.push_back(said);
+    }
     const auto start = std::chrono::steady_clock::now();
     const auto found = body.block(b);
     took.push_back(std::chrono::nanoseconds(std::chrono::steady_clock::now() - start).count());
@@ -422,7 +487,7 @@ int say_body(std::map<std::string, std::string>& args) {
   }
   for (const auto& one : ask.at("at")) at.push_back(predicted(body.at(one.at(0).get<double>(), one.at(1).get<std::int64_t>())));
   std::ofstream(args["--out"]) << json{{"events", events}, {"changes", changes}, {"rates", rated}, {"halves", halves}, {"asked", asked}, {"at", at},
-                                       {"taps", undo(f, settings.wait_ms).taps}, {"block_ns", took}};
+                                       {"taps", undo(f, settings.wait_ms).taps}, {"block_ns", took}, {"link", linked}};
   if (kept && !kept->close()) throw std::runtime_error(kept->error());
   return 0;
 }
@@ -444,6 +509,7 @@ int say_messages(const std::vector<std::byte>& bytes, std::map<std::string, std:
 int say_rates(std::map<std::string, std::string>& args) {
   std::ifstream in(args["--rates"]);
   std::ofstream out(args["--out"], std::ios::binary);
+  const bool breath = args.count("--breath") > 0;
   Rates rates;
   page::PageStep step;
   step.table_id = 1;
@@ -461,7 +527,7 @@ int say_rates(std::map<std::string, std::string>& args) {
       e.one_missed = one.at(4).get<bool>();
       rates.event(e);
     }
-    step.body = page::PageBody{rates.now(), std::nullopt};
+    step.body = breath ? page::PageBody{std::nullopt, rates.now()} : page::PageBody{rates.now(), std::nullopt};
     out << page::pack(step) << "\n";
   }
   return out ? 0 : 1;
@@ -482,6 +548,7 @@ int main(int argc, char** argv) {
     if (args.count("--barcode")) return say_barcode(args);
     if (args.count("--body")) return say_body(args);
     if (args.count("--rates")) return say_rates(args);
+    if (args.count("--rewards")) return say_rewards(args);
     if (args.count("--body-messages"))
       return say_messages<bodymsg::kBytes>(bytes_of(args["--body-messages"]), args, bodymsg::decode, bodymsg::encode);
     if (args.count("--reward-messages"))

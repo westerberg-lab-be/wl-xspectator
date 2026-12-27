@@ -103,7 +103,7 @@ out, and for each change of why nothing is measured. What the numbers mean: [the
 
 **How they travel, agreed on 2026-12-27** ([Transport](../contracts/body-message.md)): one UDP datagram each on the direct link, to a port of its own that the rig's configuration
 names; each twice, a few ms apart; and each sensor's last change again once a second, the same bytes, which says what holds now and is no new message.
-**Not settled:** how a task's request for a point between two beats reaches this program (XA-037). Nothing sends the messages yet. **No sensor has been measured:** [the record](../measurements/simulation/2026-12-26-beats-and-breaths.md)
+**Not settled:** how a task's request for a point between two beats reaches this program (XA-042). Nothing sends the messages yet. **No sensor has been measured:** [the record](../measurements/simulation/2026-12-26-beats-and-breaths.md)
 is of simulated animals.
 
 **Two lines on the behavior page:** "heart" and "breath", as rows of their own, whose look the PI approved on 2026-12-26. Each beat and each
@@ -119,12 +119,15 @@ A drop of juice on the breath probe looks like a breath. So that none is taken f
 
 **What wl-xcon builds: the sender** of [the message of a reward](../contracts/reward-message.md), version 1, 64 bytes, held to the golden files in `tests/golden/reward-v1/`
 (the reference writer and reader: `wl_xspectator.rewardmsg`).
-- **One message when a reward begins and one when it has ended,** for a task's, an operator's and the button's on the pump. We ask that the begin goes out at the request, before
-  the pump moves: breath is not measured from its arrival on, so one sent late leaves the first drop seen as a breath.
-- **Every begin has its end,** also when doses were not given or nobody knows (`not_given`, `unsure`).
-- **Each twice, a few ms apart, and the last again once a second** from the sender's start on, state 0 before any reward. Without it breath is "not measured, reward times not
+- **One message when a reward begins and one when it has ended,** for a task's, an operator's and the button's on the pump. The begin goes out before the pump is told to move
+  (you confirmed it): breath is not measured from its arrival on, so one sent late leaves the first drop seen as a breath. A failed send does not hold the reward up; its end then starts the wet stretch, late.
+- **Every begin has its end** (confirmed), also when doses were not given or nobody knows (`not_given`, `unsure`). It is sent when the result is known, up to about 42 s after the first pulse,
+  and breath stays not measured until then.
+- **`last_dose_lab_ns`, new on 2026-12-27 in version 1** (offset 48, before zero bytes): in an end, the lab time of the last **confirmed** dose, also when others are unsure; 0 when none was confirmed or its time
+  is not known. A time with `given` 0, or one later than `lab_ns`, is refused. With it a late end costs breath nothing as long as it comes before the probe is dry; with an `unsure` dose we count from the end's arrival.
+- **Each twice, a few ms apart, and the last again once a second** from the sender's start on, state 0 before any reward, for as long as your session program runs, in a task or not (confirmed). Without it breath is "not measured, reward times not
   heard", since silence cannot be told from a lost link.
-- **The lab time is that of the request, so the juice comes later.** By how much is not measured here. Of an end it is the end's; of the button's the best wl-xcon knows.
+- **The lab time is that of the request, so the juice comes later.** By how much is not measured here. Of an end it is that of when the result was known; of the button's the best wl-xcon knows.
 - **The port** is the rig's configuration's, on the direct link to the camera computer.
 
-Nothing reads it in a session yet: here is the format, with its reader in C++ and in Python.
+Nothing reads it in a session yet: here are the format, with its reader in C++ and in Python, and what the breath finder makes of it, in simulation.

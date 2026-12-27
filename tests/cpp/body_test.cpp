@@ -463,6 +463,110 @@ TEST(Body, AClockSetBackWithinAMillisecondGivesThatMillisecondTheNewTime) {
   EXPECT_TRUE(sentinel);
 }
 
+TEST(Body, NothingOfAMillisecondCutShortGoesIntoTheNext) {
+  auto samples = session(30);
+  samples[40'000 * kWidth + kPulse] = samples[40'000 * kWidth + kBreath] = -5.0f;  // its first half: not measured, and juice
+  for (const bool pulse : {true, false}) {
+    Body body(pulse ? BodySensor::pulse : BodySensor::breath, card(), plain(), pulse ? heart() : breaths());
+    Said said;
+    feed(body, samples, 0, 40'000, 40, said);
+    if (!pulse) {
+      ASSERT_TRUE(body.reward(Probe::wet, 40'000 * kFrameNs));
+    }
+    body.block(cut(samples, 40'000, 40'001));  // and the second half never came, nor what follows
+    if (!pulse) {
+      ASSERT_TRUE(body.reward(Probe::dry, 40'002 * kFrameNs));
+    }
+    body.block(cut(samples, 40'040, 40'042));
+    ASSERT_EQ(body.changes().size(), 2U);
+    EXPECT_EQ(body.changes()[0], (BodyChange{BodyWhy::card, 40'000 * kFrameNs}));
+    EXPECT_EQ(body.changes()[1], (BodyChange{BodyWhy::starting, 40'040 * kFrameNs}));
+  }
+}
+
+// ---- Juice on the breath probe ----
+
+TEST(Body, ThePulseTakesNoRewards) {
+  Body pulse(BodySensor::pulse, card(), plain(), heart()), breath(BodySensor::breath, card(), plain(), breaths());
+  EXPECT_FALSE(pulse.reward(Probe::wet, 0));
+  EXPECT_FALSE(breath.reward(static_cast<Probe>(3), 0));
+  Said a, b;
+  const auto samples = session(20);
+  feed(pulse, samples, 0, 40'000, 40, a);
+  feed(breath, samples, 0, 40'000, 40, b);
+  EXPECT_EQ(pulse.why(), BodyWhy::none);
+  EXPECT_EQ(breath.why(), BodyWhy::none);
+  EXPECT_TRUE(breath.reward(Probe::wet, 0));
+}
+
+TEST(Body, JuiceIsAGapFromAnyPlaceInABlockToAnyOther) {
+  const auto samples = session(24);
+  constexpr std::uint64_t kFrom = 40'000;
+  for (const std::uint64_t frames : {1U, 7U, 40U}) {
+    for (std::uint64_t place = 0; place < 40; place += frames == 1 ? 7 : 1) {
+      for (const auto& [probe, why] : {std::pair{Probe::wet, BodyWhy::reward}, std::pair{Probe::unknown, BodyWhy::rewards_unknown}}) {
+        Body body(BodySensor::breath, card(), plain(), breaths());
+        Said said;
+        const std::uint64_t whole = kFrom / frames * frames;
+        feed(body, samples, 0, whole, 500 * frames, said);
+        ASSERT_EQ(body.why(), BodyWhy::none);
+        said.changes.clear();
+        const std::uint64_t wet = kFrom + place, dry = kFrom + 1'000 + place;  // the first samples of each
+        ASSERT_TRUE(body.reward(probe, static_cast<std::int64_t>(wet) * kFrameNs));
+        ASSERT_TRUE(body.reward(Probe::dry, static_cast<std::int64_t>(dry) * kFrameNs - 1));  // not a sample's own time
+        feed(body, samples, whole, whole + 42 * 40, frames, said);
+        ASSERT_EQ(said.changes.size(), 2U) << frames << ", " << place;
+        // The millisecond is two samples: the first with a wet one, the first with none
+        EXPECT_EQ(said.changes[0], (BodyChange{why, static_cast<std::int64_t>(wet / 2 * 2) * kFrameNs}));
+        EXPECT_EQ(said.changes[1], (BodyChange{BodyWhy::starting, static_cast<std::int64_t>((dry + 1) / 2 * 2) * kFrameNs}));
+      }
+    }
+  }
+}
+
+TEST(Body, JuiceToldLateBeginsWithTheNextSampleAndNothingIsForetold) {
+  Body body(BodySensor::breath, card(), plain(), breaths());
+  const auto samples = session(60);
+  Said said;
+  feed(body, samples, 0, 80'000, 40, said);
+  ASSERT_TRUE(body.at(0, 80'000 * kFrameNs));
+  const std::size_t before = said.changes.size();
+  ASSERT_TRUE(body.reward(Probe::wet, 79'000 * kFrameNs));
+  EXPECT_EQ(body.why(), BodyWhy::none);  // it is a sample that says so
+  feed(body, samples, 80'000, 80'040, 40, said);
+  EXPECT_FALSE(body.at(0, 80'000 * kFrameNs));
+  ASSERT_EQ(said.changes.size(), before + 1);
+  EXPECT_EQ(said.changes.back(), (BodyChange{BodyWhy::reward, 80'000 * kFrameNs}));
+  // Told again it is nothing new; what is told later replaces what was to come.
+  ASSERT_TRUE(body.reward(Probe::wet, 79'000 * kFrameNs));
+  ASSERT_TRUE(body.reward(Probe::dry, 82'000 * kFrameNs));
+  ASSERT_TRUE(body.reward(Probe::unknown, 81'000 * kFrameNs));
+  ASSERT_TRUE(body.reward(Probe::dry, 84'000 * kFrameNs));
+  feed(body, samples, 80'040, 90'000, 40, said);
+  ASSERT_GE(said.changes.size(), before + 3);
+  EXPECT_EQ(said.changes[before + 1], (BodyChange{BodyWhy::rewards_unknown, 81'000 * kFrameNs}));
+  EXPECT_EQ(said.changes[before + 2], (BodyChange{BodyWhy::starting, 84'000 * kFrameNs}));
+}
+
+TEST(Body, MoreIsToldThanIsKeptAndNoJuiceIsLeftOut) {
+  Body body(BodySensor::breath, card(), plain(), breaths());
+  const auto samples = session(24);
+  Said said;
+  feed(body, samples, 0, 40'000, 40, said);
+  said.changes.clear();
+  for (std::int64_t i = 0; i < 20; ++i) {  // wet and dry by turns, 10 ms each, all told before one block
+    ASSERT_TRUE(body.reward(i % 2 ? Probe::dry : Probe::wet, (40'000 + 20 * i) * kFrameNs));
+  }
+  feed(body, samples, 40'000, 42'000, 2'000, said);
+  ASSERT_GE(said.changes.size(), 2U);
+  EXPECT_EQ(said.changes.front(), (BodyChange{BodyWhy::reward, 40'000 * kFrameNs}));
+  EXPECT_EQ(said.changes.back(), (BodyChange{BodyWhy::starting, 40'380 * kFrameNs}));
+  std::int64_t wet = 0;
+  for (std::size_t i = 0; i + 1 < said.changes.size(); ++i)
+    if (said.changes[i].why == BodyWhy::reward) wet += said.changes[i + 1].time_ns - said.changes[i].time_ns;
+  EXPECT_GE(wet, 100'000'000);  // all ten
+}
+
 TEST(Body, WithoutTheCardsDelayTheTimesAreArrivals) {
   daq::DaqFacts c = card();
   c.delay_ms.reset();

@@ -15,11 +15,13 @@ namespace {
 
 constexpr std::array<std::byte, 4> kMagic{std::byte{'X'}, std::byte{'S'}, std::byte{'R'}, std::byte{'W'}};
 constexpr std::size_t kVersionAt = 4, kState = 6, kSource = 7, kRun = 8, kSequence = 12, kReward = 16, kLab = 24, kLabError = 32,
-                      kAsked = 36, kGiven = 38, kNotGiven = 40, kUnsure = 42, kZero = 44, kCrc = 60;
+                      kAsked = 36, kGiven = 38, kNotGiven = 40, kUnsure = 42, kZero = 44, kLastDose = 48, kZeroToo = 56, kCrc = 60;
 static_assert(kCrc + 4 == kBytes);
 
 bool rules_kept(const Message& m) noexcept {
   if (m.lab_ns < 0 || (m.lab_ns == 0 && m.lab_error_ns != kUnknownError)) return false;
+  if (m.last_dose_lab_ns < 0 || (m.last_dose_lab_ns > 0 && (m.state != State::ended || m.given == 0))) return false;
+  if (m.lab_ns > 0 && m.last_dose_lab_ns > m.lab_ns) return false;
   const unsigned told = 0U + m.given + m.not_given + m.unsure;
   switch (m.state) {
     case State::none_yet:
@@ -39,7 +41,8 @@ std::optional<Message> decode(std::span<const std::byte> bytes) noexcept {
   const std::byte* p = bytes.data();
   if (std::memcmp(p, kMagic.data(), kMagic.size()) != 0 || get<std::uint16_t>(p + kVersionAt) != kVersion) return std::nullopt;
   if (get<std::uint32_t>(p + kCrc) != crc32(bytes.first(kCrc))) return std::nullopt;
-  if (std::any_of(p + kZero, p + kCrc, [](std::byte b) { return b != std::byte{0}; })) return std::nullopt;
+  const auto not_0 = [](std::byte b) { return b != std::byte{0}; };
+  if (std::any_of(p + kZero, p + kLastDose, not_0) || std::any_of(p + kZeroToo, p + kCrc, not_0)) return std::nullopt;
   const auto state = get<std::uint8_t>(p + kState), source = get<std::uint8_t>(p + kSource);
   if (state > static_cast<std::uint8_t>(State::ended) || source > static_cast<std::uint8_t>(Source::button)) return std::nullopt;
   Message m;
@@ -54,6 +57,7 @@ std::optional<Message> decode(std::span<const std::byte> bytes) noexcept {
   m.given = get<std::uint16_t>(p + kGiven);
   m.not_given = get<std::uint16_t>(p + kNotGiven);
   m.unsure = get<std::uint16_t>(p + kUnsure);
+  m.last_dose_lab_ns = get<std::int64_t>(p + kLastDose);
   if (!rules_kept(m)) return std::nullopt;
   return m;
 }
@@ -74,6 +78,7 @@ bool encode(const Message& m, std::span<std::byte, kBytes> out) noexcept {
   put(p + kGiven, m.given);
   put(p + kNotGiven, m.not_given);
   put(p + kUnsure, m.unsure);
+  put(p + kLastDose, m.last_dose_lab_ns);
   put(p + kCrc, crc32(std::span<const std::byte>(out).first(kCrc)));
   return decode(out).has_value();
 }

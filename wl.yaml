@@ -216,7 +216,8 @@ publishes:
     stability: provisional
     what: >-
       The message of 64 bytes by which wl-xcon says that a reward begins or
-      has ended, with its number, its lab time and its doses, so that juice
+      has ended, with its number, its lab time, its doses and when the last
+      one was given, so that juice
       on the breath probe is not taken for a breath. wl-xcon sends it, this
       package reads it. Format version 1. Golden files in
       tests/golden/reward-v1/; the reference is wl_xspectator.rewardmsg.

@@ -24,7 +24,7 @@ enum class BodyKind : std::uint8_t { beat = 1, breath_in = 2, breath_out = 3 };
 enum class BodySensor : std::uint8_t { pulse, breath };
 /// Why nothing is measured; `none` while it is. The numbers are bodyref's `Why`. 8 is left out: it is the page message's own
 /// "no data". `reward` (juice was given, and the probe is not dry) and `rewards_unknown` (the reward link is set up, and not
-/// heard) are the breath probe's alone, and `Body` says neither yet.
+/// heard) are the breath probe's alone.
 enum class BodyWhy : std::uint8_t { none, card, sentinel, no_barcode, flat, clipped, unsteady, starting, reward = 9, rewards_unknown = 10 };
 /// Whether the number is a reason that this sensor can have, or `none`: what a message may say of it.
 constexpr bool body_why_ok(std::uint8_t why, BodySensor sensor) noexcept {
@@ -32,6 +32,9 @@ constexpr bool body_why_ok(std::uint8_t why, BodySensor sensor) noexcept {
          (sensor == BodySensor::breath &&
           (why == static_cast<std::uint8_t>(BodyWhy::reward) || why == static_cast<std::uint8_t>(BodyWhy::rewards_unknown)));
 }
+
+/// Whether juice may be on the breath probe (rewards.hpp works it out). A rig without the reward link never says anything: dry.
+enum class Probe : std::uint8_t { dry, wet, unknown };
 
 /// The console's numbers for one sensor (the contract, "Finding beats and breaths"). None has a default that works.
 struct BodySettings {
@@ -114,6 +117,11 @@ class Body {
   /// None either when `after_ns` is later than the last sample by more than the longest interval: samples that stopped
   /// coming predict nothing.
   std::optional<Predicted> at(double phase, std::int64_t after_ns) const noexcept;
+  /// From `since_ns` on the breath probe is `probe`, until told otherwise: samples placed at or after it are a gap while it is
+  /// wet (`reward`) or unknown (`rewards_unknown`). A sample already taken stays as it was. Told before each `block`, and on the
+  /// thread that calls `block`; what holds already may be told again. What is told later replaces what was to hold from its
+  /// `since_ns` on. Dry until first told. False, and nothing is changed, for the pulse clip's `Body` or a `probe` that is none.
+  [[nodiscard]] bool reward(Probe probe, std::int64_t since_ns) noexcept;
   /// The card is gone: `card` until good samples come again.
   void lost() noexcept;
 

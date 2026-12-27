@@ -3,6 +3,7 @@
 
     nice .venv/bin/python tools/measure_body.py --machine "a laptop with ..." --out <record.md>            # how long a block takes
     nice .venv/bin/python tools/measure_body.py --rates --machine "a laptop with ..." --out <record.md>    # the page's rates, and from how many intervals on
+    nice .venv/bin/python tools/measure_body.py --juice --machine "a laptop with ..." --out <tables.md>    # breath with rewards, and what knowing of them is worth
     nice .venv/bin/python tools/measure_body.py --found --machine "a laptop with ..." --out <tables.md>    # what is found, and how well
 
 **Without `--found`,** its working time. The same 60 s are given `--runs` times over, in blocks of 10 ms, through `xspectator_replay --body`, which times each call of
@@ -16,6 +17,8 @@ of session, the seeds and the ways of arriving below were set before any result.
 
 **With `--rates`,** what the page's rates (`Rates`, docs/contracts/page-message.md) made of C++'s events say, on the same simulation: how often they
 hold, how long one is shown and how soon after a break, by how many intervals are asked for first. About a minute.
+
+**With `--juice`,** the breath alone, with a drop of juice at every reward, told of by wl-xcon's messages (`Rewards`, C++'s) or not. About a minute.
 """
 
 from __future__ import annotations
@@ -36,10 +39,12 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 import test_body as tb  # noqa: E402
 import test_rates as tr  # noqa: E402
+import test_rewards as tw  # noqa: E402
 from wl_xspectator import simbody  # noqa: E402
 from wl_xspectator.bodyref import Event, Kind, Why  # noqa: E402
 from wl_xspectator.pagemsg import PageRate  # noqa: E402
 from wl_xspectator.ratesref import ENOUGH_BEATS, ENOUGH_BREATHS  # noqa: E402
+from wl_xspectator.rewardsref import RewardSettings  # noqa: E402
 
 SECONDS, BLOCK_MS = 60.0, 10
 
@@ -465,6 +470,94 @@ def rates_record(machine: str) -> list[str]:
     return lines
 
 
+# ---- Juice on the breath probe ------------------------------------------------------------------------------------------
+
+WET_SEEDS, WET_S = range(120, 124), 240.0  # seeds drawn for nothing else before
+QUIET_S = 60.0  # the drops begin after this, so that the finder knows the animal's breath, or at once. What is counted begins here either way
+EVERY = ((3, False), (4, False), (4, True), (5, False), (8, False), (12, False), (20, False))  # seconds from drop to drop; unevenly
+UNEVEN = 0.25  # each interval's own share more or less, by an even chance, where they are uneven
+DRIES_S = (simbody.JUICE_DRY_S / 2, simbody.JUICE_DRY_S, 2 * simbody.JUICE_DRY_S)  # the drop's time constant
+DRY = 5.0 / 1.5  # so many of them until the probe counts as dry: `simbody.standard`'s 5 s, when 4 % of a drop is left
+BEGUN_MS = 50.0  # the begin arrives this long before the drop. ASSUMED
+LINK = RewardSettings(1.0, silent_ms=3000, reward_most_ms=50_000)  # its `dry_ms` is each way's own
+# How the finder is told: its name, `dry_ms` by what the probe takes (none: not told), how late the end comes, s, and whether lab time is known
+TOLD = (("no link", None, 0, True), ("right", 1.0, 0, True), ("half", 0.5, 0, True), ("twice", 2.0, 0, True))
+LATE = (("1 s late", 1.0, 1, True), ("10 s late", 1.0, 10, True), ("1 s late, no lab time", 1.0, 1, False), ("10 s late, no lab time", 1.0, 10, False))
+
+
+def _wet_session(job) -> dict[str, np.ndarray]:
+    """One session, by each way of telling: breaths sent, of them false, true ones, of them found, and the seconds measured."""
+    dries_s, quiet, (every_s, uneven), seed = job
+    simbody.JUICE_DRY_S = dries_s  # this worker's own; set anew by each job
+    rng = np.random.default_rng([seed, 33])
+    drops, t = [], (QUIET_S if quiet else 0.0) + float(rng.uniform(0.1, every_s))
+    while t < WET_S - 1:
+        drops.append(t)
+        t += every_s * (float(rng.uniform(1 - UNEVEN, 1 + UNEVEN)) if uneven else 1.0)
+    script = simbody.standard(WET_S, seed)
+    events = [e for e in script.events if e.kind != "juice"] + [simbody.Event("juice", t, t + DRY * dries_s) for t in drops]
+    body = tb._body(replace(script, events=tuple(events)), WET_S, seed)
+    out = {}
+    for name, dry, late_s, lab in TOLD + (LATE if quiet and dries_s == DRIES_S[1] else ()):
+        more = {}
+        if dry is not None:
+            told = [(0.0, tw.none_yet())] + sorted(
+                [(1000 * t - BEGUN_MS, tw.begins(0, i)) for i, t in enumerate(drops)]
+                + [(1000 * (t + late_s), tw.ended(0, i, last_ms=1000 * t)) for i, t in enumerate(drops)], key=lambda one: one[0])
+            told = tw.sent(*((at, replace(m, sequence=k)) for k, (at, m) in enumerate(told)), until_ms=1000 * WET_S)
+            more["link"] = tw.as_link([(tb.START_NS + round(at * 1e6), m) for at, m in told], tw.LAB if lab else tw.NO_LAB,
+                                      replace(LINK, dry_ms=1000 * dry * DRY * dries_s))
+        with tempfile.TemporaryDirectory() as folder:
+            said = tb._cpp(Path(folder), "BREATH", body.volts, body.gaps, tb.BREATH, tb.BREATHS, block_frames=CARD_BLOCK, **more)
+        sent = found = owed = 0
+        for kind, true in ((Kind.BREATH_IN, body.breath_in_s), (Kind.BREATH_OUT, body.breath_out_s)):
+            times = np.array([_seconds(e[2]) for e in said["events"] if e[0] == kind])
+            sent, owed = sent + int((times > QUIET_S).sum()), owed + int((true > QUIET_S).sum())
+            found += sum(times[k] > QUIET_S for _, k in tb._pairs(true, times, tb.REACH_S[kind]))
+        changes = [(why, max(_seconds(ns), QUIET_S)) for why, ns in said["changes"]] + [(None, WET_S)]
+        measured = sum(b - a for (why, a), (_, b) in zip(changes, changes[1:]) if why == Why.NONE)
+        out[name] = np.array([sent, sent - found, owed, found, measured])
+    return out
+
+
+def juice_tables(machine: str) -> list[str]:
+    sorts = [(dries, True) for dries in DRIES_S] + [(DRIES_S[1], False)]
+    jobs = [(*sort, every, seed) for sort in sorts for every in EVERY for seed in WET_SEEDS]
+    with ProcessPoolExecutor(3) as pool:
+        done = list(pool.map(_wet_session, jobs))
+    of: dict = {}
+    for (*which, _), one in zip(jobs, done):
+        for name, counts in one.items():
+            of[*which, name] = of.get((*which, name), 0) + counts
+    whole_s = (WET_S - QUIET_S) * len(WET_SEEDS)
+
+    def table(sort, ways) -> list[str]:
+        rows = ["| A drop every | " + " | ".join(name for name, *_ in ways) + " |", "|---|" + "---:|" * len(ways)]
+        for every in EVERY:
+            cells = []
+            for name, *_ in ways:
+                sent, false, true, found, measured = of[*sort, every, name]
+                cells.append(f"{false:.0f} of {sent:.0f}; {_pct(measured / whole_s)}; {_pct(found / true)}")
+            rows.append(f"| {every[0]} s{', unevenly' if every[1] else ''} | " + " | ".join(cells) + " |")
+        return rows
+
+    lines = [f"# Simulation: breath with juice on the probe, the tables ({datetime.date.today()})", "",
+             f"Written by `tools/measure_body.py --juice`, in the working tree of the commit that adds this file (on `{_commit()}`), on {machine}. **Simulated "
+             "signals: no probe has been wetted yet.** What the numbers mean and what they cannot show: [the record](2026-12-27-juice.md).", "",
+             "**Each cell: false breaths of those sent; time measured, %; breaths found, %.**", "",
+             f"- **Each cell** is {len(WET_SEEDS)} sessions of {WET_S / 60:g} minutes, seeds {WET_SEEDS[0]} to {WET_SEEDS[-1]}, counted from {QUIET_S:g} s on: the standard session's breath and "
+             f"movement, and a drop at every reward. *Unevenly*: each interval by up to {100 * UNEVEN:g} % more or less. C++'s `Rewards` and `Body`, blocks of {BLOCK_MS} ms, the settings of `tests/test_body.py`.",
+             "- **False:** a breath in or out that was sent and has no true one of its kind within 300 ms, one for one, as in `tests/test_body.py`. **Found:** of ALL true breaths in and out.",
+             f"- **The link:** no message lost; the begin arrives {BEGUN_MS:g} ms before the drop (ASSUMED), the end at the drop unless it says how late; one dose a reward. "
+             f"`dry_ms` *right* is what the simulated probe is given to dry, {DRY:.2f} times the drop's time constant, after which {100 * np.exp(-DRY):.0f} % of it is left.", ""]
+    for k, (dries, quiet) in enumerate(sorts, 1):
+        lines += [f"## {k}. A drop dries with {dries:g} s (`dry_ms` right: {1000 * DRY * dries:.0f}), the drops begin {f'after {QUIET_S:g} s of quiet' if quiet else 'at once'}", "",
+                  *table((dries, quiet), TOLD), ""]
+    return lines + [f"## 5. The end comes late: a drop dries with {DRIES_S[1]:g} s, `dry_ms` right, the drops begin after {QUIET_S:g} s of quiet", "",
+                    "So long after the last dose, whose time it gives. *No lab time*: this program does not know lab time, and counts from the end's arrival.", "",
+                    *table((DRIES_S[1], True), (TOLD[1], *LATE))]
+
+
 # ---- How long it takes -----------------------------------------------------------------------------------------------
 
 
@@ -473,11 +566,15 @@ def main() -> None:
     ask.add_argument("--machine", required=True, help="the kind of machine, never its name")
     ask.add_argument("--found", action="store_true", help="what is found and how well, not how long it takes")
     ask.add_argument("--rates", action="store_true", help="what the page's rates are worth")
+    ask.add_argument("--juice", action="store_true", help="breath with juice on the probe, and what knowing of it is worth")
     ask.add_argument("--runs", type=int, default=20)
     ask.add_argument("--out", type=Path, required=True)
     args = ask.parse_args()
     if args.found:
         args.out.write_text("\n".join(found_tables(args.machine)) + "\n")
+        return
+    if args.juice:
+        args.out.write_text("\n".join(juice_tables(args.machine)) + "\n")
         return
     if args.rates:
         args.out.write_text("\n".join(rates_record(args.machine)) + "\n")

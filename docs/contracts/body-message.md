@@ -59,7 +59,7 @@ times are there all the same. `found_ns` and `next_ns` in lab time are `lab_ns` 
 
 **The reasons 9 and 10 came on 2026-12-27, and the version is still 1:** no program outside this repository reads the message yet, and no
 file of it has been kept. **9, `reward`:** juice was given, and the probe is not dry. **10, `rewards_unknown`:** the link that tells of
-rewards ([the message of a reward](reward-message.md)) is set up, and is not heard. Both are the breath probe's alone, and **no finder says either yet**.
+rewards ([the message of a reward](reward-message.md)) is set up, and is not heard. Both are the breath probe's alone.
 8 stays free, since 8 is the page message's own "no data".
 
 **A message is refused** when it is not 80 bytes; the magic, the version or the checksum is not these; the zero bytes are not 0; the

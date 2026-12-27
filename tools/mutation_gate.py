@@ -130,6 +130,7 @@ RETURNS: dict[str, str] = {
     "poseref": "None",
     "ratesref": "None",
     "rewardmsg": "None",
+    "rewardsref": "None",
     "rig": "None",
     "signalsref": "None",
     "simbody": "None",

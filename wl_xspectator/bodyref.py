@@ -2,7 +2,7 @@
 time code, the filter that undoes a sensor's circuit, and the finder that marks each beat and each start of a breath in and
 out. The C++ must give the same events and spans.
 
-`find(volts, rate_hz, facts, settings, barcode, gaps)` gives the events, `spans(...)` what was measured and what not, and why.
+`find(volts, rate_hz, facts, settings, barcode, gaps, rewards)` gives the events, `spans(...)` what was measured and what not, and why.
 Everything is judged in the order of the samples, from fixed buffers, so that it can be done live.
 """
 
@@ -249,13 +249,21 @@ class Why(IntEnum):
     CLIPPED = 5
     UNSTEADY = 6
     STARTING = 7
-    # 8 is the page message's own "no data". The next two are the breath probe's alone, and no finder says them yet.
+    # 8 is the page message's own "no data". The next two are the breath probe's alone.
     REWARD = 9  # juice was given, and the probe is not dry
     REWARDS_UNKNOWN = 10  # the reward link is set up, and not heard
 
 
 #: What only the breath probe can say.
 BREATH_ONLY = frozenset({Why.REWARD, Why.REWARDS_UNKNOWN})
+
+
+class Probe(IntEnum):
+    """Whether juice may be on the breath probe. A rig without the reward link never says anything: DRY."""
+
+    DRY = 0
+    WET = 1
+    UNKNOWN = 2
 
 
 @dataclass(frozen=True)
@@ -462,7 +470,11 @@ class _Rises:
 class BodyRef:
     """One sensor's recording, judged in order: `events`, `spans`, and `at` as it stood when the last sample had come."""
 
-    def __init__(self, volts, rate_hz: float, facts: SensorFacts, settings: Settings, barcode, gaps):
+    def __init__(self, volts, rate_hz: float, facts: SensorFacts, settings: Settings, barcode, gaps, rewards=()):
+        """`rewards`: (Probe, since_s) in the order told, each from its first sample at or after `since_s` on, also over what was
+        told before of that time. As C++'s `Body::reward` never reaches back to a sample taken, neither may `since_s` here."""
+        if rewards and settings.kinds == (Kind.BEAT,):
+            raise ValueError("rewards: are the breath probe's alone")
         group = round(rate_hz / STEP_HZ)
         if group < 1 or group * STEP_HZ != rate_hz:
             raise ValueError(f"rate_hz: is not a whole multiple of {STEP_HZ}")
@@ -481,7 +493,7 @@ class BodyRef:
         self.last_s = (len(volts) - 1) / rate_hz  # the last sample's time
         n = len(volts) // group
         self.n = n
-        self._averages(volts[: n * group].reshape(n, group), np.asarray(barcode)[: n * group], gaps)
+        self._averages(volts[: n * group].reshape(n, group), np.asarray(barcode)[: n * group], gaps, rewards)
         edges = [0, *(np.flatnonzero(np.diff(self.why_in)) + 1).tolist(), n]
         for a, b in zip(edges, edges[1:]):
             if self.why_in[a]:
@@ -493,7 +505,7 @@ class BodyRef:
         ends = [*(at for at, _ in self.changes[1:]), n]
         self.spans = [Span(a / STEP_HZ, b / STEP_HZ, why) for (a, why), b in zip(self.changes, ends)]
 
-    def _averages(self, volts, barcode, gaps) -> None:
+    def _averages(self, volts, barcode, gaps, rewards) -> None:
         lost = np.zeros(volts.shape, bool)
         for a, b in gaps:
             lost.reshape(-1)[max(a, 0) : b] = True
@@ -502,11 +514,17 @@ class BodyRef:
         here = ~lost.reshape(-1)
         alive[here] = code.block(barcode[here])
         last = alive.reshape(volts.shape)[:, -1]
+        probe = np.zeros(lost.size, np.int8)
+        at_s = np.arange(lost.size) / self.rate
+        for state, since_s in rewards:
+            probe[np.searchsorted(at_s, since_s) :] = state
+        wet, unknown = ((probe.reshape(volts.shape) == state).any(1) for state in (Probe.WET, Probe.UNKNOWN))
         with np.errstate(invalid="ignore"):
             clipped = ((volts <= self.facts.volts_low) | (volts >= self.facts.volts_high)).any(1)
             dead = (~(volts > NOT_MEASURED_V)).any(1)
         why = np.zeros(self.n, np.int8)
-        for bad, reason in ((clipped, Why.CLIPPED), (~last, Why.NO_BARCODE), (dead, Why.SENTINEL), (lost.any(1), Why.CARD)):
+        for bad, reason in ((clipped, Why.CLIPPED), (~last, Why.NO_BARCODE), (dead, Why.SENTINEL),
+                            (unknown, Why.REWARDS_UNKNOWN), (wet, Why.REWARD), (lost.any(1), Why.CARD)):
             why[bad] = reason
         self.why_in = why
         self.x = np.where(why == 0, volts.mean(1), 0.0)
@@ -648,11 +666,11 @@ class BodyRef:
         return self._at(self.finders[0], phase, after_s) if self.changes[-1][1] is Why.NONE else None
 
 
-def find(volts, rate_hz: float, facts: SensorFacts, settings: Settings, barcode, gaps=()) -> list[Event]:
+def find(volts, rate_hz: float, facts: SensorFacts, settings: Settings, barcode, gaps=(), rewards=()) -> list[Event]:
     """The beats, or the starts of breaths, in the order they were found."""
-    return BodyRef(volts, rate_hz, facts, settings, barcode, gaps).events
+    return BodyRef(volts, rate_hz, facts, settings, barcode, gaps, rewards).events
 
 
-def spans(volts, rate_hz: float, facts: SensorFacts, settings: Settings, barcode, gaps=()) -> list[Span]:
+def spans(volts, rate_hz: float, facts: SensorFacts, settings: Settings, barcode, gaps=(), rewards=()) -> list[Span]:
     """What was said of the sensor from the first sample to the last: measured (`Why.NONE`), or why not."""
-    return BodyRef(volts, rate_hz, facts, settings, barcode, gaps).spans
+    return BodyRef(volts, rate_hz, facts, settings, barcode, gaps, rewards).spans

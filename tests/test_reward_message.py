@@ -22,13 +22,13 @@ CONTRACT = Path(__file__).resolve().parent.parent / "docs" / "contracts" / "rewa
 MESSAGES = golden.session()
 NONE_YET, BEGINS, ENDED, BUTTON_BEGINS, BUTTON_ENDED = MESSAGES[:5]
 MOST = 2**16 - 1
-_FORMATS = {"4 bytes": "4s", "16 bytes": "16s", "u8": "B", "u16": "H", "u32": "I", "u64": "Q", "i64": "q"}
+_FORMATS = {"4 bytes": "4s", "u8": "B", "u16": "H", "u32": "I", "u64": "Q", "i64": "q"}
 
 
 def _documented() -> dict[str, tuple[int, str]]:
     section = CONTRACT.read_text(encoding="utf-8").split("## The message\n", 1)[1].split("\n## ", 1)[0]
     rows = re.findall(r"^\| (\d+) \| (`\w+`|zero) \| ([^|]+?) \|", section, re.M)
-    return {field.strip("`"): (int(offset), "<" + _FORMATS[kind]) for offset, field, kind in rows}
+    return {field.strip("`") + (offset if field == "zero" else ""): (int(offset), "<" + _FORMATS[kind]) for offset, field, kind in rows}
 
 
 def _again(data: bytes) -> bytes:
@@ -78,11 +78,11 @@ def test_each_field_sits_at_its_documented_offset():
     table = _documented()
     spans = sorted((at, at + struct.calcsize(form)) for at, form in table.values())
     assert spans[0][0] == 0 and spans[-1][1] == r.BYTES == 64 and all(x[1] == y[0] for x, y in zip(spans, spans[1:]))
-    assert all(at % struct.calcsize(form) == 0 for name, (at, form) in table.items() if name not in ("magic", "zero"))
-    assert set(table) == {f.name for f in fields(r.Message)} | {"magic", "version", "zero", "crc"}
+    assert all(at % struct.calcsize(form) == 0 for name, (at, form) in table.items() if name != "magic")
+    assert set(table) == {f.name for f in fields(r.Message)} | {"magic", "version", "zero44", "zero56", "crc"}
     base = r.encode(BUTTON_ENDED)  # of a button's any one field may change alone
-    for field, value in {"run": 2**31 + 7, "sequence": 9, "reward": 2**40 + 1, "lab_ns": 2**50 + 3, "lab_error_ns": 5, "asked": 258,
-                         "given": 259, "not_given": 260, "unsure": 261}.items():
+    for field, value in {"run": 2**31 + 7, "sequence": 9, "reward": 2**40 + 1, "lab_ns": 2**62 + 3, "lab_error_ns": 5, "asked": 258,
+                         "given": 259, "not_given": 260, "unsure": 261, "last_dose_lab_ns": 2**48 + 5}.items():
         other = r.encode(replace(BUTTON_ENDED, **{field: value}))
         at, form = table[field]
         assert struct.unpack_from(form, other, at)[0] == value, field
@@ -96,7 +96,7 @@ def test_each_field_sits_at_its_documented_offset():
 #: (a good message, what is written over it, its checksum made right)
 WRONG = [
     (BEGINS, {"magic": b"XSBM"}), (BEGINS, {"version": 0}), (BEGINS, {"version": 2}), (BEGINS, {"state": 3}), (BEGINS, {"source": 2}),
-    (BEGINS, {"zero": b"\1" + bytes(15)}), (BEGINS, {"zero": bytes(15) + b"\1"}),
+    *((BEGINS, {zero: one}) for zero in ("zero44", "zero56") for one in (b"\1\0\0\0", b"\0\0\0\1")),
     (BEGINS, {"lab_ns": -1}), (BEGINS, {"lab_ns": 0}), (ENDED, {"lab_ns": 0}), (BUTTON_BEGINS, {"lab_error_ns": 5}),
     # nothing yet: nothing of a reward
     (NONE_YET, {"reward": 1}), (NONE_YET, {"source": 1}), (NONE_YET, {"sequence": 1}), (NONE_YET, {"lab_ns": 1}), (NONE_YET, {"lab_error_ns": 0}),
@@ -107,6 +107,10 @@ WRONG = [
     (ENDED, {"asked": 4}), (ENDED, {"asked": 2}), (ENDED, {"given": 2}), (ENDED, {"not_given": 1}), (ENDED, {"unsure": 1}),
     (ENDED, {"asked": 0, "given": MOST, "unsure": 1}),  # in 16 bits this sum is 0
     (BUTTON_ENDED, {"source": 0}),
+    # the last dose's time: of one that is known to be given, and not after the end
+    (NONE_YET, {"last_dose_lab_ns": 1}), (BEGINS, {"last_dose_lab_ns": 1}), (BUTTON_BEGINS, {"last_dose_lab_ns": 1}),
+    (ENDED, {"last_dose_lab_ns": -1}), (ENDED, {"last_dose_lab_ns": ENDED.lab_ns + 1}), (ENDED, {"given": 0, "not_given": 3}),
+    (ENDED, {"given": 0, "unsure": 3}), (BUTTON_ENDED, {"given": 0}),
 ]
 
 
@@ -124,7 +128,9 @@ def test_what_the_contract_allows_is_taken_in_both_languages(tmp_path):
     good = [_written_over(m, **over) for m, over in (
         (BEGINS, {}), (BEGINS, {"asked": 0}), (BEGINS, {"reward": 0}), (BEGINS, {"sequence": 0}), (BEGINS, {"lab_error_ns": r.UNKNOWN_ERROR}),
         (BUTTON_BEGINS, {"asked": 2}), (BUTTON_ENDED, {"asked": 9}), (ENDED, {"given": 1, "not_given": 1, "unsure": 1}),
-        (BUTTON_ENDED, {"given": MOST, "not_given": MOST, "unsure": MOST}))]
+        (BUTTON_ENDED, {"given": MOST, "not_given": MOST, "unsure": MOST}),
+        (ENDED, {"last_dose_lab_ns": 0}), (ENDED, {"last_dose_lab_ns": ENDED.lab_ns}), (ENDED, {"given": 1, "unsure": 2}),
+        (ENDED, {"lab_ns": 0, "lab_error_ns": r.UNKNOWN_ERROR}))]
     assert [_python_decodes(data) for data in good] == good == _cpp_decodes(tmp_path, good)
 
 
@@ -142,11 +148,12 @@ def test_2000_random_messages_are_the_same_in_both_languages(tmp_path):
         doses = [int(x) for x in rng.integers(0, 20_000, 3)] if state is r.State.ENDED else [0, 0, 0]
         asked = sum(doses) if state is r.State.ENDED and source is r.Source.REQUEST else whole(16)
         lab = (whole(62) + 1, whole(32)) if rng.random() < 0.7 else (0, r.UNKNOWN_ERROR)
-        return r.Message(state, whole(32), whole(32), source, whole(64), *lab, asked, *doses)
+        last = int(rng.integers(1, lab[0] + 1 if lab[0] else 2**62)) if doses[0] and rng.random() < 0.7 else 0
+        return r.Message(state, whole(32), whole(32), source, whole(64), *lab, asked, *doses, last)
 
     table = {k: v for k, v in _documented().items() if k != "crc"}
     edges = {"B": [0, 1, 2, 3, 255], "H": [0, 1, 2, MOST], "I": [0, 1, 2**32 - 1], "Q": [0, 1, 2**64 - 1],
-             "q": [0, 1, -1, 2**63 - 1, -(2**63)], "4s": [b"XSRW", b"XSBM"], "16s": [bytes(16), bytes(7) + b"\1" + bytes(8)]}
+             "q": [0, 1, -1, 2**63 - 1, -(2**63)], "4s": [b"XSRW", b"XSBM", bytes(4)]}
     made = []
     for k in range(2000):
         over = {}
@@ -161,7 +168,7 @@ def test_2000_random_messages_are_the_same_in_both_languages(tmp_path):
 
 
 @pytest.mark.parametrize("change", [{"run": 2**32}, {"sequence": -1}, {"reward": 2**64}, {"lab_ns": 2**63}, {"lab_error_ns": 2**32},
-                                    {"asked": 2**16}, {"given": -1}, {"state": 256}, {"state": 3}, {"source": 2}, {"asked": 1.5}])
+                                    {"asked": 2**16}, {"given": -1}, {"last_dose_lab_ns": 2**63}, {"state": 256}, {"state": 3}, {"source": 2}, {"asked": 1.5}])
 def test_a_number_that_does_not_fit_its_field_is_refused(change):
     with pytest.raises(r.FormatError):
         r.encode(replace(BUTTON_ENDED, **change))
