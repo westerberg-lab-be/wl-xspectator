@@ -38,6 +38,11 @@ LIGHT_MAX = 90.0      # W/m2
 
 BRICK_FAILED = 28.3  # V at the lamp's socket, for as long as the brick's fault lasts: the eye box's side, 2026-12-27, not measured
 
+# Limit 1, in the eye box, by its parts' tolerance, and its start: told by the eye box's side, 2026-12-27; calculated there, not measured
+LIMIT1_LOW, LIMIT1, LIMIT1_HIGH = 0.87, 0.92, 0.98  # A
+LIMIT2_MOST = 0.86  # A: limit 2 at its highest, with all else that the lamp draws, stays under this
+BOX_START, BOX_ON, BOX_OFF = 0.13, 21.5, 19.0  # A while the lamp's store is filled; V at which it starts and stops
+
 PERIOD, FLASH = 10e-3, 1e-3  # 100 flashes a second of 1 ms
 
 
@@ -59,22 +64,20 @@ class Led:
     dv_hot: float    # V, more (negative: less) at the hottest
     steady_max: float  # A, the sheet's highest steady current
     peak_max: float    # A, the sheet's highest pulse
-    light_per_amp: float  # W/m2 at the eyes for each ampere of average current, BOTH lamps, at worst
-    k_junction: float  # K/W from the junction to the solder point, at most
-    k_board: float     # K/W from the solder point to the housing
-    t_max: float       # C, the junction's highest temperature allowed here
+    light_per_amp: float  # W/m2 at the eyes for each ampere of a lamp's average current (all rows), BOTH lamps, at worst
 
     def volts(self, amps: float) -> float:
         return self.c + self.a * math.log(amps) + self.r * amps
 
 
-# Sheet 1.0 of 2026-04-02. The curve is fitted to its graph I(V) and table: 2.32 V at 0.02 A, 2.42 at 0.1, 2.67 at 1, 2.75 at
-# 1.5, 3.25 at 5. Lowest 2.55 and highest 3.35 V at 1.5 A; +0.17 V at -40 C and -0.15 V at 125 C (its graph at 1 A).
-# Light: the design's section 3. The board's 10 K/W is ASSUMED; the junction may reach 165 C, held here to 125.
-SFH4728CS = Led("ams OSRAM SFH 4728CS", "LED under review", 4, a=0.0584, c=2.542, r=0.123, dv_low=-0.20, dv_high=0.60,
-                dv_cold=0.17, dv_hot=-0.15, steady_max=1.5, peak_max=5.0, light_per_amp=43.3, k_junction=5.3, k_board=10.0,
-                t_max=125.0)
-LED = SFH4728CS  # the lamp's LED: the one line to change
+# docs/research/2026-12-27-lamps-thorlabs.md: 1 A at most and no pulsed rating. The curve is fitted to the sheet's: 2.4 V at 0.07 A,
+# 2.6 at 0.48, 2.74 at 1.0. The highest voltage is not stated: 3.3 V is ASSUMED, as are the lowest and the change with temperature.
+# Light: 2.12 W/m2 a unit and ampere at 60 cm, typical; 1.4 times that at worst (ASSUMED); three units a row, two lamps.
+M940L3 = Led("Thorlabs M940L3", "its highest voltage and brightest unit are ASSUMED", 3, a=0.0665, c=2.5647, r=0.1753, dv_low=-0.20,
+             dv_high=0.56, dv_cold=0.10, dv_hot=-0.10, steady_max=1.0, peak_max=1.0, light_per_amp=2.12 * 1.4 * 3 * 2)
+LED = M940L3  # the lamp's LED: the one line to change
+# Other units somebody could put on a row by mistake: W/m2 at the eyes for each unit and ampere, at worst. None: not known yet.
+OTHER_UNITS: dict[str, float | None] = {"Thorlabs' 850 nm unit of the eye lamp": None}  # its figure is to come from the eye tracker's work
 
 
 def light(amps: float, eye: float = EYE_LAMP, led: Led = LED) -> float:
@@ -88,21 +91,27 @@ class Lamp:
 
     supply: float = 24.0
     # limit 1, in the eye box: a model, not a part
-    limit1: float = 0.38
-    # hold: an ideal limiter; loop: one with a loop of limit1_hz; trip: it switches off; none: a bench supply
+    limit1: float = LIMIT1
+    # hold: an ideal limiter; loop: one with a loop of limit1_hz; trip: it switches off; none: a bench supply;
+    # box: as hold, but it fills the lamp at BOX_START first, and is off below BOX_OFF
     limit1_kind: str = "hold"
     limit1_hz: float = 50e3
     trip_after: float = 5e-3   # ASSUMED: s of limiting before the tripping kind switches off
     trip_retry: float = 0.1    # ASSUMED: s until it tries again
     cable_m: float = 3.0
-    # limit 2: U1 (LM317B) and R1, which is R1A beside R1B, twice this value each
-    r1: float = 3.4
+    # limit 2: two equal halves side by side, U1A with R1A and U1B with R1B (LM317B); this is the value of each resistor
+    r1: float = 3.3
     vref: float = 1.25         # 1.20 to 1.30 V, onsemi LM317 sheet
     # the store and the driver
     c2: float = 1000e-6
     c2_esr: float = 0.03
-    r2: float = 2.4  # R2A and R2B, half each
-    r3: float = 0.2
+    rows: int = 1              # rows of LEDs plugged in; the board always carries the drivers of two
+    r2: float = 8.2            # R2 (row 1) and R202 (row 2): the heat's resistor and the highest peak
+    r3: float = 0.33
+    r11: float = 14.3e3        # with R12 it sets the flash's current
+    driver: float = 0.0        # +1: every part that sets the flash's current at the end of its tolerance that gives the most
+    c5: str = "2.2n|0.1"
+    row_uh: float = 10.0       # uH, ASSUMED: R2 is wound of wire, and the units have leads
     c1_esr: float = 0.65
     # the LEDs, and the shift of each one's forward voltage from typical, V
     led: Led = LED
@@ -117,9 +126,9 @@ class Lamp:
     supply_off_at: float | None = None
     supply_wave: str | None = None
     vc0: float | None = None
+    warm: bool = True          # the supply has been up for long: the hold-off is over
     step: float = 10e-6
-    maker_models: str | None = None  # a folder with TI's LM317_TRANS.LIB and tlv9302.lib
-    maker_parts: str = "U1 U2"
+    maker_models: str | None = None  # a folder with TI's LM317_TRANS.LIB
 
 
 R1_TOL = 0.01
@@ -135,9 +144,9 @@ def limit2_min(lamp: Lamp) -> Lamp:
 
 
 # The corner every fault is run in: both limits at their highest, the highest supply in tolerance,
-# LEDs of the lowest forward voltage (2.55 V at 1.5 A), so that average and peak are both the largest.
+# LEDs of the lowest forward voltage, so that average and peak are both the largest.
 def fault_corner(base: Lamp) -> Lamp:
-    return limit2_max(replace(base, supply=25.2, limit1=base.limit1 * 1.1, led_dv=base.led.dv_low))
+    return limit2_max(replace(base, supply=25.2, limit1=max(base.limit1, LIMIT1_HIGH) if base.limit1 <= LIMIT1 else base.limit1 * LIMIT1_HIGH / LIMIT1, led_dv=base.led.dv_low, driver=1.0))
 
 
 MODELS = """
@@ -160,8 +169,8 @@ Ba in adj I=min(50u,max(0,V(in,adj)*50u))
 .ends
 * U2: one half of TLV9302: 1 MHz, 3 V/us, output within its rails, 60 mA, 600 ohm open loop,
 * 25 ohm to a rail when it is saturated (sheet, 6.7: 40 mV at 2.2 mA)
-.subckt OPA p n vcc vee out
-Bz 0 z I=3m*tanh(V(p,n)*2.0944) - 0.1*max(V(z)-V(vcc)-1,0) - 0.1*min(V(z)-V(vee)+1,0)
+.subckt OPA p n vcc vee out PARAMS: vos=0
+Bz 0 z I=3m*tanh((V(p,n)+{vos})*2.0944) - 0.1*max(V(z)-V(vcc)-1,0) - 0.1*min(V(z)-V(vee)+1,0)
 Cz z 0 1n
 Rz z 0 1e8
 Bs vcc out I=max(0,min(60m*tanh((V(z)-V(out))/36),V(vcc,out)/25))
@@ -177,9 +186,24 @@ D5 n vcc DESD
 D6 vee n DESD
 .ends
 * U3: LM4040D50, 5.0 V shunt
-.subckt REF5 k a
-Bz k a I=max(0,(V(k,a)-5.0)/0.5)
+.subckt REF5 k a PARAMS: v5=5.0
+Bz k a I=max(0,(V(k,a)-{v5})/0.5)
 D1 a k DESD
+.ends
+* U4: TPS3808G01: holds its output low until SENSE has been over 0.405 V (+1.5 % to rise) for 300 ms (CT to VDD); 20 us to go low
+.subckt HOLD sns vdd vss out PARAMS: warm=0
+Rok hi ok 1k
+Vhi hi vss 1
+Sok ok vss vss2 sns SOK
+Vs2 vss2 vss 1
+.model SOK SW(VT=0.592 VH=0.003 RON=1 ROFF=1e9)
+Bt vss dly I=V(ok,vss)>0.5 ? (V(dly,vss)<1 ? 3.333u : 0) : -50m*V(dly,vss)
+Ct dly vss 1u IC={warm}
+Rt dly vss 1e9
+So out vss vss2 dly2 SO
+Bd dly2 vss V=V(dly,vss)
+.model SO SW(VT=0.02 VH=0.01 RON=30 ROFF=1e9)
+Bq vdd vss I=min(3u,max(0,V(vdd,vss)*3u))
 .ends
 .subckt TVS a b
 D1 m a DTVS
@@ -188,32 +212,49 @@ D2 m b DTVS
 """
 
 
-def chain_nodes(led: Led) -> list[str]:
-    """The nodes between the LEDs, from the top."""
-    return [f"LB{k}" for k in range(1, led.in_series)]
+def chain_nodes(led: Led, row: int = 1) -> list[str]:
+    """The nodes between a row's LEDs, from the top."""
+    return [f"LB{row}{k}" for k in range(1, led.in_series)]
+
+
+def row_parts(p: Lamp, row: int) -> dict[str, tuple[str, list[str]]]:
+    """One row: its resistor, its LEDs and its driver. Row 2's parts have row 1's numbers + 200."""
+    x = "" if row == 1 else "20"
+    y = "" if row == 1 else "2"
+    top, foot, n = f"LA{row}", f"LD{row}", (lambda name: f"{name}{row}")
+    chain = [top, *chain_nodes(p.led, row), foot]
+    leds = {f"D{row}{1 + k}": ("DLED", [chain[k], chain[k + 1]]) for k in range(p.led.in_series)} if row <= p.rows else {}
+    d = 0.01 * p.driver
+    return {
+        f"R{x}2": (f"{p.r2}", ["VC", n("LR")]),
+        **leds,
+        f"Q{x}1": ("MN", [foot, n("G"), n("S")]),
+        f"R{x}3": (f"{p.r3 * (1 - d)}", [n("S"), "LG"]),
+        f"R{y}13": ("1k", [n("S"), n("INV")]),
+        f"R{y}14": ("330k", ["V5", n("INV")]),
+        f"C{x}5": (p.c5, [n("GO"), n("INV")]),
+        ("U2B" if row == 1 else "U202"): (f"OPA PARAMS: vos={2.75e-3 * p.driver}", ["REF", n("INV"), "V5", "LG", n("GO")]),
+        f"R{y}15": ("100", [n("GO"), n("G")]),
+        f"R{y}16": ("100k", [n("G"), "LG"]),
+    }
 
 
 def parts(p: Lamp) -> dict[str, tuple[str, list[str]]]:
     """Every part on the lamp's board: (netlist text after the nodes, its nodes). LG = the lamp's ground."""
-    chain = ["LA0", *chain_nodes(p.led), "LD"]
-    leds = {f"D{11 + k}": ("DLED", [chain[k], chain[k + 1]]) for k in range(p.led.in_series)}
+    d = 0.01 * p.driver
     return {
-        "F1": ("0.153", ["P1", "N1"]),
+        "F1": ("0.0367", ["P1", "N1"]),
         "D2": ("TVS", ["N1", "LG"]),
         "D1": ("DSCH", ["N1", "N2"]),
         "C1": (f"47u|{p.c1_esr}", ["N2", "LG"]),
-        "U1": (f"LM317 PARAMS: vref={p.vref}", ["N2", "VC", "N3"]),
-        "R1A": (f"{2 * p.r1}", ["N3", "VC"]),
-        "R1B": (f"{2 * p.r1}", ["N3", "VC"]),
+        "U1A": (f"LM317 PARAMS: vref={p.vref}", ["N2", "VC", "N3A"]),
+        "U1B": (f"LM317 PARAMS: vref={p.vref}", ["N2", "VC", "N3B"]),
+        "R1A": (f"{p.r1}", ["N3A", "VC"]),
+        "R1B": (f"{p.r1}", ["N3B", "VC"]),
         "C2": (f"{p.c2}|{p.c2_esr}", ["VC", "LG"]),
         "R5": ("10k", ["VC", "LG"]),
-        "R2A": (f"{p.r2 / 2}", ["VC", "LR"]),
-        "R2B": (f"{p.r2 / 2}", ["LR", "LA"]),
-        **leds,
-        "Q1": ("MN", ["LD", "G", "S"]),
-        "R3": (f"{p.r3}", ["S", "LG"]),
         "R4": ("2.2k", ["VC", "V5"]),
-        "U3": ("REF5", ["V5", "LG"]),
+        "U3": (f"REF5 PARAMS: v5={5 * (1 + d)}", ["V5", "LG"]),
         "C3": ("100n|0.05", ["V5", "LG"]),
         "D3": ("TVS", ["P3", "LG"]),
         "D4": ("DSIG", ["P3", "T1"]),
@@ -224,19 +265,21 @@ def parts(p: Lamp) -> dict[str, tuple[str, list[str]]]:
         "R9": ("4.3k", ["TH", "LG"]),
         "R10": ("150k", ["EN", "T2"]),
         "U2A": ("OPA", ["T2", "TH", "V5", "LG", "EN"]),
-        "R11": ("15k", ["EN", "REF"]),
-        "R12": ("1k", ["REF", "LG"]),
-        "R13": ("1k", ["S", "INV"]),
-        "R14": ("330k", ["V5", "INV"]),
-        "C5": ("1n|0.1", ["GO", "INV"]),
-        "U2B": ("OPA", ["REF", "INV", "V5", "LG", "GO"]),
-        "R15": ("100", ["GO", "G"]),
-        "R16": ("100k", ["G", "LG"]),
+        "R11": (f"{p.r11 * (1 - d)}", ["EN", "REF"]),
+        "R12": (f"{1000 * (1 + d)}", ["REF", "LG"]),
+        "C7": ("10n|0.1", ["REF", "LG"]),
+        "R17": ("430k", ["N2", "SNS"]),
+        "R18": ("10k", ["SNS", "LG"]),
+        "C6": ("1n|0.1", ["SNS", "LG"]),
+        "U4": ("HOLD PARAMS: warm=1" if p.warm else "HOLD PARAMS: warm=0", ["SNS", "V5", "LG", "T2"]),
+        **row_parts(p, 1),
+        **row_parts(p, 2),
     }
 
 
-PINS = {"U1": ["in", "adj", "out"], "Q1": ["d", "g", "s"],
-        "U2A": ["p", "n", "vcc", "vee", "out"], "U2B": ["p", "n", "vcc", "vee", "out"]}
+PINS = {"U1A": ["in", "adj", "out"], "U1B": ["in", "adj", "out"], "Q1": ["d", "g", "s"],
+        "U2A": ["p", "n", "vcc", "vee", "out"], "U2B": ["p", "n", "vcc", "vee", "out"],
+        "U4": ["sns", "vdd", "vss", "out"]}
 
 
 def _emit(name: str, text: str, nodes: list[str]) -> str:
@@ -293,6 +336,14 @@ def netlist(p: Lamp) -> str:
                 extra += [f"Sf{k} {old} CUT{k} nflt 0 SF", f"Rcut{k} CUT{k} LG 1e9", f"Ccut{k} CUT{k} LG 1n"]
         elif kind == "tie":
             extra.append(f"Sf{k} {rest[0]} {rest[1]} flt 0 SF")
+        elif kind == "late":  # a part plugged in at the fault's time, under way
+            text, nodes = ps[rest[0]]
+            extra += [f"Sf{k} {nodes[0]} CUT{k} flt 0 SF", f"Rcut{k} CUT{k} LG 1e9", f"Ccut{k} CUT{k} LG 1n"]
+            nodes[0] = f"CUT{k}"
+        elif kind == "load":  # something else in place of row 1's LEDs: a resistor of this many ohms
+            for n in [n for n in ps if n.startswith("D1") and len(n) == 3]:
+                del ps[n]
+            extra.append(f"Rload LA1 LD1 {rest[0]}")
         elif kind == "stuck":
             extra += [f"Vk{k} K{k} LG {rest[1]}", f"Rk{k} K{k} K{k}a 20", f"Sf{k} K{k}a {rest[0]} flt 0 SF"]
         elif kind == "trigger":
@@ -301,11 +352,9 @@ def netlist(p: Lamp) -> str:
             raise ValueError(f)
     lib = []
     if p.maker_models:  # TI's own models in place of ours (LM317 is TI's part, not onsemi's); fetched by hand, never committed
-        if "U1" in p.maker_parts:
-            ps["U1"] = ("LM317_TRANS", [ps["U1"][1][0], ps["U1"][1][1], ps["U1"][1][2], ps["U1"][1][2]])
-        if "U2" in p.maker_parts:
-            ps["U2A"], ps["U2B"] = (("TLV9302", ps[u][1]) for u in ("U2A", "U2B"))
-        lib = [f'.include "{Path(p.maker_models) / f}"' for f in ("LM317_TRANS.LIB", "tlv9302.lib")]
+        for u in ("U1A", "U1B"):
+            ps[u] = ("LM317_TRANS", [ps[u][1][0], ps[u][1][1], ps[u][1][2], ps[u][1][2]])
+        lib = [f'.include "{Path(p.maker_models) / f}"' for f in ("LM317_TRANS.LIB",)]
     is_led = p.led.a / 0.0258649
     i_s = math.exp(-(p.led.c + p.led_dv) / p.led.a)
     out = ["* one behavior lamp, by tools/simulate_lamp.py", MODELS, *lib,
@@ -326,6 +375,10 @@ def netlist(p: Lamp) -> str:
         kk = 2 * math.pi * p.limit1_hz * 1e-6
         out += [f"B1x 0 L1X I={kk}*({i1}-I(V1)) - 10*max(V(L1X)-2,0) - 10*min(V(L1X),0)", "C1x L1X 0 1u", "R1x L1X 0 1e8",
                 "B1 SUP BX I=max(0,min(V(L1X),V(SUP,BX)/0.15))"]
+    elif p.limit1_kind == "box":  # OKB: started; FUL: the lamp is filled, latched until the supply goes
+        out += [f"Bok 0 OKB I=(V(SUP)>{BOX_ON} ? 1m : (V(SUP)<{BOX_OFF} ? -1m : 0)) - 10m*max(V(OKB)-1,0) - 10m*min(V(OKB),0)", "Cok OKB 0 1n", "Rok OKB 0 1e9",
+                "Bfu 0 FUL I=(V(OKB)<0.5 ? -1m : (V(SUP,BX)<0.3 ? 1m : 0)) - 10m*max(V(FUL)-1,0) - 10m*min(V(FUL),0)", "Cfu FUL 0 100n", "Rfu FUL 0 1e9",
+                f"B1 SUP BX I=max(0,V(OKB))*({BOX_START}+{i1 - BOX_START}*max(0,V(FUL)))*tanh(max(0,V(SUP,BX))/{i1 * 0.15})"]
     else:
         on = "V(T_ON)*" if p.limit1_kind == "trip" else ""
         out.append(f"B1 SUP BX I={on}{i1}*tanh(max(0,V(SUP,BX))/{i1 * 0.15})")
@@ -352,7 +405,9 @@ def netlist(p: Lamp) -> str:
     out += [f"Vt TS 0 {trigger_wave(p)}", "Rt TS TL 100"]
     out.append("Scut TL P3 nflt 0 SF" if "cut" in p.faults else f"Rtl TL P3 {r}")
     out.append("Rp3 P3 LG 1e9")
-    out.append("Vled LA LA0 0")
+    for row in (1, 2):
+        out += [f"Vled{row} LR{row} LL{row} 0", f"Lrow{row} LL{row} LA{row} {p.row_uh}u", f"Rlrow{row} LL{row} LA{row} 300", f"Cla{row} LA{row} LG 1n",
+                f"Rld{row} LA{row} LD{row} 1e7"]
     for name, (text, nodes) in ps.items():
         out.append(_emit(name, text, nodes))
     out += extra
@@ -361,21 +416,19 @@ def netlist(p: Lamp) -> str:
     if p.supply_wave is None:
         ic.append(f"V(N2)={p.supply - 0.5}")
     else:
-        ic.append("V(N2)=0")
+        ic.append("V(N2)=0" if p.vc0 == 0 else f"V(N2)={p.supply - 0.5}")
     if p.limit1_kind == "trip":
         ic += ["V(TT)=0", "V(TR)=0", "V(T_ON)=1"]
+    if p.limit1_kind == "box":
+        ic += ["V(OKB)=0", "V(FUL)=0"] if p.supply_wave and p.supply_wave.startswith("PWL(0 0") else ["V(OKB)=1", "V(FUL)=1"]
     out.append(".ic " + " ".join(ic))
     out.append(OPTIONS)
     out.append(f".tran {p.step} {p.end} 0 {p.step}")
     return "\n".join(out)
 
 
-PROBES = ["i(Vled)", "i(V1)", "v(SUP)", "v(BX)", "v(P1)", "v(N1)", "v(N2)", "v(N3)", "v(VC)", "v(LR)", "v(LA)", "v(LA0)",
-          "v(LD)", "v(S)", "v(V5)", "v(LG)", "v(P3)", "v(EN)", "v(G)", "v(GO)", "v(T1)"]
-
-
-def probes(p: Lamp) -> list[str]:
-    return PROBES + [f"v({n})" for n in chain_nodes(p.led)]
+PROBES = ["i(Vled1)", "i(Vled2)", "i(V1)", "v(SUP)", "v(BX)", "v(P1)", "v(N1)", "v(N2)", "v(N3A)", "v(N3B)", "v(VC)", "v(LR1)", "v(LA1)", "v(LD1)", "v(S1)",
+          "v(G1)", "v(GO1)", "v(LR2)", "v(LA2)", "v(LD2)", "v(S2)", "v(V5)", "v(LG)", "v(P3)", "v(EN)", "v(T1)"]
 
 
 class SimError(RuntimeError):
@@ -400,26 +453,31 @@ class Run:
         return float((np.interp(b, t, q) - np.interp(a, t, q)) / (b - a))
 
     def powers(self) -> dict[str, np.ndarray]:
-        """What each part turns into heat, W, over time. An LED's includes the light it sends out."""
+        """What each part turns into heat, W, over time. The units' own share is outside the box."""
         d, r = self.d, self.lamp
-        i = d["i(vled)"]
-        cut_r1 = [x for x in ("R1A", "R1B") if f"open:{x}" in r.faults]
-        shorted_r1 = any(f"short:{x}" in r.faults for x in ("R1A", "R1B"))
-        one = (d["v(n3)"] - d["v(vc)"]) / (2 * r.r1)  # through each half of R1
-        u1 = one * (2 - len(cut_r1))
-        chain = [d["v(la0)"], *(d[f"v({n.lower()})"] for n in chain_nodes(r.led)), d["v(ld)"]]
-        fin = d["i(v1)"]
+        i1, i2, fin = d["i(vled1)"], d["i(vled2)"], d["i(v1)"]
+        a_drop, b_drop = d["v(n3a)"] - d["v(vc)"], d["v(n3b)"] - d["v(vc)"]
+        a_amps, b_amps = a_drop / r.r1, b_drop / r.r1
+        if "short:R1A" in r.faults:
+            a_amps = np.maximum(0, fin - b_amps)
+        if "short:R1B" in r.faults:
+            b_amps = np.maximum(0, fin - a_amps)
+        cut_a, cut_b = ("open:R1A" in r.faults), ("open:R1B" in r.faults)
         return {
             "limit 1": (d["v(sup)"] - d["v(bx)"]) * fin,
             "D1": (d["v(n1)"] - d["v(n2)"]) * fin,
-            "U1": (d["v(n2)"] - d["v(n3)"]) * (fin if shorted_r1 else u1),
-            "R1": (d["v(n3)"] - d["v(vc)"]) * (0 * one if shorted_r1 else one),  # each half
-            "R2A": (d["v(vc)"] - d["v(lr)"]) * i,
-            "R2B": (d["v(lr)"] - d["v(la)"]) * i,
-            "LED": np.max([x - y for x, y in zip(chain, chain[1:])], axis=0) * i,  # the hottest one
-            "Q1": np.maximum(0, (d["v(ld)"] - d["v(s)"]) * i),
-            "R3": (d["v(s)"] - d["v(lg)"]) * i,
+            "U1A": (d["v(n2)"] - d["v(n3a)"]) * (0 * a_amps if cut_a else a_amps),
+            "U1B": (d["v(n2)"] - d["v(n3b)"]) * (0 * b_amps if cut_b else b_amps),
+            "R1A": a_drop * (0 * a_amps if cut_a else a_amps),
+            "R1B": b_drop * (0 * b_amps if cut_b else b_amps),
+            "R2": (d["v(vc)"] - d["v(lr1)"]) * i1,
+            "R202": (d["v(vc)"] - d["v(lr2)"]) * i2,
+            "Q1": np.maximum(0, (d["v(ld1)"] - d["v(s1)"]) * i1),
+            "Q201": np.maximum(0, (d["v(ld2)"] - d["v(s2)"]) * i2),
+            "R3": (d["v(s1)"] - d["v(lg)"]) * i1,
+            "R203": (d["v(s2)"] - d["v(lg)"]) * i2,
             "R4": (d["v(vc)"] - d["v(v5)"]) ** 2 / 2200,
+            "LEDs": (d["v(la1)"] - d["v(ld1)"]) * i1 + (d["v(la2)"] - d["v(ld2)"]) * i2,
         }
 
 
@@ -451,7 +509,7 @@ def _simulate(p: Lamp, options: str, timeout: float) -> Run:
         deck = Path(tmp) / "lamp.cir"
         deck.write_text(netlist(p).replace(OPTIONS, options)
                         + "\n.control\nset wr_singlescale\nset numdgt=8\nrun\nwrdata out.txt "
-                        + " ".join(probes(p)) + "\nquit\n.endc\n.end\n")
+                        + " ".join(PROBES) + "\nquit\n.endc\n.end\n")
         r = subprocess.run(["nice", exe, "-b", *(["-D", "ngbehavior=psa"] if p.maker_models else []), str(deck)],
                            cwd=tmp, capture_output=True, text=True, timeout=timeout)
         out = Path(tmp) / "out.txt"
@@ -460,7 +518,7 @@ def _simulate(p: Lamp, options: str, timeout: float) -> Run:
         if r.returncode != 0 or bad or not out.exists():
             raise SimError(f"ngspice failed on {p}: " + "; ".join(bad[:4] or [log[-400:]]))
         a = np.loadtxt(out)
-    d = {"t": a[:, 0]} | {n.lower(): a[:, j + 1] for j, n in enumerate(probes(p))}
+    d = {"t": a[:, 0]} | {n.lower(): a[:, j + 1] for j, n in enumerate(PROBES)}
     if d["t"][-1] < 0.999 * p.end:
         raise SimError(f"the run stopped at {d['t'][-1]:.4f} s of {p.end}: {p}")
     keep = np.concatenate([[True], np.diff(d["t"]) > 0])
@@ -470,24 +528,26 @@ def _simulate(p: Lamp, options: str, timeout: float) -> Run:
 
 # ---- what is read from a run ---------------------------------------------------------------------
 
-T_HOUSE = 60.0  # C, the housing where the parts are bolted or soldered, at its hottest. ASSUMED
+T_AIR = 30.0    # C, the booth's air at the lamp. ASSUMED
+K_HOUSE = 1.5   # K/W, from the closed driver box to the air: what the box is REQUIRED to do, not what one does
 # part: (kelvin per watt from the junction to the housing, highest temperature allowed, kelvin per watt for 1 ms)
 # U1 5.0 and Q1 1.1 K/W to the case are the sheets'; 1.0 K/W for an insulating pad is ASSUMED. Q1's 0.2 is read
 # from its figure 11. Q1 is held to 150 C (175 allowed), U1 to its sheet's 125 C.
-HEAT = {"U1": (6.0, 125.0, None), "Q1": (2.1, 150.0, 0.2)}
+HEAT = {"U1A": (6.0, 125.0, None), "U1B": (6.0, 125.0, None), "Q1": (2.1, 150.0, 0.2), "Q201": (2.1, 150.0, 0.2)}
 # W, the sheets' ratings (D1: 15 K/W to its pads, 60 to 125 C and a margin). Without a fault held to half of it.
-RATED = {"D1": 2.0, "R1": 1.0, "R2A": 2.0, "R2B": 2.0, "R3": 2.0, "R4": 1.0}
+RATED = {"D1": 2.0, "R1A": 2.0, "R1B": 2.0, "R2": 20.0, "R202": 20.0, "R3": 2.0, "R203": 2.0, "R4": 1.0}
 
 
 @dataclass
 class Result:
     name: str
-    average: float      # A, LEDs, over the last 40 ms
-    second: float       # A, LEDs, average over the first second from the fault (or the start)
-    peak: float         # A
+    average: float      # A, all rows, over the last 40 ms
+    second: float       # A, all rows, average over the first second from the fault (or the start)
+    peak: float         # A, in the row that has the most
     down: float         # s until the mean of 10 ms is, for good, no more than the steady level; 0: never above
     heat: dict[str, float]
     run: Run = field(repr=False)
+    eye: float = EYE_LAMP
 
     @property
     def amps(self) -> float:
@@ -496,20 +556,26 @@ class Result:
 
     @property
     def light(self) -> float:
-        return light(self.amps, led=self.run.lamp.led)
+        return light(self.amps, self.eye, self.run.lamp.led)
+
+    @property
+    def box(self) -> float:
+        """W, all that the closed driver box has to give off."""
+        return sum(w for n, w in self.heat.items() if n not in ("limit 1", "LEDs"))
+
+    @property
+    def housing(self) -> float:
+        return T_AIR + K_HOUSE * self.box
 
     def too_hot(self) -> list[str]:
         out = []
         led = self.run.lamp.led
-        heat = HEAT | {"LED": (led.k_junction + led.k_board, led.t_max, None)}
         if self.peak > led.peak_max:
-            out.append(f"LED {self.peak:.1f} A of {led.peak_max:g}")
-        if self.average > led.steady_max:
-            out.append(f"LED {self.average:.2f} A on average")
+            out.append(f"unit gets {self.peak:.1f} A of {led.peak_max:g}")
         for n, w in self.heat.items():
-            if n in heat:
-                k, top, k1 = heat[n]
-                t = T_HOUSE + k * w + (k1 * float(self.run.powers()[n].max()) if k1 else 0)
+            if n in HEAT:
+                k, top, k1 = HEAT[n]
+                t = self.housing + k * w + (k1 * float(self.run.powers()[n].max()) if k1 else 0)
                 if t > top:
                     out.append(f"{n} {t:.0f} C")
             elif n in RATED and w > RATED[n] * (1.0 if self.run.lamp.faults else 0.5):
@@ -519,7 +585,8 @@ class Result:
 
 def measure(name: str, p: Lamp) -> Result:
     r = simulate(p)
-    i, t = r["i(vled)"], r["t"]
+    t = r["t"]
+    i = r["i(vled1)"] + r["i(vled2)"]
     t0 = p.fault_at if p.faults else 2e-3
     win = (p.end - 0.04, p.end)
     avg = r.mean(i, *win)
@@ -530,15 +597,16 @@ def measure(name: str, p: Lamp) -> Result:
     m10 = (np.interp(grid, t, q) - np.interp(grid - 10e-3, t, q)) / 10e-3
     over = np.nonzero(m10 > level)[0]
     heat = {k: r.mean(v, *win) for k, v in r.powers().items()}
-    return Result(name, avg, avg + max(0.0, extra), float(i[t >= t0].max()),
-                  float(grid[over[-1]] - t0) if len(over) else 0.0, heat, r)
+    return Result(name, avg, avg + max(0.0, extra), float(max(r[x][t >= t0].max() for x in ("i(vled1)", "i(vled2)"))),
+                  float(grid[over[-1]] - t0) if len(over) else 0.0, heat, r, EYE_LAMP_FAULT if name == EYE_FAULT else EYE_LAMP)
 
 
 def limit2(p: Lamp) -> float:
-    return p.vref / p.r1 + 50e-6
+    return 2 * (p.vref / p.r1 + 50e-6)
 
 
-LIMIT2_FAULTS = ("short:U1.in.out", "short:U1.in.adj", "short:U1.adj.out", "open:U1.adj", "short:R1A", "short:R1B", "tie:N2:VC")
+LIMIT2_FAULTS = ("tie:N2:VC", *(f"{x}{h}{y}" for h in "AB" for x, y in (
+    ("short:U1", ".in.out"), ("short:U1", ".in.adj"), ("short:U1", ".adj.out"), ("open:U1", ".adj"), ("short:R1", ""))))
 
 
 def steady_level(p: Lamp) -> float:
@@ -547,47 +615,59 @@ def steady_level(p: Lamp) -> float:
     if "limit1" not in p.faults and p.limit1_kind != "none":
         left.append(p.limit1)
     if not any(f in LIMIT2_FAULTS for f in p.faults):
-        half = 0.5 if any(f in ("open:R1A", "open:R1B") for f in p.faults) else 1.0
+        half = 0.5 if any(f in ("open:R1A", "open:R1B", "open:U1A.in", "open:U1A.out") for f in p.faults) else 1.0
         left.append(half * limit2(p))
     return min(left) if left else math.inf
 
 
-TWO_PIN = ["F1", "D2", "D1", "C1", "R1A", "R1B", "C2", "R5", "R2A", "R2B", "R3", "R4", "U3", "C3", "D3",
-           "D4", "R6", "R7", "C4", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "C5", "R15", "R16"]
+TWO_PIN = ["F1", "D2", "D1", "C1", "R1A", "C2", "R5", "R2", "R3", "R4", "U3", "C3", "D3",
+           "D4", "R6", "R7", "C4", "R8", "R9", "R10", "R11", "R12", "C7", "R17", "R18", "C6", "R13", "R14", "C5", "R15", "R16"]
 
+EYE_FAULT = "the eye lamp at its own fault, this lamp in order"
+LIMIT1_SHORT, LIMIT2_GONE = "limit 1 shorted (nothing limits in the box)", "limit 2 bypassed as a whole (24 V behind D1 to the store)"
 SYSTEM_FAULTS = {
-    "limit 1 shorted (nothing limits in the box)": ("limit1",),
-    "limit 2 bypassed as a whole (24 V behind D1 to the store)": ("tie:N2:VC",),
+    EYE_FAULT: (),
+    LIMIT1_SHORT: ("limit1",),
+    LIMIT2_GONE: ("tie:N2:VC",),
     "trigger line stuck high, 5 V": ("trigger:5",),
     "trigger line shorted to 24 V (25.2)": ("trigger:25.2",),
     "trigger line cut": ("cut",),
     "ground wire cut": ("ground",),
-    "driver always on (Q1 drain to ground)": ("tie:LD:LG",),
+}
+ROW_FAULTS = {
+    "row 1 unplugged": ("open:D11",),
+    "row 1 plugged in live": ("late:D11",),
+    "row 1: one unit shorted": ("short:D11",),
+    "row 1: two units shorted": ("short:D11", "short:D12"),
+    "row 1: output shorted, lead to lead": ("tie:LA1:LD1",),
+    "row 1: upper lead to ground": ("tie:LA1:LG",),
+    "row 1: ground after the first unit": ("tie:LB11:LG",),
+    "row 1: lower lead to ground (driver always on)": ("tie:LD1:LG",),
+    "row 1: a 24 V light in place of the units (as 24 ohm, ASSUMED)": ("load:24",),
 }
 CHIP_FAULTS = {
-    **{f"U1 {a} to {b}": (f"short:U1.{a}.{b}",) for a, b in (("in", "out"), ("adj", "out"), ("in", "adj"))},
-    **{f"U1 {a} open": (f"open:U1.{a}",) for a in ("in", "adj", "out")},
+    **{f"U1A {a} to {b}": (f"short:U1A.{a}.{b}",) for a, b in (("in", "out"), ("adj", "out"), ("in", "adj"))},
+    **{f"U1A {a} open": (f"open:U1A.{a}",) for a in ("in", "adj", "out")},
     **{f"Q1 {a} to {b}": (f"short:Q1.{a}.{b}",) for a, b in (("d", "s"), ("g", "s"), ("d", "g"))},
     **{f"Q1 {a} open": (f"open:Q1.{a}",) for a in ("d", "g", "s")},
     "U2A output stuck high": ("stuck:EN:5",), "U2A output stuck low": ("stuck:EN:0",),
-    "U2B output stuck high": ("stuck:GO:5",), "U2B output stuck low": ("stuck:GO:0",),
+    "U2B output stuck high": ("stuck:GO1:5",), "U2B output stuck low": ("stuck:GO1:0",),
     "U2 pins 1-2 (output A, input A-)": ("tie:EN:TH",), "U2 pins 2-3 (inputs A)": ("tie:TH:T2",),
-    "U2 pins 3-4 (input A+, ground)": ("tie:T2:LG",), "U2 pins 5-6 (inputs B)": ("tie:REF:INV",),
-    "U2 pins 6-7 (input B-, output B)": ("tie:INV:GO",), "U2 pins 7-8 (output B, 5 V)": ("tie:GO:V5",),
+    "U2 pins 3-4 (input A+, ground)": ("tie:T2:LG",), "U2 pins 5-6 (inputs B)": ("tie:REF:INV1",),
+    "U2 pins 6-7 (input B-, output B)": ("tie:INV1:GO1",), "U2 pins 7-8 (output B, 5 V)": ("tie:GO1:V5",),
+    "U4 output stuck low": ("tie:T2:LG",), "U4 output open": ("open:U4.out",), "U4 without supply": ("open:U4.vdd",),
     "U2 without supply": ("open:U2A.vcc", "open:U2B.vcc"),
 }
 
 
-def all_faults(led: Led = LED) -> dict[str, tuple[str, ...]]:
-    leds = [f"D{11 + k}" for k in range(led.in_series)]
-    return {**SYSTEM_FAULTS, **{f"LED chain to ground after LED {k}": (f"tie:{n}:LG",) for k, n in enumerate(chain_nodes(led), 1)},
-            **CHIP_FAULTS, **{f"{n} {k}": (f"{k}:{n}",) for n in TWO_PIN + leds for k in ("short", "open")}}
+def all_faults() -> dict[str, tuple[str, ...]]:
+    return {**SYSTEM_FAULTS, **ROW_FAULTS, **CHIP_FAULTS, **{f"{n} {k}": (f"{k}:{n}",) for n in TWO_PIN for k in ("short", "open")}}
 
 
 def fault_runs(base: Lamp, faults: tuple[str, ...]) -> tuple[Lamp, Lamp]:
     """The same fault in flash (just before a flash, the store full) and in steady."""
     p = fault_corner(replace(base, faults=faults))
-    return replace(p, trigger="flash", end=0.25), replace(p, trigger="on", fault_at=0.1, end=0.3)
+    return replace(p, trigger="flash", end=0.22), replace(p, trigger="on", fault_at=0.08, end=0.24)
 
 
 def measure_fault(name: str, base: Lamp, faults: tuple[str, ...]) -> tuple[Result, Result]:
@@ -599,13 +679,12 @@ def fault_light(pair: tuple[Result, Result]) -> float:
     return max(x.light for x in pair)
 
 
-DECISIVE = ("limit 1 shorted (nothing limits in the box)", "limit 2 bypassed as a whole (24 V behind D1 to the store)", "R1A short",
-            "trigger line stuck high, 5 V", "Q1 d to s")
+DECISIVE = (EYE_FAULT, LIMIT1_SHORT, LIMIT2_GONE, "R1A short", "trigger line stuck high, 5 V", "Q1 d to s")
 
 
 def over_the_limit(base: Lamp, names: tuple[str, ...] = DECISIVE) -> dict[str, float]:
     """Of these faults, those whose light passes 90 W/m2, with their light. Empty is what the lamp must give."""
-    faults = all_faults(base.led)
+    faults = all_faults()
     got = {n: fault_light(measure_fault(n, base, faults[n])) for n in names}
     return {n: x for n, x in got.items() if x > LIGHT_MAX}
 
@@ -622,45 +701,40 @@ def ms(x: float) -> str:
 
 
 def section_normal(run) -> str:
+    modes = (("flash", "flash, 1 ms of 10"), ("worst", "flash, 1.40 ms of 8.0"), ("on", "steady"))
     rows = []
-    for sup in (22.8, 24.0, 25.2, BRICK_FAILED, 36.0):
-        for mode, label in (("flash", "flash, 1 ms of 10"), ("worst", "flash, 1.40 ms of 8.0"), ("on", "steady")):
-            p = Lamp(supply=sup, trigger=mode, end=0.242 if mode == "worst" else 0.24)
-            rows.append((f"{sup:g} | {label}", replace(p, c2=1000e-6)))
-    high, low_v = (LED.volts(1.5) + x for x in (LED.dv_high, LED.dv_low))
-    for name, kw in ((f"LEDs {high:.2f} V, store 800 uF, limits low", dict(led_dv=LED.dv_high, c2=800e-6, limit1=0.342)),
-                     (f"LEDs {high:.2f} V and coldest, store 800 uF, limits low", dict(led_dv=LED.dv_high + LED.dv_cold, c2=800e-6, limit1=0.342)),
-                     (f"LEDs {low_v:.2f} V, limits high", dict(led_dv=LED.dv_low, limit1=0.418)),
-                     (f"LEDs {low_v:.2f} V and hottest, limits high", dict(led_dv=LED.dv_low + LED.dv_hot, limit1=0.418))):
-        for mode, label in (("worst", "flash, 1.40 ms of 8.0"), ("on", "steady")):
-            low = kw["limit1"] < 0.38
-            p = Lamp(supply=22.8 if low else 25.2, trigger=mode, end=0.242 if mode == "worst" else 0.24, **kw)
-            rows.append((f"{p.supply:g}, {name} | {label}", (limit2_min if low else limit2_max)(p)))
+
+    def add(name, p, which=modes):
+        for n in (1, 2):
+            for mode, label in which:
+                rows.append((f"{p.supply:g} | {name} | {n} | {label}", replace(p, rows=n, trigger=mode, end=0.242 if mode == "worst" else 0.24)))
+
+    add("nominal", Lamp())
+    add("nominal", Lamp(supply=22.8), modes[1:])
+    weak = limit2_min(Lamp(supply=22.8, limit1=LIMIT1_LOW, driver=-1.0))
+    add(f"units {LED.volts(1) + LED.dv_high:.2f} V, store 800 uF, all low", replace(weak, led_dv=LED.dv_high, c2=800e-6), modes[1:])
+    add(f"units {LED.volts(1) + LED.dv_low:.2f} V, all high", fault_corner(Lamp()), modes[1:])
     for sup in (BRICK_FAILED, 36.0):
-        for mode, label in (("worst", "flash, 1.40 ms of 8.0"), ("on", "steady")):
-            hot = fault_corner(Lamp(trigger=mode, end=0.242 if mode == "worst" else 0.24))
-            rows.append((f"{sup:g}, LEDs {low_v:.2f} V, limits high | {label}", replace(hot, supply=sup)))
-    res = run([(n, p) for n, p in rows])
+        add(f"units {LED.volts(1) + LED.dv_low:.2f} V, all high", replace(fault_corner(Lamp()), supply=sup), modes[1:])
+    res = run(rows)
     out = []
     for (n, p), r in zip(rows, res):
         d, t = r.run, r.run["t"]
-        i = d["i(vled)"]
         # the current just before the light goes off, in the last flashes
         width, period = (1.4e-3, 8e-3) if p.trigger == "worst" else (FLASH, PERIOD)
         ends = [2e-3 + k * period + width - 5e-6 for k in range(200)]
-        last = [float(np.interp(x, t, i)) for x in ends if p.end - 0.05 < x < p.end - 1e-4]
-        end_i = f"{min(last):.2f}" if p.trigger != "on" else "-"
+        last = [float(np.interp(x, t, d["i(vled1)"])) for x in ends if p.end - 0.05 < x < p.end - 1e-4]
         h = r.heat
-        out.append([*n.split(" | "), f"{r.average:.3f}", f"{r.peak:.2f}", end_i, f"{light(r.average):.1f}",
-                    f"{light(r.average, EYE_LAMP_FAULT):.1f}",
-                    f"{h['U1']:.1f}", f"{h['Q1']:.1f}", f"{h['R1']:.2f}", f"{h['R2A']:.2f}", f"{LED.in_series * h['LED']:.1f}",
-                    ", ".join(r.too_hot()) or "yes"])
-    return table(["Supply, V, and corner", "Trigger", "Average, A", "Peak, A", "At a flash's end, A", "Light, W/m2",
-                  "Light, eye lamp at fault", "U1, W", "Q1, W", "R1A, W", "R2A, W", "All LEDs, W", "Parts stand it"], out)
+        w = t > p.end - 0.04
+        out.append([*n.split(" | "), f"{d['i(v1)'][w].max():.3f}", f"{r.average:.3f}", f"{r.peak:.3f}", f"{min(last):.2f}" if p.trigger != "on" else "-",
+                    f"{light(r.average):.1f}", f"{light(r.average, EYE_LAMP_FAULT):.1f}", f"{h['U1A']:.1f}", f"{h['Q1']:.1f}", f"{h['R2']:.1f}",
+                    f"{r.box:.1f}", f"{r.housing:.0f}", f"{h['LEDs']:.1f}", ", ".join(r.too_hot()) or "yes"])
+    return table(["Supply, V", "Corner", "Rows", "Trigger", "From the box, most, A", "Average, all rows, A", "Peak of a row, A", "At a flash's end, A", "Light, W/m2",
+                  "Light, eye lamp at fault", "U1A, W", "Q1, W", "R2, W", "Box in all, W", "Housing, C", "Units in all, W", "Parts stand it"], out)
 
 
-def section_faults(run, base: Lamp) -> tuple[str, float, str, list[str]]:
-    fs = all_faults(base.led)
+def section_faults(run, base: Lamp, names=None) -> tuple[str, float, str, list[str]]:
+    fs = {n: f for n, f in all_faults().items() if names is None or n in names}
     jobs = [(n, p) for n, f in fs.items() for p in fault_runs(base, f)]
     res = run(jobs)
     rows, worst, worst_name, hot = [], 0.0, "", []
@@ -675,21 +749,20 @@ def section_faults(run, base: Lamp) -> tuple[str, float, str, list[str]]:
         h = {x: max(a.heat[x], b.heat[x]) for x in a.heat}
         mark = " **OVER 90**" if lt > LIGHT_MAX else ""
         rows.append([n, f"{a.average:.3f}", f"{a.peak:.2f}", ms(a.down), f"{b.average:.3f}", f"{b.peak:.2f}", ms(b.down),
-                     f"{lt:.1f}{mark}", f"{h['limit 1']:.1f}", f"{h['U1']:.1f}", f"{h['Q1']:.1f}", f"{h['R2A']:.2f}",
+                     f"{lt:.1f}{mark}", f"{h['limit 1']:.1f}", f"{h['U1A']:.1f}", f"{h['Q1']:.1f}", f"{h['R2']:.1f}", f"{max(a.housing, b.housing):.0f}",
                      ", ".join(th) or "yes"])
     return table(["Fault", "Flash: average, A", "peak, A", "above the level for, ms", "Steady: average, A", "peak, A",
-                  "above the level for, ms", "Light, W/m2", "Limit 1, W", "U1, W", "Q1, W", "R2A, W",
+                  "above the level for, ms", "Light, W/m2", "Limit 1, W", "U1A, W", "Q1, W", "R2, W", "Housing, C",
                   "Parts stand it"], rows), worst, worst_name, hot
 
 
 def section_pair(run) -> str:
     speeds = (5e3, 50e3, 500e3)
-    sets = [(3.4, x) for x in (0.342, 0.355, 0.3677, 0.38, 0.418)] + [(3.94, x) for x in (0.342, 0.418)]
-    jobs = [(f"{r1} | {l1}", Lamp(r1=r1, limit1=l1, limit1_kind="loop", limit1_hz=hz, trigger="on", end=0.15, step=5e-6))
-            for r1, l1 in sets for hz in speeds]
-    # the same two limits at the brick's worst voltage: where the heat goes then
-    sets += [(3.4, 0.342, BRICK_FAILED), (3.4, 0.418, BRICK_FAILED)]
-    jobs += [("hot", replace(jobs[0][1], limit1=l1, limit1_hz=hz, supply=v)) for _, l1, v in sets[-2:] for hz in speeds]
+    sets = [(3.3, x, 24.0) for x in (LIMIT1_LOW, LIMIT1, LIMIT1_HIGH)]  # as set: they do not meet
+    sets += [(2.7, x, 24.0) for x in (LIMIT1_LOW, LIMIT1)]  # made to meet, by a limit 2 set too high
+    sets += [(r1, LIMIT1, BRICK_FAILED) for r1 in (3.3, 2.7)]  # where the heat goes when the brick has failed upward
+    jobs = [(f"{r1} | {l1}", Lamp(rows=2, supply=v, r1=r1, limit1=l1, limit1_kind="loop", limit1_hz=hz, trigger="on", end=0.12, step=5e-6))
+            for r1, l1, v in sets for hz in speeds]
     res = run(jobs)
     rows = []
     for k in range(len(sets)):
@@ -701,34 +774,35 @@ def section_pair(run) -> str:
             rip.append(1e3 * np.ptp(r.run["i(v1)"][w]))
             plug.append(1e3 * np.ptp(r.run["v(p1)"][w]))
         rows.append([f"{p.supply:g}", f"{p.r1:g}", f"{p.limit1:.3f}", f"{limit2(p):.3f}", f"{three[0].average:.3f}", f"{max(rip):.2f}",
-                     f"{max(plug):.1f}", f"{max(r.heat['limit 1'] for r in three):.1f}", f"{max(r.heat['U1'] for r in three):.1f}"])
+                     f"{max(plug):.1f}", f"{max(r.heat['limit 1'] for r in three):.1f}", f"{max(r.heat['U1A'] + r.heat['U1B'] for r in three):.1f}"])
     return table(["Supply, V", "R1, ohm", "Limit 1, A", "Limit 2, A", "LEDs, A", "Ripple of the input current, most, mA",
-                  "Ripple at the plug, most, mV", "Heat in limit 1, W", "Heat in U1, W"], rows)
+                  "Ripple at the plug, most, mV", "Heat in limit 1, W", "Heat in U1A and U1B, W"], rows)
 
 
 def section_trip(run) -> str:
     """Limit 2 at the high end of its tolerance, where it leans on limit 1 the most."""
     names = {"flash": "flash", "worst": "1.40 ms of 8.0", "on": "steady"}
-    jobs = [(mode, limit2_max(Lamp(r1=r1, limit1=l1, limit1_kind="trip", trigger=mode, end=0.45)))
-            for r1 in (3.4, 3.94) for l1 in (0.342, 0.38, 0.418) for mode in names]
+    jobs = [(mode, limit2_max(Lamp(rows=2, r1=r1, limit1=l1, limit1_kind="trip", trigger=mode, end=0.45)))
+            for r1, l1 in ((3.3, LIMIT1_LOW), (2.7, LIMIT1_LOW), (2.7, LIMIT1)) for mode in names]
     rows = []
     for (mode, p), r in zip(jobs, run(jobs)):
         t, i_in = r.run["t"], r.run["i(v1)"]
         off = float(np.sum(np.diff(t)[(i_in[1:] < 1e-3) & (t[1:] > 0.05)])) / (p.end - 0.05)
         rows.append([f"{p.r1 / (1 - R1_TOL):.3g}", f"{p.limit1:.3f}", f"{limit2(p):.3f}", names[mode],
-                     f"{r.run.mean(r.run['i(vled)'], 0.05, 0.45):.3f}", f"{100 * off:.0f} %" if off > 0.005 else "never"])
+                     f"{r.run.mean(r.run['i(vled1)'] + r.run['i(vled2)'], 0.05, 0.45):.3f}", f"{100 * off:.0f} %" if off > 0.005 else "never"])
     return table(["R1, ohm", "Limit 1 trips at, A", "Limit 2, A", "Trigger", "LEDs, average, A", "Time switched off"], rows)
 
 
 def section_value(run) -> tuple[str, dict[float, float]]:
     """Limit 1 shorted, so that limit 2 is alone: what its resistor's value does to the light."""
-    vals = (3.94, 3.4, 3.0, 2.7, 2.4, 2.2, 2.0)
-    jobs = [(str(v), fault_runs(Lamp(r1=v), ("limit1",))[1]) for v in vals]
+    vals = (3.3, 3.0, 2.7, 2.4, 2.0, 1.8, 1.6)
+    jobs = [(str(v), fault_runs(Lamp(rows=2, r1=v), ("limit1",))[1]) for v in vals]
     res = run(jobs)
     got = {v: r.light for v, r in zip(vals, res)}
-    return table(["R1, ohm", "Limit 2 at most, A", "Average, A", "Light, W/m2", "Under 90"],
+    return table(["R1, ohm", "Limit 2 at most, A", "Average, A", "Light, W/m2", "Under 90", f"Under {LIMIT2_MOST:g} A"],
                  [[f"{v:g}", f"{limit2(r.run.lamp):.3f}", f"{r.average:.3f}", f"{r.light:.1f}",
-                   "yes" if r.light <= LIGHT_MAX else "**NO**"] for v, r in zip(vals, res)]), got
+                   "yes" if r.light <= LIGHT_MAX else "**NO**",
+                   "yes" if limit2(r.run.lamp) < LIMIT2_MOST else "**NO**"] for v, r in zip(vals, res)]), got
 
 
 def section_other(run) -> str:
@@ -749,14 +823,15 @@ def section_other(run) -> str:
     rows = []
     for (n, p), r in zip(jobs, run(jobs)):
         d, t = r.run, r.run["t"]
+        lit_i = d["i(vled1)"] + d["i(vled2)"]
         t0 = p.supply_off_at or (p.fault_at if p.faults else 0.0)
         w = t > t0 + 1e-5
-        lit = np.nonzero(d["i(vled)"][w] > 1e-3)[0]
+        lit = np.nonzero(lit_i[w] > 1e-3)[0]
         # the trigger line's current: what flows from the lamp back into the line
         ip = (d["v(p3)"] - d["v(t1)"])
-        rows.append([n, f"{1e3 * d['i(vled)'][w].max():.1f}", f"{1e3 * d['i(vled)'][w][-1]:.3f}",
+        rows.append([n, f"{1e3 * lit_i[w].max():.1f}", f"{1e3 * lit_i[w][-1]:.3f}",
                      f"{1e3 * (t[w][lit[-1]] - t0):.0f}" if len(lit) else "never lit",
-                     f"{(d['v(n2)'] - d['v(lg)']).max():.1f}", f"{(d['v(n2)'] - d['v(n3)']).max():.1f}",
+                     f"{(d['v(n2)'] - d['v(lg)']).max():.1f}", f"{(d['v(n2)'] - d['v(n3a)']).max():.1f}",
                      f"{d['i(v1)'][w].max():.2f}", f"{(d['v(vc)'] - d['v(lg)'])[-1]:.1f}", f"{ip.min():.1f}"])
     out.append(table(["Case", "LEDs, most, mA", "LEDs at the end, mA", "Lit for, ms", "Highest at U1's input, V",
                       "Highest across U1, V", "Input current, most, A", "Store at the end, V",
@@ -773,27 +848,66 @@ def section_other(run) -> str:
     out.append(f"A slow ramp on the trigger: on at {vt[hi[0]]:.2f} V, off at {vt[hi[-1]]:.2f} V (required: on by 2.8, off by 1.4).")
     # the flash's edges
     r = run([("edge", Lamp(end=0.0145, step=5e-7))])[0].run
-    i, t = r["i(vled)"], r["t"]
+    i, t = r["i(vled1)"], r["t"]
     a = (t > 0.0119) & (t < 0.0129)
     e = (t > 0.0130) & (t < 0.0140)
     fin = i[a][-20:].mean()
     st = t[a][np.nonzero(np.abs(i[a] - fin) > 0.05 * fin)[0][-1]] - 0.012
     out.append(f"A flash: half its current {1e6 * (t[a][np.argmax(i[a] > fin / 2)] - 0.012):.0f} us after the trigger, within 5 % "
-               f"after {1e6 * st:.0f} us, highest {i[a].max():.2f} A of {fin:.2f} A; below 10 % "
+               f"after {1e6 * st:.0f} us, highest {i[a].max():.3f} A of {fin:.3f} A; below 10 % "
                f"{1e6 * (t[e][np.nonzero(i[e] > 0.1 * fin)[0][-1]] - 0.013):.0f} us after the trigger ends.")
     return "\n\n".join(out)
 
 
 def section_double(run) -> str:
     """Two faults, for the owner's information: the design counts one at a time."""
-    jobs = [("supply 28.3 V and Q1 drain to source", replace(fault_corner(Lamp(faults=("short:Q1.d.s",), end=0.25)), supply=BRICK_FAILED)),
-            ("supply 36 V and Q1 drain to source", replace(fault_corner(Lamp(faults=("short:Q1.d.s",), end=0.25)), supply=36.0)),
-            ("R2A shorted and Q1 drain to source", fault_corner(Lamp(faults=("short:R2A", "short:Q1.d.s"), end=0.25))),
-            ("both limits shorted, trigger held on", fault_corner(Lamp(faults=("limit1", "tie:N2:VC"), trigger="on", fault_at=0.1, end=0.25)))]
+    q = ("short:Q1.d.s", "short:Q201.d.s")
+    two = Lamp(rows=2)
+    jobs = [(f"supply {v:g} V and both drivers shorted", replace(fault_corner(replace(two, faults=q, end=0.22)), supply=v)) for v in (BRICK_FAILED, 36.0)]
+    jobs += [("R2 shorted and Q1 drain to source", fault_corner(replace(two, faults=("short:R2", "short:Q1.d.s"), end=0.22))),
+             *((f"both limits shorted, trigger held on, {n} row{'s'[:n - 1]}",
+                fault_corner(Lamp(rows=n, faults=("limit1", "tie:N2:VC"), trigger="on", fault_at=0.08, end=0.22))) for n in (1, 2)),
+             ("both limits shorted, both drivers shorted, 2 rows", fault_corner(replace(two, faults=("limit1", "tie:N2:VC", *q), end=0.22)))]
     rows = []
     for (n, p), r in zip(jobs, run(jobs)):
         rows.append([n, f"{r.average:.3f}", f"{r.peak:.2f}", f"{light(r.average):.0f}", ", ".join(r.too_hot()) or "yes"])
     return table(["Two faults", "Average, A", "Peak, A", "Light, W/m2", "Parts stand it"], rows)
+
+
+def start_cases() -> list[tuple[str, Lamp]]:
+    up = f"PWL(0 0 1m 24)"
+    s = Lamp(limit1_kind="box", supply_wave=up, vc0=0.0, warm=False, trigger="PWL(0 5)", end=1.0, step=5e-5)
+    dip = lambda v, long: f"PWL(0 24 200m 24 201m {v} {200 + long}m {v} {201 + long}m 24)"
+    d = Lamp(limit1_kind="box", trigger="PWL(0 5)", end=1.2, step=5e-5)
+    out = [(f"start, trigger already high, {n} row{'s'[:n - 1]}", replace(s, rows=n)) for n in (1, 2)]
+    out += [("start, trigger already high, 2 rows, 22.8 V", replace(s, rows=2, supply=22.8, supply_wave="PWL(0 0 1m 22.8)")),
+            ("start, trigger flashing, 2 rows", replace(s, rows=2, trigger="flash")),
+            ("start, trigger already high, 2 rows, NO hold-off (U4 open)", replace(s, rows=2, faults=("open:U4.out",), fault_at=1e-5))]
+    out += [(f"dip to {v} V for {long} ms, trigger high, {n} row{'s'[:n - 1]}", replace(d, rows=n, supply_wave=dip(v, long)))
+            for v, long, n in ((20, 50, 2), (15, 5, 1), (15, 5, 2), (0, 2, 2), (0, 100, 2))]
+    return out
+
+
+def section_start(run) -> str:
+    """Limit 1 with the box's start: BOX_START until the lamp is filled, then its limit; it is off below BOX_OFF."""
+    rows = []
+    jobs = start_cases()
+    for (n, p), r in zip(jobs, run(jobs)):
+        d, t = r.run, r.run["t"]
+        i, i_in = d["i(vled1)"] + d["i(vled2)"], d["i(v1)"]
+        full = t[np.argmax(d["v(p1)"] > p.supply - 0.5)] if p.vc0 == 0 else 0.0
+        q = np.concatenate([[0.0], np.cumsum(np.diff(t) * (i[1:] + i[:-1]) / 2)])
+        grid = np.arange(0.0, p.end, 1e-3)
+        mean = (np.interp(grid, t, q) - np.interp(grid - 0.011, t, q)) / 0.011  # longer than a flash's period
+        lit = mean > 0.02
+        ups = int(np.sum(lit[1:] & ~lit[:-1]))
+        before = i[t < full] if full else np.zeros(1)
+        rows.append([n, f"{1e3 * full:.0f}" if full else "-", f"{1e3 * before.max():.1f}" if full else "-", str(ups),
+                     f"{1e3 * grid[1:][lit[1:] & ~lit[:-1]][-1]:.0f}" if ups else "-", f"{r.average:.3f}", f"{i_in[t > p.end - 0.04].min():.2f}"])
+    return (f"Limit 1 as the eye box starts it: {BOX_START:g} A until the lamp is filled, off below {BOX_OFF:g} V, on from {BOX_ON:g} V (the eye box's side, calculated there). "
+            "The dips begin at 200 ms. A light that comes on once and stays is what is wanted.\n\n"
+            + table(["Case", "Filled after, ms", "LEDs before that, most, mA", "Times the light comes on", "The last time at, ms", "LEDs at the end, average, A",
+                     "From the box at the end, least, A"], rows))
 
 
 def runner(workers: int):
@@ -803,65 +917,89 @@ def runner(workers: int):
     return run
 
 
+ONE_ROW = (*SYSTEM_FAULTS, *ROW_FAULTS, "Q1 d to s", "Q1 d to g", "U1A in to out", "R1A short", "R1A open", "R2 short", "R3 short", "R12 open", "R11 short",
+           "U2A output stuck high", "U2B output stuck high", "C2 open", "C2 short")
+
+
 def write_tables(run) -> str:
     base = Lamp()
-    faults, worst, worst_name, hot = section_faults(run, base)
+    normal = section_normal(run)
+    faults, worst, worst_name, _ = section_faults(run, replace(base, rows=2))
+    one, w1, n1, _ = section_faults(run, base, ONE_ROW)
+    if w1 > worst:
+        worst, worst_name = w1, n1 + " (one row)"
     value, _ = section_value(run)
     hi1, hi2 = fault_corner(base).limit1, limit2(limit2_max(base))
+    most = max(hi1, hi2)
+    room = (LIGHT_MAX - EYE_LAMP) / (most * LED.in_series) - LED.light_per_amp / LED.in_series / 2
     verdict = (f"**A SINGLE FAULT PASSES {LIGHT_MAX:g} W/m2: {worst_name}, {worst:.1f} W/m2.**" if worst > LIGHT_MAX else
                f"**No single fault passes {LIGHT_MAX:g} W/m2 in this simulation. The worst: {worst_name}, {worst:.1f} W/m2.**")
+    others = "; ".join(f"{n}: {'not known yet' if x is None else f'{x:.2f}'}" for n, x in OTHER_UNITS.items())
     return f"""# The behavior lamp's two limits, simulated: tables
 
 Written by `tools/simulate_lamp.py`; do not edit. **A simulation with simplified models, not a measurement.** The circuit, its
 parts and what is assumed: [the circuit](../../superpowers/specs/2026-12-27-lamp-circuit.md).
 
-Set values: limit 1 {base.limit1:g} A, R1A beside R1B {base.r1:g} ohm (limit 2 {limit2(base):.3f} A), R2A + R2B {base.r2:g} ohm, R3 {base.r3:g} ohm, C2 {base.c2 * 1e6:g} uF.
+{set_values(base)}
 
 {verdict}
 
-**The LED: {LED.name}, {LED.in_series} in series. {LED.note}.** Every number below that is a light, an LED's current limit or a heat in U1, Q1 or
-the LEDs changes with it; the limits' own currents do not.
+**The LED: {LED.name}, {LED.in_series} in series a row, one row or two; {LED.note}.**
 
-Light at the eyes = the eye lamp + {LED.light_per_amp} W/m2 for each ampere of average current, **both lamps taken to carry it** ({EYE_LAMP:g} W/m2 for the
-eye lamp in order, {EYE_LAMP_FAULT:g} at fault), by the design's own rule. "Average" is over the last 40 ms of a run.
+Light at the eyes = the eye lamp + {LED.light_per_amp:.1f} W/m2 for each ampere of a lamp's average current, all rows together, **both lamps taken to carry
+it** ({EYE_LAMP:g} W/m2 for the eye lamp in order, {EYE_LAMP_FAULT:g} at fault), by the design's own rule, at 60 cm. "Average" is over the last 40 ms of a run.
 
 ## 1. No fault
 
-{section_normal(run)}
+{normal}
 
-"Parts stand it" holds U1 to 125 C and Q1 to 150 C with the housing at {T_HOUSE:g} C (ASSUMED), and a resistor or D1 to half its rating (with a fault: to
-its rating). 28.3 V is the most the lamp's socket gets while the 24 V brick has failed upward (told by the eye box's side, calculated and
-simulated there, not measured); 36 V is only the least that every part has to stand.
+"All high" and "all low": the limits, the flash's current and the supply's or the units' voltage at the ends of their tolerances. "Parts stand it"
+holds U1A and U1B to 125 C and Q1 to 150 C, with the housing {K_HOUSE:g} K/W above air of {T_AIR:g} C (the first is what the housing is REQUIRED to do, the
+second is ASSUMED), and a resistor or D1 to half its rating (with a fault: to its rating). 28.3 V is the most the lamp's socket gets while the 24 V brick
+has failed upward (told by the eye box's side, calculated and simulated there, not measured); 36 V is only the least voltage that every part has to
+stand, and heat there is shown, not required.
 
 ## 2. One fault at a time
 
-Every run in the corner that gives the most light and current: 25.2 V, limit 1 at {hi1:.3f} A (+10 %), limit 2 at {hi2:.3f} A (1.30 V, R1A and R1B -1 %), LEDs of the
-lowest forward voltage. "Flash": 1 ms of 10, the fault just before a flash with the store full. "Steady": the trigger held on, the fault at
-0.1 s; its peak and its time are counted from the fault. "Above the level": how long the mean of 10 ms stays more than 2 % above the lowest limit still in
-order. The light is counted from the larger of two averages: the last 40 ms, and the first second after the fault with the store's charge in it.
+Two rows, which give the most light. Every run in the corner that gives the most light and current: 25.2 V, limit 1 at {hi1:.3f} A (its highest), limit 2 at
+{hi2:.3f} A (1.30 V, R1A and R1B -1 %), the flash's current at its highest, units of the lowest forward voltage. "Flash": 1 ms of 10, the fault just before a
+flash with the store full. "Steady": the trigger held on, the fault at 0.08 s; its peak and its time are counted from the fault. "Above the
+level": how long the mean of 10 ms stays more than 2 % above the lowest limit still in order. The light is counted from the larger of two averages: the last
+40 ms, and the first second after the fault with the store's charge in it. "unit gets 1.9 A of 1" means that an LED may be harmed, not an eye.
+U1B, R1B and row 2 have the same parts as U1A, R1A and row 1, so they are not run again.
 
 {faults}
 
-## 3. The value of limit 2's resistor
+**Another unit on a row by mistake.** Whatever hangs on a row gets the same limited current, at most {most:.2f} A on average. One lamp full of wrong units
+stays under {LIGHT_MAX:g} W/m2 if each gives at most {room:.1f} W/m2 at the eyes for each ampere. ({others}.)
 
-Limit 1 shorted, trigger held on, so that limit 2 is alone.
+## 2a. The same with one row
+
+{one}
+
+## 3. The value of limit 2's resistors
+
+Limit 1 shorted, trigger held on, two rows, so that limit 2 is alone. Limit 2 must also stay under {LIMIT2_MOST:g} A, so that it is always the
+lower of the two.
 
 {value}
 
 ## 4. Both limits limiting at once
 
-Limit 1 as a pass element with a current loop of its own; the trigger held on; everything else nominal. Each row is three runs, with
+Limit 1 as a pass element with a current loop of its own; the trigger held on; two rows; everything else nominal. Each row is three runs, with
 that loop at 5, 50 and 500 kHz, and gives the worst of them.
 
 {section_pair(run)}
 
 ## 5. A limit 1 that trips
 
-It switches off after 5 ms of limiting and tries again after 100 ms (both ASSUMED). Limit 2 at the high end of its tolerance.
+It switches off after 5 ms of limiting and tries again after 100 ms (both ASSUMED). Two rows, limit 2 at the high end of its tolerance.
 
 {section_trip(run)}
 
 ## 6. Plugging, cutting, switching off, and the flash's shape
+
+One row.
 
 {section_other(run)}
 
@@ -870,12 +1008,22 @@ It switches off after 5 ms of limiting and tries again after 100 ms (both ASSUME
 Not counted by the design; shown so that nobody is surprised.
 
 {section_double(run)}
+
+## 8. Start, and a dip of the supply
+
+{section_start(run)}
 """
+
+
+def set_values(p: Lamp) -> str:
+    return (f"Set values: limit 1 {p.limit1:g} A, R1A and R1B {p.r1:g} ohm each (limit 2 {limit2(p):.3f} A), R2 and R202 {p.r2:g} ohm, "
+            f"R3 and R203 {p.r3:g} ohm, R11 {p.r11 / 1e3:g} kohm, C2 {p.c2 * 1e6:g} uF; {p.led.name}, {p.led.in_series} in series.")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--only", help="run only the faults whose name holds this, and print them")
+    ap.add_argument("--rows", type=int, default=2)
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--out", type=Path, default=TABLES)
     a = ap.parse_args()
@@ -885,7 +1033,7 @@ def main() -> int:
     if a.only:
         for n, f in all_faults().items():
             if a.only in n:
-                for r in measure_fault(n, Lamp(), f):
+                for r in measure_fault(n, Lamp(rows=a.rows), f):
                     print(f"{n}: average {r.average:.3f} A, peak {r.peak:.2f} A, light {r.light:.1f} W/m2, "
                           f"{r.down * 1e3:.0f} ms, {r.too_hot() or 'stands it'}")
         return 0
