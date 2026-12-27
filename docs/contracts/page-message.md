@@ -152,20 +152,30 @@ that never came.
 C++ `include/xspectator/rates.hpp` (`Rates`, one for each sensor's `Body`); Python `wl_xspectator/ratesref.py`, the reference and the judge.
 `tests/test_rates.py` holds the two together.
 
-- **A rate is the median of the last five intervals, as a rate a minute, and its error is against the true median of those five;** the
-  mean of uneven breaths may lie further off. In simulation 97 % of the breath's rates were within twice the error of that median, and 85 % of the mean.
-- **`rate`** is 60000 / `period_ms` of the newest event. The breath's is from its breaths in only: each kind has a period of its own.
-- **`rate_error`** is `rate` × √2 × `error_ms` / `period_ms`: what one interval between two found events is off by when their errors are
-  independent. The period is the median of five such intervals, so this is on the safe side for a steady rate. **It does not hold how
-  the rate itself moved within those five:** the mean rate over them can lie further off, for the breath, whose lengths vary more, oftener than for
+- **A rate is 60000 / the median, in ms, of the last intervals since measuring last began: up to five of them,** each from one event to the next
+  (for an even number the mean of the middle two). `Rates` keeps them itself, and drops them at every change. An event's own `period_ms` is not
+  used: after a short break the finder's still holds intervals of before it.
+- **There is no rate until enough came: 3 intervals for beats, 1 for breaths** (`kEnoughBeats`, `kEnoughBreaths`). One missed beat doubles an
+  interval, and a median of three forgives one; a missed breath is told by the finder.
+- **The breath's intervals are from one breath in to the next.** One does not count when a breath in was missed in it, which `one_missed` on a
+  breath *out* between the two says: two breaths out came in a row. On a breath *in* the flag says that a breath out was missed, and the
+  interval is whole. A breath out itself gives no rate and no interval.
+- **An interval that is not above 0 is none:** the clock may be set back.
+- **`rate_error`** is `rate` × √2 × `error_ms` / that median, with the newest event's `error_ms`: what one interval between two found events is off by when
+  their errors are independent. It is on the safe side for the median of several, for a steady rate, and is against the **true median** of the same intervals.
+  **It does not hold how the rate itself moved within them:** the mean rate over them can lie further off, for the breath, whose lengths vary more, oftener than for
   the heart.
+- **In simulation, no sensor measured** ([the record](../measurements/simulation/2026-12-27-rates.md)): in the standard session 98.2 % of the heart's rates and 97.1 % of the breath's lay
+  within twice the error of the true median, 97.9 % and 85.3 % within that of the true mean. After a break half of the first rates came within 1.3 s (heart) and
+  2.3 s (breath) of being measured again. With a drop of juice on the probe every 12 s the breath was measured for 35.1 % of the time, and had a rate for 25.6 %.
 - **Any change to another `why` than none takes the rate away at once,** and that `why` is said. After a change to none there is no rate
-  until an event was found with that `why`, for the breath a breath in: until then it is not measured, 7 starting.
+  until there are enough intervals of after it: until then it is not measured, 7 starting.
 - **It starts as 1, card,** since nothing has come.
 - **The calling order:** the changes of a block (`Body::changes`), then its events. Where a none of no length stands before what ends it, the
   end holds, and that event gives no rate. Nor does an event of the same block that was found before the last change. So the rate at the end of a block does not
   hang on how the samples were cut into blocks.
-- **A step's rate is the one held when the step is closed.** Whoever closes it fills `body`, as it fills `states`. The newest rate stands until the
+- **A step's rate is the one held when the step is closed.** Whoever closes it fills `body`, as it fills `states`: **a step whose `body` was never given is
+  refused by `pack`** in both languages, and "no sensor on this rig" is said by setting both to none. The newest rate stands until the
   next event or change; a rate that no event renews ends as *flat* when the finder says so, after its longest interval.
   **That needs samples:** when the card stops sending, whoever feeds `Body` must call `lost()` and tell `Rates` the change, or the last rate would stand.
 - It is what the sensor's found events say, and no medical statement.

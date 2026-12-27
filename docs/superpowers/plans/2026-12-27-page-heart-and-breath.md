@@ -27,6 +27,8 @@ rows hidden or zoomed while their gaps go on.
 - [x] **The version stays 2:** no program outside this repository reads it yet; the contract says so beside the sentence for `head_still`, with the date. A step without `body` is refused.
 - [x] **`Rates`** (C++; `ratesref.py` is the reference and the judge): `event(const BodyEvent&)`, `change(const BodyChange&)`, `now() -> page::PageRate`, one object a sensor.
   - `rate` = 60000 / `period_ms` of the newest event; the breath's from its breaths in only, since each kind has its own period.
+    **Changed by the review:** the median of the last up to five intervals that `Rates` itself was given since measuring last began, from 3 (beats) or 1 (breaths) on; `period_ms` holds
+    intervals of before a short break. The contract, "The rates", has the rules.
   - `rate_error` = `rate` × √2 × `error_ms` / `period_ms`: what one interval between two found events is off by when their errors are independent. The period is a median of five such intervals, so this is on
     the safe side for a steady rate. The contract says so, and that it does not hold how the rate itself moved within those five.
   - Any change to another `why` than none takes the rate away at once. After a change to none there is no rate until an event with that `why` came: until then not measured, `starting`. Events and changes come as
