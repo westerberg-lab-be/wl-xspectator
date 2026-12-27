@@ -50,7 +50,7 @@ amplifiers, the heat camera with two network converters, and the radar. The add-
 ## 3. Routes
 - **One add-on board on the multitap** (wl-xmultitap designs it): lever force, pulse, breath, chair force: **four** of the last seven places of its
   link. Three are free since the chair's X, Y and Z were dropped (the PI, 2026-12-27: wl-xtilt has that job): on rig 1 the second breath sensor or the radar can take
-  one for a trial. The chair's four cells are added into one signal. Their 0.35 m leads end in a junction box on the chair, from which **two** M12 plugs go to the board, two cells each (ten wires).
+  one for a trial. The chair's four cells are added into one signal. Their 0.35 m leads end in a junction box on the chair, from which **two** M12 plugs go to the board, two cells each (ten wires). The shields are joined to the hub's case at the hub's end only, so the plug's shell and the shield are insulated at each sensor and at the junction box.
 - **All of them are saved as numbers** by the sync box's computer, about 500 a second, each with its lab time.
 - **Pulse and breath also leave the sync box as voltages** (the PI): to the neural recording card and to the camera computer's input card, which then takes six
   signals. The recording card stays the PXIe-6353 with room for a second.

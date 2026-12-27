@@ -50,6 +50,7 @@ Four cameras, one fanless switch in the booth, one 10G fiber, one network card i
   **the bench test is four cameras for four hours with no picture lost**, before a second rig's switches are bought.
 - **Settings, from the maker:** packets of about 9000 bytes; larger receive and send queues on the card; lost packets asked
   for again. Packets asked for again are counted and shown.
+- **Not in series production yet:** the maker's page of the a2A2464-115g5mBAS says so, "All information is subject to change" (MAKER, read 2026-12-27). When it can be delivered is asked before an order.
 - **Unproven:** the switch's electrical noise beside neural recording. Its power brick stays outside the booth if the lead
   reaches.
 - **Copper in the booth (the PI, 2026-12-27):** the lab's rule is fiber there. The camera has only a copper port (MAKER, read 2026-12-27), so short copper cables
