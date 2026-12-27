@@ -1,0 +1,12 @@
+# Pin numbers by function, copied by hand from the makers' data sheets (read 2026-12-27). Sheet and page: hardware/lamp-driver/README.md.
+# Two-pin parts and headers that are not here use their numbers as they stand, 1 and 2; + is 1 and - is 2.
+U1A U1B: ADJ=1 OUT=2 IN=3
+U2 U202: OUTA=1 INA-=2 INA+=3 V-=4 INB+=5 INB-=6 OUTB=7 V+=8
+U3: K=1 A=2 NC=3
+U4: VDD=1 SENSE=2 CT=3 MR=4 GND=5 RESET=6 PAD=7
+U5 U205: OUT2=1 OUT1=2 V+=3 IN1-=4 IN1+=5 IN2-=6 IN2+=7 IN3-=8 IN3+=9 IN4-=10 IN4+=11 V-=12 OUT4=13 OUT3=14
+Q1 Q201: G=1 D=2 S=3
+Q202: G=1 S=2 D=3
+D1 D4: K=1 A=2
+C1 C2: +=1 -=2
+J8: 24V=1 TRIG=2 GND=3
