@@ -32,7 +32,7 @@ Rewards::Rewards(const RewardSettings& settings)
       most_(ns_of("reward_most_ms", settings.reward_most_ms)) {}
 
 void Rewards::hear(const rewardmsg::Message& m, std::int64_t arrived_ns, const bodymsg::LabTime& lab, Probe before) noexcept {
-  if (run_before_ && m.run == *run_before_) return;  // not even alive: what the newer sender does is not known by it
+  if (of_before(m.run)) return;  // not even alive: what the newer sender does is not known by it
   take(m, arrived_ns, lab);
   heard_ = true;
   silent_now_ = false;
@@ -45,7 +45,11 @@ void Rewards::take(const rewardmsg::Message& m, std::int64_t arrived_ns, const b
   while (its < open_count_ && (open_[its].run != m.run || open_[its].reward != m.reward)) ++its;
   const bool open = its < open_count_;
   if (!heard_ || m.run != run_ || m.sequence > sequence_) {
-    if (heard_ && m.run != run_) run_before_ = run_;
+    if (heard_ && m.run != run_) {
+      runs_before_[runs_next_] = run_;
+      runs_next_ = (runs_next_ + 1) % kRunsMost;
+      runs_count_ = std::min(runs_count_ + 1, kRunsMost);
+    }
     run_ = m.run;
     sequence_ = m.sequence;
     for (Open& o : open_) o.newest = false;
@@ -68,6 +72,12 @@ void Rewards::take(const rewardmsg::Message& m, std::int64_t arrived_ns, const b
     dry_at_ = std::max(dry_at_, arrived_ns);
     if (m.given > 0 || m.unsure > 0) dry_at_ = std::max(dry_at_, last_juice(m, arrived_ns, lab, begun_ns) + dry_);
   }
+}
+
+bool Rewards::of_before(std::uint32_t run) const noexcept {
+  for (std::size_t i = 0; i < runs_count_; ++i)
+    if (runs_before_[i] == run) return true;
+  return false;
 }
 
 void Rewards::drop(std::size_t i) noexcept {

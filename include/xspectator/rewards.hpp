@@ -17,7 +17,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <optional>
 
 #include "xspectator/body.hpp"
 #include "xspectator/body_message.hpp"
@@ -36,6 +35,9 @@ class Rewards {
  public:
   /// Rewards begun and not ended that are kept apart. One more, and the oldest counts as wet for as long as it could be.
   static constexpr std::size_t kOpenMost = 8;
+
+  /// Runs of before the newest that are remembered, so as not to listen to them. One more, and the first of them is forgotten.
+  static constexpr std::size_t kRunsMost = 8;
 
   /// Throws std::invalid_argument naming the setting that is not above 0 and at most 10^9.
   explicit Rewards(const RewardSettings& settings);
@@ -70,6 +72,7 @@ class Rewards {
   Now held(std::int64_t now_ns) const noexcept;
   void set_back(std::int64_t now_ns) noexcept;
   void take(const rewardmsg::Message& m, std::int64_t arrived_ns, const bodymsg::LabTime& lab) noexcept;
+  bool of_before(std::uint32_t run) const noexcept;
   void drop(std::size_t i) noexcept;
 
   std::int64_t dry_, silent_, most_;
@@ -77,7 +80,8 @@ class Rewards {
   bool silent_now_ = false;     // it was found silent, and nothing came since
   std::int64_t heard_ns_ = 0;   // the last message's arrival, a copy's too
   std::uint32_t run_ = 0, sequence_ = 0;  // the newest message's
-  std::optional<std::uint32_t> run_before_;  // that of the sender before this one, not listened to any more
+  std::array<std::uint32_t, kRunsMost> runs_before_{};  // those of the senders before this one, not listened to any more
+  std::size_t runs_count_ = 0, runs_next_ = 0;          // how many, and the place of the next: the oldest one's once all are taken
   std::array<Open, kOpenMost> open_{};    // in the order begun
   std::size_t open_count_ = 0;
   std::int64_t dry_at_ = kEver;      // the juice of the rewards that have ended is dry

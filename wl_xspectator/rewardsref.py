@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import math
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -16,6 +17,7 @@ from wl_xspectator.bodyref import Probe
 from wl_xspectator.rewardmsg import UNKNOWN_ERROR, Message, State
 
 OPEN_MOST = 8  # rewards begun and not ended that are kept apart
+RUNS_MOST = 8  # runs of before the newest that are remembered, so as not to listen to them
 MS_MOST = 1e9
 EVER = -(2**63)  # since before anything
 
@@ -58,7 +60,7 @@ class Rewards:
         self._heard: int | None = None  # the last message's arrival, a copy's too
         self._silent_now = False  # it was found silent, and nothing came since
         self._newest: tuple[int, int] | None = None  # run and sequence
-        self._run_before: int | None = None  # that of the sender before this one, not listened to any more
+        self._runs_before: deque[int] = deque(maxlen=RUNS_MOST)  # those of the senders before this one, not listened to any more
         self._open: list[_Open] = []
         self._dry_at = EVER  # the juice of the rewards that have ended is dry
         self._changed = EVER  # when a message, a silence or the clock last changed what holds: no answer reaches back over it
@@ -68,7 +70,7 @@ class Rewards:
         holds from it on: both are for the finder, since a wet stretch may begin and end between two blocks."""
         before = self.at(arrived_ns)
         give(before)
-        if m.run != self._run_before:  # else not even alive: what the newer sender does is not known by it
+        if m.run not in self._runs_before:  # else not even alive: what the newer sender does is not known by it
             self._take(m, arrived_ns, lab)
             self._heard, self._silent_now = arrived_ns, False
             if self._held(arrived_ns)[0] is not before[0]:
@@ -79,7 +81,7 @@ class Rewards:
         its = next((o for o in self._open if (o.run, o.reward) == (m.run, m.reward)), None)
         if self._newest is None or self._newest[0] != m.run or m.sequence > self._newest[1]:
             if self._newest is not None and self._newest[0] != m.run:
-                self._run_before = self._newest[0]
+                self._runs_before.append(self._newest[0])
             self._newest = (m.run, m.sequence)
             for o in self._open:
                 o.newest = False

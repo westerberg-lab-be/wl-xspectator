@@ -243,13 +243,16 @@ All times are arrivals on the program's clock, but for the last dose's.
   another reward keeps it wet. That lasts as long as the begin is the newest message. Once a newer one came, the end was lost, and by `reward_most_ms` the reward was over: it is forgotten after another `dry_ms`.
 - **Rewards may overlap:** each begin needs its own end, by `run` and `reward`. Eight are kept apart; with a ninth the oldest counts as wet for as long as it could be.
   A begin of one that is open already opens nothing again, and it counts from its first one.
-- **A new `run`** ends nothing: juice of before dries as it would have, and a reward cut off by it is one without an end. **From then on messages of the run before it are dropped,** and do not even show
-  that the link is alive. One run back is remembered. What two senders alive at once would do: [the message's contract](reward-message.md), "Transport".
+- **A new `run`** ends nothing: juice of before dries as it would have, and a reward cut off by it is one without an end. **From then on messages of every run before it are dropped,** and do not even show
+  that the link is alive. The last eight runs are remembered (`Rewards::kRunsMost`). After more starts a late message of an older one counts as a new sender's, and
+  the one that is alive is then dropped in its place: breath is "reward times not heard" until that one, or this program, is started anew. While the older one's program still sends, its messages count instead, and rewards of the other are
+  not seen. What two senders alive at once would do: [the message's contract](reward-message.md), "Transport".
 - **Copies,** and older messages of the newest run that end nothing, only show that the link is alive.
 - **The program's clock set back:** a time before the last message's arrival starts the times again from it, since how long that message is ago cannot be known. What held at that message is taken to hold from
   now on: a probe that was wet stays so for as long as it would have from that message on, at most a full reward and `dry_ms`; silence counts from now, and a link that was silent already still is. A step back that ends after
   the last message's arrival is not seen, and what holds lasts longer by as much. A wet stretch that began and ended in the very block, or hold-up, in which the clock was set may be missed.
 - **Set forward, it cannot be told from time that passed:** a wet stretch then ends too early by as much as the step, and the breaths told in it may be false. A step of `silent_ms` or more says "unknown" until the next message.
+  A wet stretch that begins just after the step can be told about 1 s late: until the card's clock is believed anew its samples are placed at the old time ("The card's clock").
 - **Not seen:** a reward of which every message was lost while the link was heard otherwise, and one whose begin was lost, until its end comes.
 
 **The finder:** samples placed from `since_ns` on are a gap, with the reason `reward` while it is wet and `rewards_unknown` while it is unknown. A millisecond with any such sample is one, as for

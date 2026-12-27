@@ -16,7 +16,7 @@ from test_body import (BREATH, BREATHS, CARD, HEART, NEAR_NS, PULSE, REACH_S, ST
 from wl_xspectator import bodyref, rewardmsg, simbody
 from wl_xspectator.bodyref import Probe, Why
 from wl_xspectator.rewardmsg import Message, Source, State
-from wl_xspectator.rewardsref import EVER, OPEN_MOST, LabTime, Rewards, RewardSettings
+from wl_xspectator.rewardsref import EVER, OPEN_MOST, RUNS_MOST, LabTime, Rewards, RewardSettings
 
 MS = 1_000_000
 T0 = START_NS  # the program's clock at the tests' 0 ms
@@ -205,6 +205,25 @@ def test_the_run_before_is_not_listened_to_any_more(held):
     both = [(100, none_yet()), (1000, begins(1)), *((1000 * k + 300 * run, m) for k in range(2, 100) for run, m in (
         (0, begins(1)), (1, none_yet(2))) if not run or k < 80)]
     assert held(sorted(both, key=lambda one: one[0]), 100_000) == [(DRY, 100), (WET, 1000), (UNKNOWN, 51_000), (DRY, 56_000), (UNKNOWN, 82_300)]
+
+
+@pytest.mark.parametrize("old_ms", [[2002], [2002, *range(2500, 20_000, 1000)]], ids=["one late message", "its program still alive"])
+def test_no_run_before_the_newest_is_listened_to(held, old_ms):
+    """Two starts back: neither one late message nor a program that still sends takes the place of the one that is alive."""
+    link = [(100, none_yet()), (1000, none_yet(2)), *sent((2000, none_yet(3)), (5000, begins(1, run=3)), (5500, ended(2, run=3)), until_ms=20_000),
+            *((at, none_yet()) for at in old_ms)]
+    assert held(sorted(link, key=lambda one: one[0]), 20_000) == [(DRY, 100), (WET, 5000), (DRY, 10_500)]
+
+
+def test_as_many_runs_as_are_remembered_are_not_listened_to(held):
+    """Twelve starts. A message of the ninth run back counts as a new sender's, and the one that is alive is not heard any more."""
+    newest = 12
+    link = [(1000 * run, none_yet(run)) for run in range(1, newest)] + sent((1000 * newest, none_yet(newest)), until_ms=40_000)
+    late = [(1000 * (newest + back) + 100, none_yet(newest - back)) for back in range(1, RUNS_MOST + 1)]  # the oldest last
+    link = sorted([*link, *late], key=lambda one: one[0])
+    assert held(link, 40_000) == [(DRY, 1000)]
+    forgotten = sorted([*link, (25_002, none_yet(newest - RUNS_MOST - 1))], key=lambda one: one[0])
+    assert held(forgotten, 40_000) == [(DRY, 1000), (UNKNOWN, 28_002)]
 
 
 # ---- The program's clock is set -----------------------------------------------------------------------------------------
