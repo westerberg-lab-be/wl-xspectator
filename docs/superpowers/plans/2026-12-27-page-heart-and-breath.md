@@ -41,17 +41,17 @@ rows hidden or zoomed while their gaps go on.
 
 **Files:** `docs/mockups/behavior.{html,css,js}`, `wl_xspectator/page/`, `tools/make_page_session.py`, `tests/test_mockups.py`, `tests/test_page_server.py`, `docs/contracts/page-server.md`.
 
-- [ ] **At the top,** beside the state's badge: "Heart **124** a minute, ± 3" and "Breath **31** a minute, ± 2", ± being twice the error, rounded up to whole numbers, never "± 0". Not measured: the name, "not measured"
+- [x] **At the top,** beside the state's badge: "Heart **124** a minute, ± 3" and "Breath **31** a minute, ± 2", ± being twice the error, rounded up to whole numbers, never "± 0". Not measured: the name, "not measured"
   and the reason in words, dashed amber as everywhere. A sensor that is not set up is not shown at all, here and below.
-- [ ] **Two rows,** "Heart rate" and "Breathing", between the sound rows and the head's, with everything those rows have: value line, gray band of twice the error, dashed amber gap for more than 2 s not measured, zoom by click and key,
+- [x] **Two rows,** "Heart rate" and "Breathing", between the sound rows and the head's, with everything those rows have: value line, gray band of twice the error, dashed amber gap for more than 2 s not measured, zoom by click and key,
   the hide box, a hidden row's gap still named.
-- [ ] **The range under the name** starts at 90 to 150 and 10 to 50 a minute, as in the sketch. When the last minute's band leaves it, it grows in whole steps of 30 and 10 so that nothing is cut, and goes back only after the band has fitted the
+- [x] **The range under the name** starts at 90 to 150 and 10 to 50 a minute, as in the sketch. When the last minute's band leaves it, it grows in whole steps of 30 and 10 so that nothing is cut, and goes back only after the band has fitted the
   smaller range for a whole minute. The words under the name always say the range that is drawn.
-- [ ] **The reasons in words:** card "sensor box not heard", sentinel "input not in use", no barcode "sync signal missing", flat "nothing found: is it on the animal?", clipped "signal too large", unsteady "unsteady", starting "starting".
-- [ ] The share of the session not measured, in the page's "Recording" part, has both.
-- [ ] The made-up session has both as in the sketch: a heart rate that drifts, with a wide band for a while, and breath gaps after each reward; one made-up session without either sensor.
-- [ ] Browser tests at both sizes: overlap, clipping and colors as before; measured, each reason, not set up, one of two; a rate of 210 widens the range and is drawn whole, and the range goes back; zoom and hide on both rows; the history after a reload; a step missing.
-- [ ] Send the pictures of both sizes with the report. Commit: `Show heart rate and breathing on the behavior page`.
+- [x] **The reasons in words:** card "sensor box not heard", sentinel "input not in use", no barcode "sync signal missing", flat "nothing found: is it on the animal?", clipped "signal too large", unsteady "unsteady", starting "starting".
+- [x] The share of the session not measured, in the page's "Recording" part, has both.
+- [x] The made-up session has both as in the sketch: a heart rate that drifts, with a wide band for a while, and breath gaps after each reward; one made-up session without either sensor.
+- [x] Browser tests at both sizes: overlap, clipping and colors as before; measured, each reason, not set up, one of two; a rate of 210 widens the range and is drawn whole, and the range goes back; zoom and hide on both rows; the history after a reload; a step missing.
+- [x] Send the pictures of both sizes with the report. Commit: `Show heart rate and breathing on the behavior page`.
 
 ## Then
 

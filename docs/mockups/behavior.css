@@ -23,6 +23,20 @@ a.tab { cursor: default; }
 .ln.conf { stroke: #faf8f3; } .ln.loud { stroke: #67b2ea; } .ln.thr { stroke: #8ea0bc; stroke-dasharray: 2 2; }
 .words { min-height: 18px; }
 .tight { gap: 5px; padding-bottom: 5px; }
+.state-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 7px 12px; }
+.state-top > .now { min-height: 24px; }
+.state-top .words { order: 1; flex: 0 1 100%; }
+.tight .state-top { row-gap: 5px; }
+/* with a rate beside the badge the colors' names go under them, beside the words while there is room */
+.state-top.rated > .now { flex: 0 0 100%; column-gap: 20px; }
+.state-top.rated .words { order: 0; flex: 0 1 auto; }
+.state-top.rated .legend { margin-left: auto; }
+#rates { display: contents; }
+.rate { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 24px; color: var(--muted); white-space: nowrap; }
+.rate::before { content: ""; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: #12a5a1; }
+.rate b { font: 600 22px/24px var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.rate.out { padding: 0 9px; line-height: 22px; border: 1px dashed var(--warn); border-radius: 5px; background: var(--warn-soft); color: var(--warn); }
+.rate.out::before { display: none; }
 .tight .words { line-height: 16px; }
 .words b { color: var(--ink); font-weight: 600; }
 .words span:not(:last-child)::after, .gaps span:not(:last-child)::after { content: " · "; }
@@ -39,6 +53,7 @@ a.tab { cursor: default; }
 .labels .lab.apart { margin-top: 5px; }
 .labels .lab.two { height: 30px; line-height: 15px; color: var(--ink); }
 .labels .lab.two + .lab.two { margin-top: 3px; }
+.labels .lab.two + .lab.two.apart { margin-top: 8px; }
 .labels .lab.open { height: 120px; color: var(--ink); }
 .lab input { appearance: none; flex: none; width: 11px; height: 11px; margin: 4px 0 0; border: 1px solid var(--slate); border-radius: 2px; background: var(--raised); cursor: pointer; }
 .lab.two input { margin-top: 2px; }

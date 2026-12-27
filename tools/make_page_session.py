@@ -2,6 +2,7 @@
 """The behavior page's mock-up session: three made-up minutes, and the page over them (docs/mockups/behavior.html).
 
     python tools/make_page_session.py --serve           # the page and its data on 127.0.0.1; Ctrl-C stops it
+    python tools/make_page_session.py --serve --no-sensors   # the same on a rig with no pulse clip and no breath probe
     python tools/make_page_session.py OUT                # the session as a folder for `python -m wl_xspectator.page`
 
 **A simulated animal, not a recording.** The puppet of `simrig` and the sound of `simsound` do what `EVENTS` says; the
@@ -9,7 +10,8 @@ signals, lines and states are what the references (`signalsref`, `linesref`, `st
 settings of `tests/fixtures/page/`. The pictures are a simple drawn animal under the same keypoints.
 
 **Made up here, because they are not this repository's to work out:** what wl-xcon will give the page (its rewards, "not
-drinking", the eye tracker's share of drowsy, the session before these minutes, the numbers of the recording), and
+drinking", the eye tracker's share of drowsy, the session before these minutes, the numbers of the recording),
+heart rate and breathing (`_bodies`; no beat and no breath is found here), and
 the free head: its angles, their errors (from which "head still" is judged as any signal is), and with them "looking away" (`HEAD`; no head is fitted here). The front picture
 turns by the same angles, the side ones do not. `console_at` gives them; the page asks for them at
 `/mock/console.json` and `/mock/rewards.json`, which are the mock-up's own and no contract.
@@ -71,6 +73,8 @@ HEAD_ROUGH = (124.0, 132.0)  # its error is far larger: more than the made-up si
 HEAD_LOST = ((28.0, 31.5), (62.0, 63.0), (86.0, 94.0))  # no head could be told from the points; the last while turned left
 HAND_HIDDEN = (120.0, 124.0)  # the left hand, in the left body camera
 LID_LOW = (15.0, 35.0)
+HEART_WIDE = ((26.0, 34.0), (104.0, 113.0))  # the beats are found less exactly: a wide band
+BREATH_OUT = (0.2, 3.3, 3.9)  # after each reward: unsteady from, starting from, a rate again from, s
 SWAY = (0.055, 0.31)  # the body at rest: this share of the width, this many times a second
 
 EVENTS = (
@@ -144,6 +148,32 @@ def _head(times: np.ndarray, seed: int) -> tuple[np.ndarray, np.ndarray, np.ndar
     error = HEAD_ERROR * (1 + 0.5 * np.abs(deg[:, :1]) / 60 + wide * np.array([3.4, 3.0, 2.6]))
     found = ~np.any([(times >= a) & (times < b) for a, b in HEAD_LOST], axis=0)
     return deg, error, found
+
+
+def _bodies(times: np.ndarray, seed: int) -> list[pagemsg.PageBody]:
+    """The heart's and the breath's rate at each set, all of it made up. Each keeps its value from one event to the next."""
+    rng = np.random.default_rng([seed, 7])
+
+    def held(middle: float, waves: tuple[tuple[float, float], ...], noise: float) -> np.ndarray:
+        at, value, out = -1.0, middle, np.empty(len(times))
+        for s, t in enumerate(times):
+            if t - at >= 60 / value:
+                at = t
+                value = middle + sum(a * math.sin(2 * math.pi * (f * t + 0.3 * k)) for k, (a, f) in enumerate(waves)) + rng.normal(0, noise)
+            out[s] = value
+        return out
+
+    heart, breath = held(122, ((5, 0.011), (2, 0.045)), 0.5), held(31, ((2.5, 0.017), (1, 0.06)), 0.4)
+    wide = np.any([(times >= a) & (times < b) for a, b in HEART_WIDE], axis=0).astype(float)
+    error = 1.3 + 6 * _smooth(wide[:, None], 2 * round(1.5 / (times[1] - times[0])) + 1)[:, 0]
+    out = []
+    for t, beats, off, breaths in zip(times, heart, error, breath):
+        since = min((t - r for r in REWARDS if t >= r), default=math.inf)
+        why = pagemsg.BodyWhy.UNSTEADY if BREATH_OUT[0] <= since < BREATH_OUT[1] else pagemsg.BodyWhy.STARTING
+        lost = BREATH_OUT[0] <= since < BREATH_OUT[2]
+        out.append(pagemsg.PageBody(pagemsg.PageRate(0, 0, float(beats), float(off)),
+                                    pagemsg.PageRate(2, why, None, None) if lost else pagemsg.PageRate(0, 0, float(breaths), 0.8)))
+    return out
 
 
 def _front_points(run: simrig.SimRun, slot: int, deg: np.ndarray) -> None:
@@ -389,6 +419,11 @@ class Session:
         for i, signal in enumerate(self.table.signals):
             known = sum(s.signals[i].state != 2 for s in self.steps if s.step in told)
             share[signal.name] = round(100 * (1 - min(known, most) / most), 1)
+        body_share = {}
+        for sensor in ("heart", "breath"):
+            rates = [getattr(s.body, sensor) for s in self.steps if s.step in told]
+            if any(rates):
+                body_share[sensor] = round(100 * (1 - min(sum(r.state == 0 for r in rates), most) / most), 1)
         off = [e for e in EVENTS if e.kind == "camera_off" and e.start_s <= seconds < e.end_s]
         lost = sum(max(0.0, min(e.end_s, seconds) - max(e.start_s, seconds - 10)) for e in EVENTS
                    if e.kind == "camera_off")
@@ -401,12 +436,13 @@ class Session:
             "own_model": True,
             "recording": {"pictures_lost_percent": round(100 * lost / 40, 1), "points_age_ms": 11,
                           "cameras": message.SLOTS - len(off), "hours_left": 61, "files_waiting": 3,
-                          "not_measured_percent": share},
+                          "not_measured_percent": share, "body_not_measured_percent": body_share},
         }
 
 
-def make() -> Session:
-    """The three minutes, judged by the references. A few seconds of work."""
+def make(sensors: bool = True) -> Session:
+    """The three minutes, judged by the references; without `sensors`, on a rig with neither the pulse clip nor the breath
+    probe. A few seconds of work."""
     rig = simrig.load_rig(FIXTURES / "rig.toml")
     run = simrig.draw(simrig.Script(EVENTS), rig, SECONDS, SEED)
     rate = run.rate_hz
@@ -414,6 +450,7 @@ def make() -> Session:
         raise ValueError("the mock-up's cameras do not take one set a step")
     times = np.arange(run.sets) / rate
     deg, error, found = _head(times, SEED)
+    bodies = _bodies(times, SEED) if sensors else [pagemsg.PageBody()] * run.sets
     points = _keypoints(run, times, SEED, deg, found)
     signal_file = FIXTURES / "signals.toml"
     # A head's signal is judged only beside a calibration and a shape. These are the test files' own, the calibration another
@@ -466,7 +503,7 @@ def make() -> Session:
         done = steps.add(record, row)
         if done is not None:
             k = done.step  # one set a step
-            out.append(_filled(done, states.now(), deg[k], error[k], bool(found[k])))
+            out.append(replace(_filled(done, states.now(), deg[k], error[k], bool(found[k])), body=bodies[k]))
         states.step(record)
     return Session(page_table, out, points, run.present, run.names, run.roles,
                    tuple((s.camera.width_px, s.camera.height_px) for s in rig.slots), deg)
@@ -565,9 +602,9 @@ def play(session: Session, server: MockServer, run: int, from_s: float, per_s: i
             picture = next(pictures, None)
 
 
-def serve(port: int, from_s: float) -> int:
+def serve(port: int, from_s: float, sensors: bool = True) -> int:
     settings = replace(load_settings(FIXTURES / "page.toml"), port=port)
-    session = make()
+    session = make(sensors)
     server = MockServer(settings, Store(settings))
     stop, failed = threading.Event(), []
 
@@ -598,8 +635,8 @@ def serve(port: int, from_s: float) -> int:
     return 0
 
 
-def write(out: Path, per_s: int = 5) -> None:
-    session = make()
+def write(out: Path, sensors: bool = True, per_s: int = 5) -> None:
+    session = make(sensors)
     write_folder(out, (m for _, m in session.placed(1, FOLDER_LAB_US)),
                  (p for _, p in session.pictures(FOLDER_LAB_US, per_s)))
     (out / "rewards.json").write_text(json.dumps(session.rewards(FOLDER_LAB_US), indent=1) + "\n")
@@ -613,14 +650,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=0, help="with --serve: the port; 0, the default, picks a free one")
     parser.add_argument("--from", dest="from_s", type=float, default=60.0, metavar="S",
                         help="with --serve: begin the first round this many seconds in (default 60, a full minute)")
+    parser.add_argument("--no-sensors", action="store_true", help="a rig with neither the pulse clip nor the breath probe")
     args = parser.parse_args(argv)
     if args.serve == (args.out is not None):
         parser.error("give a folder to write, or --serve")
     if not 0 <= args.from_s < SECONDS:
         parser.error(f"--from is 0 up to {SECONDS:g}")
     if args.serve:
-        return serve(args.port, args.from_s)
-    write(args.out)
+        return serve(args.port, args.from_s, not args.no_sensors)
+    write(args.out, not args.no_sensors)
     return 0
 
 

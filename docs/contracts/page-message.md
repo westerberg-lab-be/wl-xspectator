@@ -152,6 +152,8 @@ that never came.
 C++ `include/xspectator/rates.hpp` (`Rates`, one for each sensor's `Body`); Python `wl_xspectator/ratesref.py`, the reference and the judge.
 `tests/test_rates.py` holds the two together.
 
+- **A rate is the median of the last five intervals, as a rate a minute, and its error is against the true median of those five;** the
+  mean of uneven breaths may lie further off. In simulation 97 % of the breath's rates were within twice the error of that median, and 85 % of the mean.
 - **`rate`** is 60000 / `period_ms` of the newest event. The breath's is from its breaths in only: each kind has a period of its own.
 - **`rate_error`** is `rate` × √2 × `error_ms` / `period_ms`: what one interval between two found events is off by when their errors are
   independent. The period is the median of five such intervals, so this is on the safe side for a steady rate. **It does not hold how

@@ -102,8 +102,9 @@ both again (below).
   count (`include/xspectator/sample_clock.hpp`; the contract's "The card's clock"). Sound is still placed by arrival (XA-040).
 - **Done on `beats-and-breaths`: its Task 7.** After a short break what was usual is kept: beats are told again from the fourth in line, breaths from
   the second, each with its next one foretold (`keep_s`, `after_break`). Drops of juice at an even pace can still pass for breaths (XA-041).
-- **Built on `page-body`: Task 1 of heart rate and breathing on the behavior page** (`docs/superpowers/plans/2026-12-27-page-heart-and-breath.md`): each step of the
-  page message carries both rates (`body`; `include/xspectator/rates.hpp`, `wl_xspectator/ratesref.py`). The page does not draw them yet (its Task 2).
+- **Built on `page-body`: Tasks 1 and 2 of heart rate and breathing on the behavior page** (`docs/superpowers/plans/2026-12-27-page-heart-and-breath.md`): each step of the
+  page message carries both rates (`body`; `include/xspectator/rates.hpp`, `wl_xspectator/ratesref.py`). The page shows them
+  at the top and as two rows, made up (`make_page_session.py --serve`; `--no-sensors` for a rig without). Next: the review of the whole branch.
 - **Approved as a design: the sensor suite** (heartbeat, breath, force, heat camera, radar trial, day notes; `docs/superpowers/specs/2026-12-25-sensor-suite-design.md`), with its bench
   tests (`2026-12-25-sensor-bench-tests.md` beside it). The parts are on the lab's order list, for the PI to order. Nothing goes on an animal before the PI approves its §5 as built.
 - The design: `docs/superpowers/specs/2026-12-16-wl-xcamacq-design.md`. The PI's decisions: `docs/decisions.md`.

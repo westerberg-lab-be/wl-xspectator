@@ -125,6 +125,17 @@ def test_a_page_opened_late_gets_the_last_minute(serve):
     assert rows[-1] == json.loads(m.pack_step(step(1499)))
 
 
+def test_the_minute_before_has_the_bodys_rates_and_no_data_where_a_step_is_missing(serve):
+    server, store = serve()
+    body = m.PageBody(m.PageRate(0, 0, 124.0, 1.3), m.PageRate(2, m.BodyWhy.UNSTEADY, None, None))
+    store.add_message(m.pack_table(table()))
+    for number in (100, 102):
+        store.add_message(m.pack_step(step(number, body=body)))
+    held, lost = {"heart": {"state": 0, "why": 0, "rate": 124.0, "rate_error": 1.3},
+                  "breath": {"state": 2, "why": 6, "rate": None, "rate_error": None}}, {"state": 2, "why": 8, "rate": None, "rate_error": None}
+    assert [s["body"] for s in get_json(server, "/steps")] == [held, {"heart": lost, "breath": lost}, held]
+
+
 def test_live_sends_the_table_then_steps_as_they_came_and_pictures(serve):
     server, store = serve()
     store.add_message(m.pack_table(table()))

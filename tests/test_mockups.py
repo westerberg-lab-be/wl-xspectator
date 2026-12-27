@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import math
 import os
 import re
 import signal
@@ -163,6 +164,17 @@ def head(turn=0.0, nod=0.0, tilt=0.0, error=2.0, side=None, provisional=True):
     return m.PageHead(0, 0, (turn, nod, tilt), (error,) * 3, (error / 4,) * 3, provisional, side)
 
 
+def rate(value, error=1.3):
+    return m.PageRate(0, 0, value, error)
+
+
+def no_rate(why):
+    return m.PageRate(2, why, None, None)
+
+
+BODY = m.PageBody(rate(124.0), rate(31.0, 0.8))  # as the approved sketch has it
+
+
 FACTORS = (("body_left", "sessions", 2.4), ("body_left", "today", 1.9))
 
 
@@ -185,14 +197,14 @@ class Stage:
 
     def begin(self, states=None, signals=None, missing=lambda t: False, lab=True, until=None, first=-60.0, slots=(0, 1, 2, 3, 4),
               kept=None, table=None, usual=("past", "today"), out=lambda t: ((), ()), today_from=None,
-              head=lambda t: HEAD, **console):
+              head=lambda t: HEAD, body=lambda t: m.PageBody(), **console):
         """Times `t` are seconds from now, the past below 0.
 
         `states(t)` gives a step's three states; `signals(t)` {name: (state, why, value)}; `missing(t)` leaves a step out;
         `until` stops the steps; `slots` have live pictures; `kept` (from, to) has pictures to look back at;
         `usual` is what restless is judged against while it is; `out(t)` is what drowsy and restless, and looking away
         when it says a third, are judged without; `today_from` when its today began, the session's start if not given;
-        `head(t)` is the step's head. The rest is wl-xcon's answer."""
+        `head(t)` is the step's head, `body(t)` its rates: neither sensor is set up if not given. The rest is wl-xcon's answer."""
         self.end()
         # Not on the second, and a step's number says nothing about lab time.
         self.zero = time.time_ns() // 1000
@@ -222,7 +234,7 @@ class Stage:
             if judged[1].state != 2:
                 since = self.zero - 90 * 60 * 10**6 if today_from is None else self.at(today_from)
                 judged[1] = replace(judged[1], usual=usual, today_from_us=since if lab and "today" in usual else None)
-            store.add_message(m.pack_step(m.PageStep(run, number, 5000 + k, at, tuple(rows), tuple(judged), head(t))))
+            store.add_message(m.pack_step(m.PageStep(run, number, 5000 + k, at, tuple(rows), tuple(judged), head(t), body(t))))
 
         store.add_message(m.pack_table(self.table))
         for k in range(round(first * 20), 0):
@@ -237,7 +249,8 @@ class Stage:
                "not_drinking": {"judged_from_us": self.zero - 80 * 60 * 10**6, "spans": []},
                "eyes": {"judging": [], "drowsy": []}, "own_model": True,
                "recording": {"pictures_lost_percent": 0.0, "points_age_ms": 11, "cameras": 5, "hours_left": 61,
-                             "files_waiting": 3, "not_measured_percent": {n: 0.0 for n in self.names}}, **console}
+                             "files_waiting": 3, "not_measured_percent": {n: 0.0 for n in self.names},
+                             "body_not_measured_percent": {"heart": 0.4, "breath": 12.5}}, **console}
         self.server.console = self.said = lambda: say
         self.server.rewards = lambda: {"rewards": [{"lab_us": self.at(t)} for t in (-50, -35, -22)]}
         stop = self.stop = threading.Event()
@@ -491,6 +504,39 @@ def lost_head(stage):
     return stage.begin(head=lambda t: lost if t > -10 else head(-50, 0, 0, 3, "right"), states=lambda t: (off(), off(), off(10)))
 
 
+def rates(stage):
+    """As the sketch: both measured, a wide band for a while, breathing out after each reward."""
+    def body(t):
+        after = any(r <= t < r + 3.5 for r in (-50, -35, -22))
+        return m.PageBody(rate(122 + 4 * math.sin(t / 9), 6.0 if -18 < t < -10 else 1.3), no_rate(6) if after else rate(31 + math.sin(t / 5), 0.8))
+
+    return stage.begin(body=body, kept=(-20, 0))
+
+
+def rates_and_states(stage):
+    """Four states and the longest reasons at once, beside the longest words."""
+    face, body = (m.PageOut("face_right", 7),), (m.PageOut("body_right", 1),)
+    held = (on(stage.at(-30)), on(stage.at(-30), *FACTORS, ("shaking", "today", 3.2)), on(stage.at(-30)))
+    return stage.begin(states=lambda t: held, out=lambda t: (face, body), body=lambda t: m.PageBody(no_rate(4), no_rate(1)),
+                       not_drinking={"judged_from_us": 1, "spans": [{"from_us": 1, "to_us": 2**52}]})
+
+
+def rates_all_out(stage):
+    """Every row of the page amber, each with another reason: the longest words over the last minute."""
+    blocked(stage)
+    dead = {n: (2, 10, None) for n in stage.names[:3]} | {"moving": (2, 11, None), "voice": (2, 4, None)}
+    return stage.begin(signals=lambda t: dead, states=lambda t: (off(10), off(), off(11)), head=lambda t: HEAD_LOST,
+                       body=lambda t: m.PageBody(no_rate(4), no_rate(3)), slots=(2, 3), kept=(-20, 0))
+
+
+def breath_only(stage):
+    return stage.begin(head=lambda t: None, body=lambda t: m.PageBody(None, rate(31.0)))
+
+
+def zoomed_heart(page):
+    page.click("[aria-label='Show Heart rate'] + button")
+
+
 def zoomed_row(page):
     page.click("#labels .lab:nth-child(2) button")
 
@@ -528,6 +574,8 @@ SCENES = {
     "learning": (learning, None), "no-answer": (no_answer, None), "no-answer-back": (no_answer, look_back),
     "body-out": (body_out, None), "some-out": (some_out, None), "blocked": (blocked, None),
     "late-today": (late_today, None), "simulated": (simulated, None),
+    "rates": (rates, None), "rates-states": (rates_and_states, None), "rates-out": (rates_all_out, None),
+    "breath-only": (breath_only, None), "zoomed-heart": (rates, zoomed_heart), "rates-back": (rates, look_back),
     "eyes": (eyes_stay, None), "turned": (turned_away, None), "unsure": (unsure_head, None), "head-lost": (lost_head, None),
     "still": (lambda stage: stage.begin(signals=lambda t: {STILL: (1, 0, None)}), None),
     "zoomed": (three_s_gap, zoomed_row), "zoomed-head": (lost_head, zoomed_head), "zoomed-none": (lost_camera, zoomed_row),
@@ -544,7 +592,7 @@ def test_nothing_overlaps_is_cut_or_crowded(stage, show, scene):
         until(page, "document.getElementById('words').textContent.includes('not known')")
     elif scene != "silence":
         until(page, "/ h$/.test(document.getElementById('hours').textContent)")
-    if not scene.startswith("no-answer") and scene not in ("silence", "blocked"):
+    if not scene.startswith("no-answer") and scene not in ("silence", "blocked", "rates-out"):
         until(page, "document.querySelectorAll('#faces .cam img:not([hidden])').length === 2")
     if then:
         then(page)
@@ -1235,6 +1283,188 @@ def test_a_value_is_a_line_in_a_band_of_twice_its_error(stage, show):
     assert text(page, "#tip").startswith("Head turn: not measured, hidden by the stereoscope")
 
 
+# ---- The body's rates -------------------------------------------------------------------------------------------------
+
+
+def said_rates(page) -> list[str]:
+    """What stands beside the state's badge, one text a sensor."""
+    return page.evaluate("[...document.querySelectorAll('#rates .rate')].map((r) => r.children.length ? [...r.children].map((n) => n.textContent).join(' ') : r.textContent)")
+
+
+def notes(page) -> list[str]:
+    return page.locator("#value-labels .lab small").all_text_contents()
+
+
+def value_names(page) -> list[str]:
+    return page.locator("#value-labels .lab button").evaluate_all("(all) => all.map((b) => b.firstChild.textContent)")
+
+
+HEADS = ["Head turn", "Head nod", "Head tilt"]
+
+
+@pytest.mark.parametrize("body, says, rows", [
+    (BODY, ["Heart 124 a minute, ± 3", "Breath 31 a minute, ± 2"], ["Heart rate", "Breathing"]),
+    # Twice the error, rounded up, and never "± 0".
+    (m.PageBody(rate(99.6, 0.0001), rate(9.4, 2.0)), ["Heart 100 a minute, ± 1", "Breath 9 a minute, ± 4"], ["Heart rate", "Breathing"]),
+    (m.PageBody(rate(124.0), None), ["Heart 124 a minute, ± 3"], ["Heart rate"]),
+    (m.PageBody(None, no_rate(6)), ["Breath not measured, unsteady"], ["Breathing"]),
+    (m.PageBody(), [], []),
+])
+def test_the_rates_stand_at_the_top_and_as_rows_for_the_sensors_there_are(stage, show, body, says, rows):
+    stage.begin(body=lambda t: body)
+    page = show()
+    comes(page, lambda: said_rates(page), says)
+    comes(page, lambda: value_names(page), rows + HEADS)
+    names = page.locator("#shares .kv span:first-child").all_text_contents()
+    assert len(names) == 13 + len(rows) and names[13:] == rows
+    share = {"Heart rate": "0.4 %", "Breathing": "12.5 %"}
+    comes(page, lambda: page.locator("#shares .num").all_text_contents()[13:], [share[r] for r in rows])
+    if not rows:
+        assert page.locator("#rates").is_hidden() and not re.search("Heart|Breath", page.locator("body").inner_text())
+
+
+@pytest.mark.parametrize("why, words", [
+    (1, "sensor box not heard"), (2, "input not in use"), (3, "sync signal missing"), (4, "nothing found: is it on the animal?"),
+    (5, "signal too large"), (6, "unsteady"), (7, "starting"), (8, "no data")])
+def test_each_reason_of_the_body_is_said_in_its_own_words(stage, show, why, words):
+    """The numbers are the body message's: a signal's 1 beside them is still a camera."""
+    stage.begin(body=lambda t: m.PageBody(no_rate(why), rate(31.0)), signals=lambda t: {"moving": (2, 1, None)})
+    page = show()
+    comes(page, lambda: said_rates(page)[:1], [f"Heart not measured, {words}"])
+    look = page.locator("#rates .rate.out").evaluate("(n) => { const s = getComputedStyle(n); return [s.color, s.borderTopStyle, s.borderTopColor]; }")
+    assert look == ["rgb(230, 166, 70)", "dashed", "rgb(230, 166, 70)"]
+    gaps = text(page, "#gaps")
+    assert f"Heart rate {words}" in gaps and "Moving no picture from the camera" in gaps and "Breathing" not in gaps
+    point_at(page, stage, "values", -20, value_y(page, "Heart rate", 120, 90, 150))
+    comes(page, lambda: text(page, "#tip").startswith(f"Heart rate: not measured, {words}"), True)
+    assert PAPER not in map(line_or, colors(page, "values", value_y(page, "Heart rate", 124, 90, 150), *(stage.at(-40 + k) for k in range(30))))
+
+
+def test_a_rate_is_a_line_in_a_band_of_twice_its_error_and_a_gap_is_amber(stage, show):
+    body = lambda t: m.PageBody(rate(120.0, 5.0), no_rate(6) if -30 <= t < -26 or -15 <= t < -14 else rate(30.0, 5.0))  # noqa: E731
+    stage.begin(body=body)
+    page = show()
+    comes(page, lambda: value_names(page), ["Heart rate", "Breathing"] + HEADS)
+    page.wait_for_timeout(120)
+    at = stage.at(-40)
+    seen = {v: line_or(colors(page, "values", value_y(page, "Heart rate", v, 90, 150), at)[0]) for v in (120, 127, 113, 134, 106)}
+    assert seen == {120: PAPER, 127: QUIET, 113: QUIET, 134: GROUND, 106: GROUND}
+    middle = value_y(page, "Breathing", 30, 10, 50)
+    assert set(colors(page, "values", middle, *(stage.at(-29.7 + k * 0.2) for k in range(17)))) == {AMBER_SOFT}
+    assert AMBER in colors(page, "values", middle - 4, *(stage.at(-29.7 + k * 0.05) for k in range(60)))
+    assert set(colors(page, "values", value_y(page, "Breathing", 38, 10, 50), *(stage.at(-29.7 + k * 0.2) for k in range(17)))) == {GROUND}
+    short = colors(page, "values", value_y(page, "Breathing", 36, 10, 50), *(stage.at(-14.8 + k * 0.05) for k in range(12)))
+    assert set(short) == {NAVY}, "a short gap is a break"
+    point_at(page, stage, "values", -40, middle)
+    assert text(page, "#tip").startswith("Breathing: 30 a minute, ± 10, ")
+
+
+def test_the_names_stand_beside_their_own_rows(stage, show):
+    """The names and the chart are laid out apart: the spaces between the groups must be the same in both."""
+    stage.begin(body=lambda t: BODY)
+    page = show()
+    comes(page, lambda: value_names(page), ["Heart rate", "Breathing"] + HEADS)
+    for zoomed in (False, True):
+        if zoomed:
+            zoomed_heart(page)
+        page.wait_for_timeout(120)
+        tops = page.evaluate("""["rows", "values"].flatMap((id) => { const top = document.getElementById(id).getBoundingClientRect().top;
+            return drawn(id).map((r) => [r.name, r.label.getBoundingClientRect().top - top - r.top, r.label.getBoundingClientRect().height - r.high]); })""")
+        assert len(tops) == 18 and all(abs(a) < 0.6 and abs(b) < 0.6 for _, a, b in tops), tops
+
+
+@pytest.mark.parametrize("body, range_, name, value, low, high", [
+    (m.PageBody(rate(210.0, 1.0)), "90 to 240 a minute", "Heart rate", 210, 90, 240),
+    (m.PageBody(rate(148.0, 1.5)), "90 to 180 a minute", "Heart rate", 148, 90, 180),  # the band alone leaves it
+    (m.PageBody(rate(147.0, 1.5)), "90 to 150 a minute", "Heart rate", 147, 90, 150),
+    (m.PageBody(rate(85.0, 1.0)), "60 to 150 a minute", "Heart rate", 85, 60, 150),
+    (m.PageBody(None, rate(62.0, 0.5)), "10 to 70 a minute", "Breathing", 62, 10, 70),
+    (m.PageBody(None, rate(8.0, 6.0)), "0 to 50 a minute", "Breathing", 8, 0, 50),  # no rate is below 0
+])
+def test_a_rate_outside_the_range_widens_it_and_is_drawn_whole(stage, show, body, range_, name, value, low, high):
+    stage.begin(body=lambda t: body)
+    page = show()
+    comes(page, lambda: notes(page)[:1], [range_])
+    page.wait_for_timeout(120)
+    times = [stage.at(-40 + k * 0.5) for k in range(20)]
+    assert set(map(line_or, colors(page, "values", value_y(page, name, value, low, high), *times))) == {PAPER}
+    top, foot = value_y(page, name, high, low, high), value_y(page, name, low, low, high)
+    assert set(colors(page, "values", top - 1, *times)) == {GROUND}, "nothing is cut at the top"
+    assert set(colors(page, "values", foot + 1, *times)) == {GROUND}
+
+
+def test_the_range_goes_back_after_a_minute_that_fits(stage, show):
+    """Wide as long as one high value is in the minute drawn, and no longer."""
+    stage.begin(body=lambda t: m.PageBody(rate(210.0 if t < -30 else 120.0)))
+    page = show()
+    comes(page, lambda: notes(page)[:1], ["90 to 240 a minute"])
+    # Asked for the minutes that begin with the last high step, 4399, and with the one after it: no clock has a say.
+    ranges = page.evaluate("[4399, 4400].map((first) => ownRange(rows.find((r) => r.key === 'body:heart'), first * STEP))")
+    assert ranges == [{"low": 90, "high": 240}, {"low": 90, "high": 150}]
+    # And as time goes on by itself: the high value leaves the minute 10 s from the start.
+    stage.begin(body=lambda t: m.PageBody(rate(210.0 if t < -50 else 120.0)))
+    page = show()
+    comes(page, lambda: notes(page)[:1], ["90 to 150 a minute"], seconds=10 + PATIENCE_S)
+    page.wait_for_timeout(120)
+    assert line_or(colors(page, "values", value_y(page, "Heart rate", 120, 90, 150), stage.at(-20))[0]) == PAPER
+
+
+def test_both_rates_rows_zoom_and_hide_while_their_gaps_go_on(stage, show):
+    stage.begin(body=lambda t: BODY if t < -20 else m.PageBody(no_rate(4), no_rate(6)))
+    page = show()
+    comes(page, lambda: value_names(page), ["Heart rate", "Breathing"] + HEADS)
+    zoomed_heart(page)
+    comes(page, lambda: ends(page), ["129 a minute", "119 a minute"])
+    assert row_height(page, "Heart rate") == 120 and len(notes(page)) == 4, "open, the range stands at its ends alone"
+    page.focus("[aria-label='Show Breathing']")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    comes(page, lambda: ends(page), ["34 a minute", "28 a minute"])
+    assert row_height(page, "Heart rate") == 30 and row_height(page, "Breathing") == 120
+    page.keyboard.press("Escape")
+    assert row_height(page, "Breathing") == 30 and notes(page)[:2] == ["90 to 150 a minute", "10 to 50 a minute"]
+    zoomed_heart(page)
+    for name in ("Heart rate", "Breathing"):
+        page.click(f"[aria-label='Show {name}']")
+    assert value_names(page) == HEADS and text(page, "#hidden-count") == "2 rows hidden"
+    page.wait_for_timeout(120)
+    gaps = text(page, "#gaps")
+    assert "Heart rate nothing found: is it on the animal?" in gaps and "Breathing unsteady" in gaps
+    assert said_rates(page) == ["Heart not measured, nothing found: is it on the animal?", "Breath not measured, unsteady"]
+    # Kept for the next visit, by the sensors' names; and the minute before is there again.
+    page.reload()
+    comes(page, lambda: text(page, "#hidden-count"), "2 rows hidden")
+    page.click("#show-all")
+    comes(page, lambda: value_names(page), ["Heart rate", "Breathing"] + HEADS)
+    page.wait_for_timeout(120)
+    assert line_or(colors(page, "values", value_y(page, "Heart rate", 124, 90, 150), stage.at(-30))[0]) == PAPER
+    assert colors(page, "values", value_y(page, "Heart rate", 120, 90, 150), stage.at(-10)) == [AMBER_SOFT]
+
+
+def test_a_missing_step_is_a_gap_in_the_rates_and_silence_leaves_none_standing(stage, show):
+    stage.begin(body=lambda t: BODY, missing=lambda t: -30 <= t < -27)
+    page = show()
+    comes(page, lambda: said_rates(page), ["Heart 124 a minute, ± 3", "Breath 31 a minute, ± 2"])
+    for name, middle, low, high in (("Heart rate", 120, 90, 150), ("Breathing", 30, 10, 50)):
+        y = value_y(page, name, middle, low, high)
+        assert set(colors(page, "values", y, *(stage.at(-29.7 + k * 0.2) for k in range(13)))) == {AMBER_SOFT}
+    assert re.search("Heart rate, Breathing, Head no data", text(page, "#gaps"))
+    stage.end()
+    comes(page, lambda: said_rates(page), ["Heart not measured, no data", "Breath not measured, no data"])
+
+
+def test_a_sensor_set_up_later_gets_its_place_and_one_taken_away_loses_it(stage, show):
+    stage.begin(body=lambda t: m.PageBody(None, rate(31.0)))
+    page = show()
+    comes(page, lambda: value_names(page), ["Breathing"] + HEADS)
+    stage.begin(body=lambda t: BODY, first=-1.0)
+    comes(page, lambda: value_names(page), ["Heart rate", "Breathing"] + HEADS)
+    assert page.locator("#shares .kv").count() == 15
+    stage.begin(first=-1.0)
+    comes(page, lambda: value_names(page), HEADS)
+    assert page.locator("#shares .kv").count() == 13 and page.locator("#rates").is_hidden()
+
+
 # ---- Zooming a row, and hiding one ------------------------------------------------------------------------------------
 
 
@@ -1763,6 +1993,16 @@ def test_the_session_has_what_the_page_must_show(session):
     heads = [s.head for s in session.steps]
     assert {(h.state, h.side) for h in heads} >= {(0, None), (0, "left"), (2, None), (2, "left")} and all(h.provisional for h in heads)
     assert {o.why for s in session.steps if s.head.state == 0 for o in s.states[2].out} == {11}, "a head too rough to say"
+    hearts, breaths = ([getattr(s.body, n) for s in session.steps] for n in ("heart", "breath"))
+    assert {r.why for r in hearts} == {0} and {r.why for r in breaths} == {0, 6, 7}
+    assert max(r.rate for r in hearts) - min(r.rate for r in hearts) > 8, "it drifts"
+    assert all(90 < r.rate - 2 * r.rate_error and r.rate + 2 * r.rate_error < 150 for r in hearts), "the sketch's range holds it"
+    assert max(r.rate_error for r in hearts) > 4 * min(r.rate_error for r in hearts), "a wide band for a while"
+    for reward in mock.REWARDS:
+        after = [s.body.breath.why for s in session.steps if reward + 0.5 <= s.lab_us / 1e6 < reward + 3]
+        assert set(after) <= {6}, "no breath is found after a reward"
+    share = session.console_at(mock.SECONDS, 0)["recording"]["body_not_measured_percent"]
+    assert share["heart"] < share["breath"]
     numbers = [s.step for s in session.steps]
     assert sorted(b - a - 1 for a, b in zip(numbers, numbers[1:]) if b - a > 1) == [20, 60], "gaps of 1 s and 3 s"
     dry = session.console_at(130, 0)["not_drinking"]["spans"][0]
@@ -1770,9 +2010,19 @@ def test_the_session_has_what_the_page_must_show(session):
     assert dry["from_us"] < dry["to_us"] and not any(dry["from_us"] <= at < dry["to_us"] for at in licks)
 
 
+def test_the_session_without_sensors_has_neither_rate(session, monkeypatch):
+    bare = mock.make(sensors=False)
+    assert {s.body for s in bare.steps} == {m.PageBody()}
+    assert [replace(s, body=m.PageBody()) for s in session.steps] == bare.steps, "and nothing else is changed by it"
+    assert bare.console_at(100, 0)["recording"]["body_not_measured_percent"] == {}
+    asked = []
+    monkeypatch.setattr(mock, "serve", lambda port, from_s, sensors: asked.append(sensors) or 0)
+    assert mock.main(["--serve"]) == mock.main(["--serve", "--no-sensors"]) == 0 and asked == [True, False]
+
+
 def test_the_folder_plays(session, tmp_path, monkeypatch):
     few = replace(session, steps=session.steps[:40], points=session.points[:40])
-    monkeypatch.setattr(mock, "make", lambda: few)
+    monkeypatch.setattr(mock, "make", lambda sensors: few)
     assert mock.main([str(tmp_path / "out")]) == 0
     store = Store(load_settings(mock.FIXTURES / "page.toml"))
     for item in FolderSource(tmp_path / "out", float("inf")):

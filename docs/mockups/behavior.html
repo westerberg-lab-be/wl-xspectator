@@ -23,8 +23,8 @@
 <main class="main">
 
 <section class="panel glass" aria-label="State">
-<div class="top"><div class="now" id="chips"></div><div class="legend" id="key"></div></div>
-<p class="sub words" id="words"></p>
+<div class="state-top" id="state-top"><div class="now"><div class="now" id="chips"></div><div id="rates" hidden></div></div>
+<p class="sub words" id="words"></p><div class="legend" id="key"></div></div>
 <div class="chartbox">
 <span class="lab lit">Whole session</span><canvas id="session" class="strip" role="img" aria-label="the state over the whole session"></canvas>
 <span></span><div class="axis" id="session-axis"><span class="start"></span><span class="mid"></span><span class="end">now</span></div>
@@ -44,7 +44,7 @@
 <span></span><div class="marks" id="marks"></div>
 <span class="lab lit">State</span><canvas id="state" class="strip pick" role="img" aria-label="the state over the last minute"></canvas>
 <div class="scroll" id="scroll"><div class="labels" id="labels"></div><canvas id="rows" class="pick" role="img" aria-label="each signal over the last minute"></canvas></div>
-<div class="scroll" id="value-box" hidden><div class="labels" id="value-labels"></div><canvas id="values" class="pick" role="img" aria-label="the head’s turn, nod and tilt over the last minute"></canvas></div>
+<div class="scroll" id="value-box" hidden><div class="labels" id="value-labels"></div><canvas id="values" class="pick" role="img"></canvas></div>
 <div class="gone"><span id="hidden-count" role="status"></span><button id="show-all" hidden>Show all</button></div><div class="axis" id="axis"><span class="start">1 min ago</span><span class="mid">30 s</span><span class="end">now</span><b id="ago" hidden></b></div>
 </div>
 </section>

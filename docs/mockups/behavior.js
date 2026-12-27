@@ -35,6 +35,12 @@ const NO_ANSWER = 90, NO_LAB_TIME = 91;  // the page's own whys, of what wl-xcon
 const WHY = {1: "no picture from the camera", 2: "the lamp is not right", 3: "the model is missing", 4: "no sound input",
   5: "not calibrated", 6: "not set up", 7: "points unsure", 8: "no data", 9: "learning its usual",
   10: "hidden by the stereoscope", 11: "too rough", [NO_ANSWER]: "no answer from wl-xcon", [NO_LAB_TIME]: "lab time unknown"};
+// Why a rate of the body is not measured. These numbers are the body message's own: a 6 is another thing here than above.
+const BODY_WHY = {1: "sensor box not heard", 2: "input not in use", 3: "sync signal missing", 4: "nothing found: is it on the animal?",
+  5: "signal too large", 6: "unsteady", 7: "starting", [NO_DATA]: WHY[NO_DATA]};
+/** The body's sensors, by their keys in a step's `body`. `own` is the range a row starts at, `grow` the steps it widens in. */
+const SENSORS = [{key: "heart", short: "Heart", name: "Heart rate", own: {low: 90, high: 150}, grow: 30, least: 10},
+  {key: "breath", short: "Breath", name: "Breathing", own: {low: 10, high: 50}, grow: 10, least: 5}];
 const LINKS = [["hand", "wrist"], ["wrist", "elbow"], ["elbow", "shoulder"], ["shoulder", "hip"], ["hip", "foot"]]
   .flatMap(([a, b]) => ["_l", "_r"].map((s) => [a + s, b + s])).concat([["shoulder_l", "shoulder_r"], ["hip_l", "hip_r"]]);
 
@@ -54,6 +60,7 @@ let page = null;         // /table's answer, once there is a table
 let steps = new Map();   // number -> step, a little more than the last minute
 let newest = null, newestAt = 0;  // the newest step, and when it came (performance.now): of a table before, its times alone hold
 let free = null;         // whether the head is free, as the newest step said it, kept until one says otherwise; null: none has yet
+let worn = [];           // those of SENSORS that are set up on this rig, as the newest step said it, kept like `free`
 let runs = [];           // the whole session as this page saw it: {from, to, on: [states], why: [3 whys]}, axis time
 let basis = null;        // lab time less axis time
 let ahead = null;        // axis time less this browser's steady clock, from the live steps
@@ -68,6 +75,8 @@ const fresh = (at) => performance.now() - at < 3500;
 const toLab = (at) => basis === null ? null : at + basis;
 /** The newest step to read signals, states and the head from: null until one of this table has come. */
 const current = () => newest !== null && newest.table_id === page.table.table_id ? newest : null;
+/** The same, or null once it is too old to say what is now. */
+const heard = (now) => present() === null || now - (newest.step + 1) * STEP > LATE ? null : current();
 const labKnown = () => newest !== null && newest.lab_us !== 0;
 
 /** The present, axis time; null while nothing says where it is. */
@@ -113,6 +122,7 @@ function keep(step) {
     if (newest === null || step.step > newest.step) newestAt = performance.now();  // reading it again does not make it new
     newest = step;
     free = step.head !== null;
+    worn = SENSORS.filter(({key}) => step.body[key] !== null);
     if (step.lab_us) basis = step.lab_us - step.step * STEP;
   }
 }
@@ -354,6 +364,8 @@ function upright(c, x, height, color, width, dash) {
 /** The rows of the last minute, in order, hidden ones too: {key, name, group, chart, says(step) -> [state, why], signal's `i`
  *  or a value's `read`, ...}. `key` is what the browser keeps. While drawn a row has its `top` and `high` in its chart. */
 let rows = [];
+let laid = "";  // what of the rig they were laid out for
+const fitted = () => [headFree(), ...worn.map((s) => s.key)].join();
 const drawn = (chart) => rows.filter((r) => r.chart === chart && !hidden.has(r.key));
 const highOf = (row) => zoomed && zoomed.key === row.key ? OPEN : row.chart === "rows" ? ROW : HIGH;
 
@@ -364,32 +376,60 @@ const degrees = (axis, v) => { const n = Math.abs(Math.round(v)); return `${n}°
 /** An error is never said to be 0: that would be "exact". */
 const angleWords = (axis, [value, error]) => `${degrees(axis, value)} ± ${Math.max(1, Math.round(error))}°`;
 
-/** A value's row: `read(step)` gives [value, its error] or null. Heart rate and breathing will be more of these. */
+/** A value's row: `read(step)` gives [value, its error] or null; `own` is its range, `about` what its gaps are named by. */
 const headRows = () => HEAD_ANGLES.map(([name, , , across], axis) => ({
-  key: `head:${name}`, name: `Head ${name}`, about: "Head", group: "head", chart: "values", own: {low: -45, high: 45}, least: 4, finest: 1, note: `45° ${across}`,
+  key: `head:${name}`, name: `Head ${name}`, about: "Head", group: "head", chart: "values", angle: true, own: {low: -45, high: 45}, least: 4, finest: 1, note: `45° ${across}`,
   says: (step) => step.head ? [step.head.state, step.head.why] : [UNKNOWN, NO_DATA],
   read: (step) => step.head && step.head.deg ? [signed(axis, step.head.deg[axis]), step.head.deg_error[axis]] : null,
   words: (pair) => angleWords(axis, pair), end: (v) => degrees(axis, v)}));
 
+/** Twice the error, rounded up: never "± 0". */
+const rateWords = ([rate, error]) => [String(Math.round(rate)), `a minute, ± ${Math.max(1, Math.ceil(2 * error))}`];
+const rateRange = ({low, high}) => `${low} to ${high} a minute`;
+
+const bodyRows = () => worn.map(({key, name, own, grow, least}) => ({
+  key: `body:${key}`, name, about: name, group: "body", chart: "values", own, grow, least, finest: 1, limits: [0, Infinity],
+  note: rateRange(own), whys: BODY_WHY,
+  says: (step) => step.body[key] ? [step.body[key].state, step.body[key].why] : [UNKNOWN, NO_DATA],
+  read: (step) => step.body[key] && step.body[key].rate !== null ? [step.body[key].rate, step.body[key].rate_error] : null,
+  words: (pair) => rateWords(pair).join(" "), end: (v) => `${Math.round(v)} a minute`}));
+const whyOf = (row, why) => (row.whys || WHY)[why];
+
 const signalRows = () => page.table.signals.map(({name, line}, i) => ({
   key: `signal:${name}`, name: page.signals[i].label, group: page.signals[i].group, chart: "rows", i, level: line === "level", line,
-  least: line === "level" ? 2 : 0.1, finest: line === "level" ? 1 : 0.01, says: (step) => step.signals[i],
+  limits: line === "confidence" ? [0, 1] : null, least: line === "level" ? 2 : 0.1, finest: line === "level" ? 1 : 0.01, says: (step) => step.signals[i],
   read: (step) => line === "none" || step.signals[i][2] === null ? null : [step.signals[i][2], 0],
   end: (v, unit) => line === "level" ? `${Math.round(v)} dB`.replace("-", "−") : v.toFixed(unit < 0.1 ? 2 : 1)}));
 
-/** The range that holds everything `row` shows of the last minute, error and all, in round steps; null for no value. */
-function rangeOf(row, from) {
+/** The lowest and the highest `row` shows of the last minute, twice the error included; null for no value. */
+function extent(row, from) {
   let low = Infinity, high = -Infinity;
   for (let number = Math.floor(from / STEP); newest && number <= newest.step; ++number) {
     const step = steps.get(number), pair = step && row.read(step);
     if (pair) { low = Math.min(low, pair[0] - 2 * pair[1]); high = Math.max(high, pair[0] + 2 * pair[1]); }
   }
-  if (low > high) return null;
+  return low > high ? null : {low, high};
+}
+
+/** The range a row that is not zoomed is drawn in. A rate's grows in whole steps, so that nothing of the last minute is cut, and
+ *  so goes back once everything has fitted the smaller one for a whole minute. No rate is below 0: a band is cut there. */
+function ownRange(row, from) {
+  const held = row.grow && extent(row, from);
+  if (!held) return row.own;
+  const steps = (beyond) => Math.max(0, Math.ceil(beyond / row.grow)) * row.grow;
+  return {low: Math.max(0, row.own.low - steps(row.own.low - held.low)), high: row.own.high + steps(held.high - row.own.high)};
+}
+
+/** The range that holds all of that in round steps, for the zoom; null for no value. */
+function rangeOf(row, from) {
+  const held = extent(row, from);
+  if (!held) return null;
+  const {low, high} = held;
   const rough = Math.max(high - low, row.least) / 10, ten = 10 ** Math.floor(Math.log10(rough));
   const unit = Math.max(row.finest, [1, 2, 5, 10].map((n) => n * ten).find((u) => u >= rough * 0.999));
   let first = Math.floor(low / unit + 1e-6), end = Math.ceil(high / unit - 1e-6);
   while ((end - first) * unit < row.least * 0.999) { --first; ++end; }
-  if (row.line === "confidence") { first = Math.max(first, 0); end = Math.min(end, Math.round(1 / unit)); }
+  if (row.limits) { first = Math.max(first, row.limits[0]); end = Math.min(end, Math.round(row.limits[1] / unit)); }
   return {low: first * unit, high: end * unit, unit};
 }
 
@@ -411,7 +451,8 @@ function drawChart(chart, from, now) {
   const list = drawn(chart), [c, width, height] = sized($(chart), list.length ? last(list).top + last(list).high : 0);
   const at = (t) => (t - from) / MINUTE * width;
   for (const row of list) {
-    const range = zoomed && zoomed.key === row.key ? zoomRange(row, from) : undefined;
+    const open = zoomed && zoomed.key === row.key, range = open ? zoomRange(row, from) : ownRange(row, from);
+    if (row.grow && !open) say(row.label.querySelector("small"), rateRange(range));
     c.save();
     c.beginPath();
     c.rect(0, row.top, width, row.high);
@@ -470,13 +511,13 @@ function drawSignal(c, row, at, width, from, range) {
   c.stroke(trace);
 }
 
-/** A value as a line in a gray band of twice its error, over a dashed zero. */
+/** A value as a line in a gray band of twice its error; an angle's over a dashed zero. */
 function drawValue(c, row, at, width, from, range) {
   const {top, high} = row, {low, high: most} = range || row.own, middle = top + high / 2;
   const y = (v) => top + high - 2 - Math.max(0, Math.min(1, (v - low) / (most - low))) * (high - 4);
   c.fillStyle = GROUND;
   c.fillRect(0, top, width, high);
-  if (range !== null && low <= 0 && most >= 0) {
+  if (row.angle && range !== null && low <= 0 && most >= 0) {
     const zero = new Path2D(), at0 = Math.floor(y(0)) + 0.5;
     zero.moveTo(0, at0);
     zero.lineTo(width, at0);
@@ -504,7 +545,7 @@ function drawValue(c, row, at, width, from, range) {
   };
   for (let number = Math.floor(from / STEP); newest && number <= newest.step; ++number) {
     const step = steps.get(number), pair = step && row.read(step);
-    if (!pair || (run.length && Math.abs(pair[0] - last(run)[1]) > 180)) end();  // from 180 left to 180 right is one way round
+    if (!pair || (row.angle && run.length && Math.abs(pair[0] - last(run)[1]) > 180)) end();  // from 180 left to 180 right is one way round
     if (pair) run.push([Math.max(0, at((number + 0.5) * STEP)), ...pair]);
   }
   end();
@@ -546,7 +587,7 @@ function drawMarks(marks, from, width) {
 let stateStretches = [], sessionStretches = [], shownFrom = 0, sessionFrom = 0, shownNow = 0;
 
 function draw() {
-  if (headFree() !== rows.some((r) => r.chart === "values")) layRows();
+  if (laid !== fitted()) { layRows(); layShares(); }
   const now = present();
   const at = now === null ? 0 : now;
   const from = at - MINUTE;
@@ -573,6 +614,7 @@ function draw() {
   sayAxis(line, width, at);
   sayStates(last(pieces), pieces, at);
   sayGaps();
+  sayRates(at);
   sayHead(at);
   sayCameras(at);
 }
@@ -616,7 +658,7 @@ function phrases(box, parts) {
 
 /** Words of two lines take their room from the spaces around them, so that the cameras stay in the window. */
 function tighten() {
-  const panel = $("words").parentElement;
+  const panel = $("words").closest(".panel");
   panel.classList.remove("tight");
   panel.classList.toggle("tight", $("words").clientHeight > 20);
 }
@@ -659,6 +701,25 @@ function judgedWithout(i) {
 
 /** Restless as last judged, of `lately`. */
 const lastJudged = () => lately().map((s) => s.states[1]).find((s) => s.usual.length);
+
+/** The rates now, beside the state's badge. What is not measured is so at once, with its reason. */
+function sayRates(now) {
+  const step = heard(now), parts = worn.map(({key, short}) => {
+    const {why, rate, rate_error} = step && step.body[key] || {why: NO_DATA, rate: null};
+    return rate === null ? [`${short} not measured, ${BODY_WHY[why]}`] : [short, ...rateWords([rate, rate_error])];
+  });
+  const box = $("rates"), text = JSON.stringify(parts);
+  if (box.dataset.said === text) return;
+  box.dataset.said = text;
+  box.replaceChildren(...parts.map(([words, rate, rest]) => {
+    const part = make("span", rate ? "rate" : "rate out");
+    if (rate) part.append(make("span", "", words), make("b", "", rate), make("span", "", rest)); else part.append(words);
+    return part;
+  }));
+  box.hidden = !parts.length;
+  $("state-top").classList.toggle("rated", parts.length > 0);
+  tighten();
+}
 
 /** From when its "today" counts, if that was after the session's first minute; else "". */
 function todayFrom() {
@@ -746,20 +807,19 @@ function sayStates(piece, pieces, now) {
   say($("model"), own === false ? "Not this animal’s own model" : "This animal’s own model: not known");
   warn($("hours"), known ? `${known.hours_left} h` : "not known", !known);
   warn($("files"), known ? String(known.files_waiting) : "not known", !known);
-  page.signals.forEach((signal, i) => {
-    const shares = known && known.not_measured_percent, share = shares && Object.hasOwn(shares, signal.name) ? shares[signal.name] : undefined;
-    const node = $("shares").children[i].lastChild;
+  shares.forEach(({of, name, node}) => {
+    const held = known && known[of], share = held && Object.hasOwn(held, name) ? held[name] : undefined;
     warn(node, share === undefined ? "not known" : `${share.toFixed(1)} %`, share === undefined || share >= 5);
   });
 }
 
 /** Why rows of the last minute are amber, in words: the signals of each reason together, a hidden one always by its name. */
 function sayGaps() {
-  const by = new Map(), heads = new Map(), parts = [];
+  const by = new Map(), values = new Map(), parts = [];
   for (const row of rows) {
     const gap = row.pieces.filter((p) => p.key === "gap").pop();
     if (!gap) continue;
-    if (row.about) heads.set(gap.why, row.about);
+    if (row.about) values.set(whyOf(row, gap.why), new Set(values.get(whyOf(row, gap.why))).add(row.about));
     else by.set(gap.why, [...(by.get(gap.why) || []), row]);
   }
   if (!labKnown()) parts.push(["", "Lab time unknown: no reward lines"]);
@@ -771,7 +831,7 @@ function sayGaps() {
     const named = first.slice(0, out.length > 3 ? Math.max(2, away) : out.length).map((r) => r.name), more = out.length - named.length;
     parts.push([all ? "All signals" : more ? `${named.join(", ")} and ${more} more` : named.join(", "), WHY[why]]);
   }
-  for (const [why, about] of heads) parts.push([about, WHY[why]]);
+  for (const [why, about] of values) parts.push([[...about].join(", "), why]);
   phrases($("gaps"), parts);
 }
 
@@ -857,7 +917,7 @@ function sayHead(now) {
   $("head").hidden = !headFree();
   $("eyes").hidden = free !== false;  // no step yet: neither is claimed, for a free head has no eye tracker
   if (!headFree()) return;
-  const step = current(), silent = step === null || present() === null || now - (newest.step + 1) * STEP > LATE;
+  const step = heard(now), silent = step === null;
   const {state, why, deg, deg_error, provisional, side} = silent ? {state: UNKNOWN, why: NO_DATA, side: null} : step.head;
   const known = state !== UNKNOWN, rough = known && tooRough(step.states[2]), away = known && step.states[2].state === ON;
   const pill = $("head-pill");
@@ -1156,20 +1216,21 @@ function rowLabel(row) {
   return label;
 }
 
-/** Lays out the rows that are not hidden. Called again when the table, the zoom, what is hidden or the head's being free
- *  changes. The row that had the keyboard's focus keeps it, or passes it to the one that stands there now; after the last
+/** Lays out the rows that are not hidden. Called again when the table, the zoom, what is hidden or what the rig has (a free
+ *  head, a sensor of the body) changes. The row that had the keyboard's focus keeps it, or passes it to the one that stands there now; after the last
  *  one it goes to "Show all". */
 function layRows() {
   const controls = () => [...$("minute").querySelectorAll(".labels input, .labels button")];
   const held = document.activeElement, focus = controls().indexOf(held), kept = focus < 0 ? null : rows.find((r) => r.label && r.label.contains(held));
-  rows = [...signalRows(), ...(headFree() ? headRows() : [])];
+  rows = [...signalRows(), ...bodyRows(), ...(headFree() ? headRows() : [])];
+  laid = fitted();
   if (zoomed && !rows.some((r) => r.key === zoomed.key)) zoomed = null;
   for (const row of rows) row.pieces = [];
   for (const chart of ["rows", "values"]) {
     let top = 0, before = null;
     $(chart === "rows" ? "labels" : "value-labels").replaceChildren(...drawn(chart).map((row) => {
       row.label = rowLabel(row);
-      if (before && row.group !== before.group) { top += GROUP; row.label.classList.add("apart"); }
+      if (before && row.group !== before.group) { top += GROUP + (chart === "values" ? BETWEEN : 0); row.label.classList.add("apart"); }
       else if (before && chart === "values") top += BETWEEN;
       row.top = top;
       row.high = highOf(row);
@@ -1181,7 +1242,8 @@ function layRows() {
   const signals = drawn("rows"), many = signals.length > MOST_ROWS;
   const all = controls();
   $("value-box").hidden = !drawn("values").length;
-  $("value-key").hidden = !headFree();
+  $("values").setAttribute("aria-label", `over the last minute: ${drawn("values").map((r) => r.name).join(", ")}`);
+  $("value-key").hidden = !rows.some((r) => r.chart === "values");
   $("scroll").classList.toggle("many", many);
   if (many) {  // room for the first 16, and for a zoomed one wherever it is
     const end = signals[MOST_ROWS - 1], beyond = signals.slice(MOST_ROWS).some((r) => r.high === OPEN);
@@ -1198,10 +1260,14 @@ function layRows() {
   if (next) next.focus({preventScroll: true});
 }
 
+let shares = [];  // {of: its list in wl-xcon's answer, name: its name there, node: where it is said}
+/** The signals' shares and the body's, in two lists: a signal may be called "heart" too. */
 function layShares() {
-  $("shares").replaceChildren(...page.signals.map((signal) => {
+  const lines = [...page.signals.map((s) => ["not_measured_percent", s.name, s.label]), ...worn.map((s) => ["body_not_measured_percent", s.key, s.name])];
+  shares = lines.map(([of, name]) => ({of, name, node: make("span", "num", "not known")}));
+  $("shares").replaceChildren(...lines.map(([, , label], i) => {
     const row = make("div", "kv");
-    row.append(make("span", "", signal.label), make("span", "num", "not known"));
+    row.append(make("span", "", label), shares[i].node);
     return row;
   }));
 }
@@ -1233,7 +1299,7 @@ function pointed(event) {
   if (!p) return "";
   const step = steps.get(Math.floor(at / STEP)), pair = row.words && step && row.read(step);
   if (pair) return `${row.name}: ${row.words(pair)}${basis === null ? "" : `, ${clock(toLab(at), false)}`}`;
-  return `${row.name}: ${{on: "on", off: "off", short: `a short gap, ${WHY[p.why]}`, gap: `not measured, ${WHY[p.why]}`}[p.key]}${times(p)}`;
+  return `${row.name}: ${{on: "on", off: "off", short: `a short gap, ${whyOf(row, p.why)}`, gap: `not measured, ${whyOf(row, p.why)}`}[p.key]}${times(p)}`;
 }
 
 $("key").replaceChildren(...["calm", ...ORDER, "not_measured"].map((s) => {

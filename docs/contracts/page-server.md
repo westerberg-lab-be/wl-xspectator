@@ -63,6 +63,8 @@ address only in `connect-src`.
 - **Nothing after the newest step is filled.** If the steps stop arriving, the last ones stay: a page must judge silence
   by what arrives on `/live`. **Until a step has come there, it calls nothing in `/steps` the present:** the state now is
   not measured. It does not ask the browser's clock, which may be wrong.
+- Whether a sensor of the body is set up is what the newest step says: a page gives one that is `null` there no place at all, and
+  shows one that is there and not measured as such, with its reason (`page-message.md`, "The rates": a list of its own).
 
 ### `/live`
 
