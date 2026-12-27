@@ -116,6 +116,12 @@ third_party:
     why: >-
       Tests only: opens the behavior page's mock-up in an installed Chrome, or
       its own Chromium, and checks its text, colors and layout.
+  - name: ngspice
+    constraint: ">=47"
+    why: >-
+      Offline only: tools/simulate_lamp.py simulates the behavior lamp's two
+      current limits and their faults, and tests/test_lamp_limits.py runs a few
+      of them where it is installed. 47 is the version the tables were made with.
   - name: pytest
     constraint: ">=8"
     why: The Python tests. Tests only.

@@ -78,6 +78,13 @@ CI's `gpu-build` job pins: the newest there on 2026-12-19, by the repository's p
 - **OpenCV** (`opencv-python-headless`, installed with DeepLabCut as its dependency) — `tools/export_onnx.py` reads
   each frame with it to refuse a frame that is not gray. License: below.
 
+- **ngspice** (`>=47`; 47 here) — simulates the behavior lamp's current limits (`tools/simulate_lamp.py`); `tests/test_lamp_limits.py`
+  runs a few of those faults and skips them where it is missing, as in CI. A program of its own that the tool calls: nothing of it is
+  linked, copied here or given away. License: Modified BSD for its own code, by its `COPYING` (Homebrew's install of 47, read 2026-12-27),
+  which lists parts under others: LGPLv2 (`src/maths/KLU`, `src/frontend/numparam`, `src/tclspice.c`), MPLv2.0 (`src/osdi`), GPLv2 or newer
+  (`src/xspice/icm/table`). **Copyleft parts: the PI's yes for this repository is not on record yet** (wl-xmultitap's record says the PI
+  approved it there on 2026-12-19, as a tool its tests run).
+
 ## The calibration tool (`tools/calibrate.py`; its own extra, `calibrate`; offline, its tests in CI)
 
 - **OpenCV** (`opencv-python-headless==5.1.0.95`) — `wl_xspectator/calibrate.py` finds the printed board's corners with it,
