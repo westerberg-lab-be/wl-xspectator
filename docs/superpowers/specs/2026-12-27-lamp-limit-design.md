@@ -19,7 +19,7 @@ From the maker's pages (docs.baslerweb.com, "Basler Light" of revision 05 and la
 
 - **One line does both modes:** short pulses are flashes, held on is steady light. There is no mode line. Steady light is what the current limit lets through, so **the limit is the steady level.**
 - **Not taken over:** the maker's own data protocol on pin 3 (SLP), by which a camera finds and dims a light. No setting from outside can change our lamp's light.
-- **At the eye box the socket stays the M12 B-coded** (the PI, 2026-12-27), which nothing else in the lab uses; the lead goes from it to an M8 with 4 pins at the lamp. A 4-pin M8 at the box is not used, since the lab's sensors have that plug and would get 24 V.
+- **At the eye box the socket stays the M12 B-coded** (the PI, 2026-12-27), which nothing else in the lab uses; the lead goes from it to an M8 with 4 pins at the lamp. A 4-pin M8 at the box is not used, since a sensor's plug could have fitted and got 24 V. (The lab's list is to keep the 4-pin M8 for lamps alone, from 2026-12-27 on.) Pins at the box: 1 = 24 V, 2 = trigger, 3 = ground, 4 = empty, 5 = ground in the box and open in the lead. The lead is labeled at both ends.
 - **A real Basler light in its place** lacks the second limit and was found at 850 nm only, not 940. It is another lamp, and closes the release until the PI has seen it measured.
 
 ## 2. The idea: limit the current that goes into the lamp
@@ -82,7 +82,8 @@ eight LEDs aimed at the eyes: **33 W/m² for each ampere typical, 43 at worst.**
 brightest grade at 60 cm, with the eye lamp at 70. The eye lamp's later levels keep both figures, with the limit at 0.38 A. The light is measured at the eyes' place, in both modes and with the trigger held on, before any animal.
 
 ## 6. Still open
-- **Steady mode at the eye box:** its circuit that ends each flash must let the trigger stay on in steady mode. If that choice fails, the limit still holds. Settled with wl-xgaze.
+- **Steady mode at the eye box, as wl-xgaze plans it:** the trigger comes from the circuit that ends each flash, unless a second, separate signal allows "held on". That signal rests at off, has its own guard and is set only before a session. If it fails on, the limits hold. The box cuts the supply when the trigger is high and should not be.
+- **Capacitors straight across 24 V:** ceramic ones with soft ends, away from screws and edges (the lab's rule); how hot a cracked one gets at the current that limit 1 lets through is worked out.
 - The value of the limits (one resistor each), after measuring, and the capacitor.
 - **A fuse that switches off is not a limit that holds.** Either is safe, but one that trips at a harmless peak makes the pictures dark. Which it is, and how it comes back, is settled with wl-xgaze.
 - A reading of the lamp's real current, so that a failed limit is noticed (wl-xgaze's XY-046).
