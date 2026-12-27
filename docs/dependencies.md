@@ -85,6 +85,13 @@ CI's `gpu-build` job pins: the newest there on 2026-12-19, by the repository's p
   (`src/xspice/icm/table`). **Copyleft parts: the PI's yes for this repository is not on record yet** (wl-xmultitap's record says the PI
   approved it there on 2026-12-19, as a tool its tests run).
 
+- **KiCad** (`>=10`; 10.0.5 here) — opens the behavior lamp's board (`hardware/lamp-driver/`); its `kicad-cli` checks the schematic in
+  `tests/test_lamp_schematic.py`, which skips where it is missing, as in CI. A program of its own that the tests call: nothing of it is
+  linked or given away. The board's symbols are our own; the schematic names KiCad's footprints and copies none, which the layout will.
+  License: **GPL version 3 or later** for the program, CC-BY-SA 4.0 for its libraries, by the project's page (`kicad.org/about/licenses`,
+  read 2026-12-27); the installed app carries no license file of its own that was found, and whether the libraries' license reaches a finished
+  board was not read (UNVERIFIED). **Copyleft: it needs the PI's yes for this repository, which is not on record.**
+
 ## The calibration tool (`tools/calibrate.py`; its own extra, `calibrate`; offline, its tests in CI)
 
 - **OpenCV** (`opencv-python-headless==5.1.0.95`) — `wl_xspectator/calibrate.py` finds the printed board's corners with it,

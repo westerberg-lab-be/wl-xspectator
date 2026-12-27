@@ -1,11 +1,11 @@
 # The behavior lamp's driver: every connection, written by hand from
 # docs/superpowers/specs/2026-12-27-lamp-circuit.md (at bd06c5f), sections 2 and 8, BEFORE the schematic was drawn;
-# changed by hand again, before the drawing, for the surge change (at 108b26f, whose text says it only in tools/simulate_lamp.py) and for section 8b.
+# changed by hand again, before the drawing, for the surge parts (section 2 at 314503d, read against this list) and for section 8b.
 # It is the independent side of tests/test_lamp_schematic.py. Never write it from the drawing: a change of the circuit
 # is made here by hand first, and in hardware/lamp-driver/draw.py second.
 #
 # net: part.pin part.pin ...      pins by their function; tests/lamp_driver/pins.txt gives their numbers
-# (2) from section 2, (8a) and (8b) from section 8, (s) from the surge change, (+) not in the document: why, in 2026-12-27-lamp-schematic-notes.md
+# (2) from section 2, (8a) and (8b) from section 8, (+) not in the document: why, in 2026-12-27-lamp-schematic-notes.md
 
 # ---- the 24 V plug, the fuse, limit 2, the store (2)
 P1:   J7.1 J8.24V F1.1

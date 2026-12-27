@@ -18,7 +18,7 @@ G = 2.54  # mm, the grid
 SIZE = 1.27  # mm, the ordinary text
 CHAR = 0.93  # a letter's width over its height, on the wide side for KiCad's own font
 # the parts table's columns that go into each symbol as hidden fields
-FIELDS = {"Manufacturer": "maker", "Manufacturer Part Number": "mpn", "DigiKey Part Number": "digikey", "Rating": "rating", "Stands V": "stands_V", "Part of the check": "check"}
+FIELDS = {"Manufacturer": "maker", "Manufacturer Part Number": "mpn", "DigiKey Part Number": "digikey", "DigiKey Number Read There": "digikey_read", "Rating": "rating", "Stands V": "stands_V", "Part of the check": "check"}
 
 
 def uid(*names) -> str:

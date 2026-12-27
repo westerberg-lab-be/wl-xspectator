@@ -122,6 +122,13 @@ third_party:
       Offline only: tools/simulate_lamp.py simulates the behavior lamp's two
       current limits and their faults, and tests/test_lamp_limits.py runs a few
       of them where it is installed. 47 is the version the tables were made with.
+  - name: kicad
+    constraint: ">=10"
+    why: >-
+      Offline only: opens the behavior lamp's board (hardware/lamp-driver), and
+      its kicad-cli checks the schematic's rules and reads its connections for
+      tests/test_lamp_schematic.py, which skips without it. 10 because the files
+      are written in that version's format; made with 10.0.5.
   - name: pytest
     constraint: ">=8"
     why: The Python tests. Tests only.
