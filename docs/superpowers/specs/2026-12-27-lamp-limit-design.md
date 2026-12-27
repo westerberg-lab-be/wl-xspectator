@@ -15,6 +15,7 @@ flash comes from a capacitor behind that limit. If the lamp is stuck on, the cap
 
 - **Two limits in a row, of different kinds,** so that one of them may fail. Each alone holds the average.
 - **The mode line then no longer guards the eyes.** In any mode and with any fault of the lines or the driver, the lamp gives at most the steady level.
+- **The two lines enter through optocouplers,** so the lines' return touches nothing of the lamp's supply, and lamp current cannot find a way home through it. Each has a diode against reverse voltage.
 - **In our own lamp the driver is linear:** what flows in flows through the LEDs, so amperes in are amperes of light. A bought lamp may have a switching driver, which can turn a
   lower voltage into more current. Its limit is then set from its measured light against its supply current, at the lowest and highest supply.
 
@@ -41,7 +42,11 @@ Two lamps, one either side; light at the eyes 26.7 W/m² for each ampere of aver
 | Flash line cut, or the box unpowered | dark |
 | Mode line cut, shorted to ground, or the box unpowered | flash, not steady |
 | Flash and mode lines shorted together | flash or steady; at most the steady level |
-| Supply return cut | dark, or current by the lines' return; that too went through both limits |
+| Supply return cut | dark: the lines' return is no way home (optocouplers) |
+| Lines' return cut, supply return whole | dark, not steady: neither optocoupler can carry current |
+| Flash line on for 1.40 ms in every 8.0, the worst the eye box lets through | 1.5 A for 17.5 % is 0.26 A: 7 W/m², 77 in all. The limit does not shorten the flash; it holds the average, whatever the on-time |
+| 24 V back after the hand switch, both lines low | dark until a line rises, with the capacitor empty or full |
+| 24 V off while a line stays high | the capacitor gives light for a few ms more: 4 ms at 1.5 A or 10 ms at 0.6 A down to 18 V, then a fading rest of about as much charge again (ASSUMED: no light below 12 V). A resistor empties it when both lines are low |
 | One limit shorted | the other holds |
 | Some LEDs shorted | the same average current through fewer LEDs: less light |
 | Both limits failed | **not held.** So each is tested on its own, when built and at set times after |
@@ -56,3 +61,4 @@ The design of 2026-12-24 holds a stuck flash to 15 % on-time by a circuit of its
 - A reading of the lamp's real current, so that a failed limit is noticed (wl-xgaze's XY-046).
 - A simulation of the faults in §4 (ngspice) once the parts are named; then the board, drawn beside the eye box's.
 - The nearest place the eyes can reach, and the light there.
+- **The eye box's guards stay in front of these** (wl-xgaze, 2026-12-27): it ends each flash after 1.15 to 1.40 ms, and can cut the supply. The PI sees both sets as one item, and any change of the lamp, its place or its supply closes the release again.
