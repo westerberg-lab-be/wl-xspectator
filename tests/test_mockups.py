@@ -375,13 +375,14 @@ def point_at(page, stage, chart: str, t: float, y: float) -> None:
     page.mouse.move(box["x"] + box["width"] * (1 - (time.time_ns() / 1000 - stage.at(t)) / 60e6), box["y"] + y)
 
 
-def until(page, what: str, arg=None, seconds: float = PATIENCE_S) -> None:
-    """Waits for a condition in the page. Playwright's own wait evaluates a string there, which the page's policy
-    (rightly) refuses."""
+def until(page, what: str, arg=None, seconds: float = PATIENCE_S):
+    """Waits for a condition in the page, and returns what it was. Playwright's own wait evaluates a string there, which
+    the page's policy (rightly) refuses."""
     deadline = time.monotonic() + seconds
-    while not page.evaluate(what, arg):
+    while not (got := page.evaluate(what, arg)):
         assert time.monotonic() < deadline, f"not within {seconds} s: {what}; the page says {text(page, '#words')!r}"
         page.wait_for_timeout(30)
+    return got
 
 
 def chips(page) -> list[str]:
@@ -1221,7 +1222,9 @@ def test_silence_leaves_no_head_standing(stage, show):
 
 def test_the_drawn_head_turns_as_the_front_camera_sees_it(stage, show):
     """The animal's left is right in the picture. The dark dots are its eyes and nostrils."""
-    middle = """() => { const c = [...document.querySelectorAll('#head-drawn .hole')], s = document.querySelector('#head-drawn .skull');
+    # Waited for and looked at in one step: between two, a pause in the data may rightly take the head away.
+    middle = """(want) => { if (document.getElementById('head-drawn').dataset.key !== want) return null;
+        const c = [...document.querySelectorAll('#head-drawn .hole')], s = document.querySelector('#head-drawn .skull');
         const mean = (k) => c.reduce((a, n) => a + Number(n.getAttribute(k)), 0) / c.length;
         const eyes = c.filter((n) => Number(n.getAttribute('r')) > 3).sort((a, b) => a.getAttribute('cx') - b.getAttribute('cx'));
         return [mean('cx') - 110, mean('cy') - 98, eyes.length > 1 ? eyes[1].getAttribute('cy') - eyes[0].getAttribute('cy') : 0]; }"""
@@ -1230,8 +1233,7 @@ def test_the_drawn_head_turns_as_the_front_camera_sees_it(stage, show):
                       "tilt": (0, 0, 20)}.items():
         stage.begin(head=lambda t, deg=deg: head(*deg))
         page = show()
-        until(page, "(want) => document.getElementById('head-drawn').dataset.key === want", ",".join(map(str, deg)))
-        seen[name] = page.evaluate(middle)
+        seen[name] = until(page, middle, ",".join(map(str, deg)))
     assert abs(seen["ahead"][0]) < 1 and seen["left"][0] > 20 and seen["right"][0] < -20
     assert seen["up"][1] < seen["ahead"][1] - 10 and seen["down"][1] > seen["ahead"][1] + 10
     # Tilted toward its right shoulder, which is left in the picture: the crown goes left, so the eye at the right goes up.
