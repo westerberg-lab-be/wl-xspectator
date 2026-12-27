@@ -1,6 +1,6 @@
 # Bench tests for the new sensors, and what to order for them
 
-**Status: DRAFT, 2026-12-25.** This is steps 1 to 3 of §4 in [the approved sensor plan](2026-12-25-sensor-suite-design.md). **No test here puts anything on an animal.** Limits are set
+**Status: DRAFT, 2026-12-25.** This is steps 1 and 2 of §4 in [the approved sensor plan](2026-12-25-sensor-suite-design.md). **No test here puts anything on an animal.** Limits are set
 before any result is seen; those marked **[call]** are this document's. Each test gets a record under `docs/measurements/`, naming the parts and the script used.
 
 ## 1. To order (the PI orders; prices read 2026-12-25, single pieces before tax)

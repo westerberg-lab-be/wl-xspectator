@@ -61,7 +61,7 @@ amplifiers, the heat camera with two network converters, and the radar. The add-
   the USB-6341 is not supported on Linux.
   **Its slot, as wl-xcon proposes for its computer design (not decided; it goes to the PI):** one network card with two 25G ports instead of a camera card and a fiber card, one port for the cameras alone, the other to the rig's switch. The cameras' side allows it: five cameras send about 8.7 Gb/s over one 10G fiber (COMPUTED).
   To prove in the four-hour bench test (XA-008): no picture lost while the other port is busy. The heat camera takes a port of the board itself.
-- **Which seven are sent** is chosen when a session opens, saved with it, and fixed until it ends. If the hub's link falls back to half speed, all seven are "not measured".
+- **Which signals are sent** is chosen when a session opens, saved with it, and fixed until it ends. If the hub's link falls back to half speed, all of them are "not measured".
 - **The heat camera** goes by its own fiber to a network port of the camera computer. It needs a free view of the nose: no mirror, no window, so not with the
   stereoscope. About 17 GB an hour before lossless compression (COMPUTED).
   **Its place, as the PI proposed (2026-12-25): right above the front face camera,** about 60 cm away (ASSUMED), 25 degrees up, aimed at the same point. With the 18 degree lens it sees 19 x 12.6 cm at
