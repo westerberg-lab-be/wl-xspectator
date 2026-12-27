@@ -1,7 +1,6 @@
 # The behavior lamp's driver board
 
-**NOT FINAL (2026-12-28): do not lay out, order or build from it.** The 5 V rail is too weak once a check of the units is fitted, the circuit is being changed, and the
-fault table and an independent review are still to come.
+**NOT FINAL (2026-12-28): do not lay out, order or build from it.** The circuit's fault table and an independent review are still to come.
 
 **WELFARE. A schematic only: no layout, nothing ordered, built or measured.** The board limits infrared light at an animal's eyes. The circuit is
 [the lamp's circuit](../../docs/superpowers/specs/2026-12-27-lamp-circuit.md); what was found wrong or missing in it, and what is drawn beyond it, is in
@@ -14,42 +13,44 @@ Open `lamp-driver.kicad_pro` in KiCad 10. The files are written by a script, so 
 | `parts.csv` | every part: value, maker, numbers, footprint, volts it stands, fitted or not. The only place for a value |
 | `draw.py`, `kicad_sheet.py` | the drawing, and the writer it uses. `python hardware/lamp-driver/draw.py` writes all KiCad files here |
 | `../../tests/lamp_driver/connections.txt`, `pins.txt` | the circuit's connections and pin numbers, written by hand from the circuit and the makers' sheets |
-| `../../tests/test_lamp_schematic.py` | compares the two through KiCad, runs its rule check, and shows that it names a cut wire, a wrong joint, swapped pins and a wrong value |
+| `../../tests/test_lamp_schematic.py` | compares the two through KiCad, runs its rule check, and shows that it names a cut wire, a wrong joint, a bridged resistor, a part left out, an output on the wrong net, swapped pins and a wrong value |
 
 A change of the circuit goes into `connections.txt` **by hand first**, then into the drawing.
 
 ## States of the board
 
-**Default: no check fitted, JP1 on 1-2, JP3 on 1-2, JP2 parked.** The lab owner decides about the checks and about row 2; nothing here does.
+**Default: no marks fitted, JP2 parked.** The lab owner decides about the marks (the circuit's section 8b) and about row 2; nothing here does.
 
-| State | Parts of the marks (8b) | Parts of the comparison (8a) | JP1 | JP3 | The lamp |
-|---|---|---|---|---|---|
-| no check (default) | either | either | 1-2 | 1-2 | works; nothing checks the units |
-| marks | fitted | either | 2-3 | 1-2 | lit only with three right marks; a dead check: dark |
-| comparison | either | fitted | 1-2 | 2-3 | lit only if the units are alike; a dead check: dark |
-| both | fitted | fitted | 2-3 | 2-3 | both have to pass |
-| **not allowed** | not fitted | | 2-3 | | dark |
-| **not allowed** | | not fitted | | 2-3 | dark |
-| **not allowed** | | | none | any | dark |
-| **not allowed** | | | any | none | dark |
-| **not allowed** | some fitted | or some fitted | | | not judged: a missing pull-up or sum resistor is silent (the notes, 9) |
+| Marks' parts, row 1 | Marks' parts, row 2 | JP2 | The lamp |
+|---|---|---|---|
+| none (default) | none | parked (default) | row 1 works fully, row 2 is dark; nothing checks the units. T2 is pulled by U4 only, and MR is held high by the resistor inside U4 |
+| none | none | on | both rows work fully; nothing checks the units |
+| all | none | parked | row 1 is lit only with its three right marks |
+| all | all | parked | the same; row 2's marks are not asked. **See the notes, 1** |
+| all | all | on | both rows are lit only with six right marks |
+| all | none | on | **NOT ALLOWED, and nothing shows it: row 2 is lit and not checked** |
+| none | all | on | **NOT ALLOWED, and nothing shows it: row 1 is lit and not checked** |
+| some | or some | any | **NOT ALLOWED: see below** |
 
-"Parts of" is the column `check` in `parts.csv`; a check is fitted whole, for both rows, or not at all. R70, R71, R73, R74 and U202 are always fitted.
-**JP2** switches row 2: parked, row 2 is dark and its checks say nothing, so row 1 works alone; on, row 2 lights, and a check that is used asks both rows.
-**5 V does not carry every one of these states: the notes, 1.**
+The marks' parts are those with `marks` in the column `check` of `parts.csv`: U7, U8, C9, C11, C14, C15, D7, D8, R80 to R86, R91 to R97, and the same + 200 for row 2. A row's set is fitted whole or not at all.
 
-## Pins, from the makers' sheets (read 2026-12-27)
+**A half-fitted set** (row 1's names; computed in `tests/test_lamp_schematic.py`, ideal parts):
+
+- **One part missing never lights a wrong mark.** Either the lamp stays dark with right marks too, or the other way still sees the wrong one.
+- **But with U7, R83 or R85 missing the first way is silent, with U8, R94 or R96 the second, and the lamp then lights as if all were well.** One missing from each group, U7 and U8 for instance: **any unit is lit, unchecked, and nothing on the board shows it.**
+- So the silkscreen has a box to tick beside each row's marks, and the test at fitting is not optional: pull each unit, dark. For a single silent way: the steps on the pages "Marks", when built and once a year.
+
+## Pins, from the makers' sheets (read 2026-12-27 and 28)
 
 | Part | Pins | Sheet, page |
 |---|---|---|
 | U11, U12: LM317BTG | 1 ADJ, 2 OUT, 3 IN; tab = OUT | onsemi LM317/D Rev. 18, p. 1; 40 V p. 2 |
 | Q1, Q201: IRL540NPBF | 1 G, 2 D, 3 S; tab = D | Infineon Rev. 2.1, p. 1 |
-| U2, U202, U8: TLV9302IDR | 1 OUTA, 2 INA−, 3 INA+, 4 V−, 5 INB+, 6 INB−, 7 OUTB, 8 V+ | TI, p. 3, table 5-2 |
-| U3: LM4040D50IDBZR | 1 K, 2 A, 3 open or to A | TI, p. 4, DBZ |
+| U2, U202: TLV9302IDR | 1 OUTA, 2 INA−, 3 INA+, 4 V−, 5 INB+, 6 INB−, 7 OUTB, 8 V+ | TI, p. 3, table 5-2 |
+| U3, U9: LM4040D50IDBZR | 1 K, 2 A, 3 open or to A | TI, p. 4, DBZ |
 | U4: TPS3808G01QDRVRQ1 | 1 VDD, 2 SENSE, 3 CT, 4 MR, 5 GND, 6 RESET, pad to GND. **Not the SOT-23's order** | TI TPS3808-Q1, p. 3; 7 V p. 4 |
-| U5, U205, U7: TLV1704AIPWR | 1 OUT2, 2 OUT1, 3 V+, 4 IN1−, 5 IN1+, 6 IN2−, 7 IN2+, 8 IN3−, 9 IN3+, 10 IN4−, 11 IN4+, 12 V−, 13 OUT4, 14 OUT3 | TI, p. 5 |
-| Q202: 2N7002 | 1 G, 2 S, 3 D | onsemi NDS7002A/D, p. 1 |
-| D1: B2100-13-F, D4: MMSD4148T1G | 1 = cathode, the ring | Diodes ds30022, p. 1; onsemi, p. 1 and 5 |
+| U7, U8, U207, U208: TLV7042DGKR | 1 OUTA, 2 INA−, 3 INA+, 4 VEE, 5 INB+, 6 INB−, 7 OUTB, 8 VCC | TI SLVSE13J, p. 4, table 4-2, DGK; 7 V p. 6 |
+| D1: B2100-13-F, D4, D7, D8, D207, D208: MMSD4148T1G | 1 = cathode, the ring | Diodes ds30022, p. 1; onsemi, p. 1 and 5 |
 | C1, C2 | 1 = plus | KiCad's footprint has the plus on pad 1 |
 | J1 to J6 | 1 LED +, 2 LED −, 3 memory's ground, 4 memory's data | **UNVERIFIED:** quoted from the catalog page of another unit of the maker, not from this unit's drawing |
 | J7 | 1 +24 V, 2 open, 3 trigger, 4 ground | the circuit's section 2. The plug's numbers seen from the front: UNVERIFIED, no drawing was found |
@@ -62,7 +63,8 @@ J8, pin to pin. These nine (J1 to J7, R2, R202) have no footprint on purpose, so
 
 ## Not verified
 
-- **DigiKey numbers written by DigiKey's pattern and not looked up** (its interface refused, over the day's limit): column `digikey_read`, "no". For R43, R44, R47, R48 and their row 2
-  (ERA-3AEB2940V, 294 Ω 0.1 %) and R41, R241 (CRCW25121K50FKEG) a search did not find the part itself. The others are common values. No part's stock was checked here.
+- **Two DigiKey numbers are written by DigiKey's pattern and not looked up** (its interface refused, over the day's limit): R7 (ERJ-3EKF2612V) and JP2 (PREC002SAAN-RC), "no" in the column `digikey_read`. The others were read
+  on DigiKey's pages or in its interface. C4 and R5 are marked there as not for new designs. No part's stock was checked for this table.
+- **The type of D7, D8, D207 and D208:** the circuit names none (the notes, 3).
 - R19's size (7.5 × 18 mm) is the seller's, not read in the maker's sheet, nor was the pulse it stands. The M8 parts' voltage is the seller's.
 - That it works. This compares a drawing with a list; it does not judge the circuit.

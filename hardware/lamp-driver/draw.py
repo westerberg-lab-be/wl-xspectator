@@ -75,7 +75,7 @@ def rail(name, up=True):
 
 
 TLV9302 = {"units": [("1", "2", "3"), ("7", "6", "5")], "names": ["A", "B"], "out": "output", "plus": "8", "minus": "4"}
-TLV1704 = {"units": [("2", "4", "5"), ("1", "6", "7"), ("14", "8", "9"), ("13", "10", "11")], "names": ["1", "2", "3", "4"], "out": "open_collector", "plus": "3", "minus": "12"}
+TLV7042 = {**TLV9302, "out": "open_collector"}
 M8 = "M8, A-coded, 4 pins; the numbers are the maker's"
 
 
@@ -88,6 +88,7 @@ def symbols() -> dict[str, Symbol]:
         two("CP_V", "C", "Capacitor with a plus side, pin 1, above", True, [box(-0.8, -0.4, 0.8, -0.15), line((-0.8, 0.25), (0.8, 0.25), w=0.4), line((-1.2, -0.9), (-0.7, -0.9)), line((-0.95, -1.15), (-0.95, -0.65))], (-0.8, -0.4, 0.8, 0.25)),
         two("F_H", "F", "Fuse, lying", False, [box(-1, -0.4, 1, 0.4), line((-1, 0), (1, 0))], (-1, -0.4, 1, 0.4)),
         two("D_H", "D", "Diode, lying: 2 is the anode, 1 the cathode (the ring)", False, [line((-0.6, 0), (0.6, 0)), *tip(0, 0)], (-0.6, -0.5, 0.6, 0.5), "2", "1", True),
+        two("D_V", "D", "Diode, standing: 1, the cathode (the ring), above", True, [line((0, -0.6), (0, 0.6)), shape((-0.45, 0.45), (0.45, 0.45), (0, -0.45), (-0.45, 0.45)), line((-0.45, -0.45), (0.45, -0.45))], (-0.5, -0.6, 0.5, 0.6), "1", "2", True),
         two("DS_H", "D", "Schottky diode, lying: 2 is the anode, 1 the cathode (the ring)", False, [line((-0.6, 0), (0.6, 0)), *tip(0, 0), line((0.45, -0.45), (0.65, -0.45), (0.65, -0.25)), line((0.45, 0.45), (0.25, 0.45), (0.25, 0.25))], (-0.6, -0.5, 0.65, 0.5), "2", "1", True),
         two("TVS_V", "D", "Clamp, both ways", True, [line((0, -1), (0, 1)), shape((-0.45, -0.85), (0.45, -0.85), (0, 0), (-0.45, -0.85)), shape((-0.45, 0.85), (0.45, 0.85), (0, 0), (-0.45, 0.85)), line((-0.6, 0.15), (-0.45, 0), (0.45, 0), (0.6, -0.15))], (-0.6, -1, 0.6, 1)),
         Symbol("LM317_TO220", "U", {1: ([box(-2.5, -1.5, 2.5, 1.5)], [Pin("3", "IN", -4, 0, "l", "power_in"), Pin("2", "OUT", 4, 0, "r", "power_out"), Pin("1", "ADJ", 0, 3, "b", "input")], (-2.5, -1.5, 2.5, 1.5))}, "Adjustable regulator, TO-220; the metal tab is OUT", names=True),
@@ -95,18 +96,17 @@ def symbols() -> dict[str, Symbol]:
                                          [Pin("1", "K", 0, -2, "t"), Pin("2", "A", 0, 2, "b"), Pin("3", "NC", -2, 0, "l")], (-0.7, -1, 0.7, 1))}, "Shunt reference; pin 3 floats or goes to the anode"),
         amplifier("TLV9302_U2", "Two amplifiers, SO-8; drawn with the minus input of unit A above", TLV9302, (True, False)),
         amplifier("TLV9302_U202", "Two amplifiers, SO-8; drawn with the minus input of unit B above", TLV9302, (False, True)),
-        amplifier("TLV1704", "Four comparators with open collectors, TSSOP-14", TLV1704, (False,) * 4),
-        Symbol("TPS3808_WSON6", "U", {1: ([box(-4, -4, 4, 4)], [Pin("1", "VDD", 0, -6, "t", "power_in"), Pin("2", "SENSE", -6, -2, "l", "input"), Pin("3", "CT", -6, 2, "l", "input"), Pin("4", "~{MR}", 6, 2, "r", "input"),
+        amplifier("TLV7042", "Two comparators with open drains, VSSOP-8; drawn with the minus input of unit A above", TLV7042, (True, False)),
+        # MR is "passive": its sheet lets it stand open, held high by a resistor inside, and the rule check would call an input undriven.
+        Symbol("TPS3808_WSON6", "U", {1: ([box(-4, -4, 4, 4)], [Pin("1", "VDD", 0, -6, "t", "power_in"), Pin("2", "SENSE", -6, -2, "l", "input"), Pin("3", "CT", -6, 2, "l", "input"), Pin("4", "~{MR}", 6, 2, "r", "passive"),
                                                                 Pin("6", "~{RESET}", 6, -2, "r", "open_collector"), Pin("5", "GND", -1, 6, "b", "power_in"), Pin("7", "PAD", 1, 6, "b", "passive")], (-4, -4, 4, 4))}, "Supervisor with a delay, 2 x 2 mm WSON-6; not the SOT-23's pins", names=True),
         nmos("NMOS_TO220", "1", "2", "3", "N-channel transistor, TO-220; the metal tab is the drain"),
-        nmos("NMOS_SOT23", "1", "3", "2", "N-channel transistor, SOT-23"),
         plug("M8_PLUG", "J", M8, [("1", "1", -3), ("2", "2", -1), ("3", "3", 1), ("4", "4", 3)], (-3, -4, 1, 4)),
         Symbol("M8_UNIT", "J", {1: ([box(-3, -2, 3, 2), *[shape((-0.6 + dx, -0.6), (0.6 + dx, -0.6), (dx, 0.5), (-0.6 + dx, -0.6)) for dx in (-1.6,)], line((-2.2, 0.5), (-1, 0.5)), line((-1.6, -0.6), (-1.6, -1.3), (0, -1.3), (0, -2)), line((-1.6, 0.5), (-1.6, 1.3), (0, 1.3), (0, 2))],
                                         [Pin("1", "1", 0, -3, "t"), Pin("2", "2", 0, 3, "b"), Pin("3", "3", 4.5, 1, "r"), Pin("4", "4", 4.5, -1, "r")], (-3, -2, 3, 2))}, M8 + "; a unit's LED stands between 1 and 2, its memory chip on 3 and 4"),
         plug("WIRES_2", "J", "Board plug for 2 wires", [("1", "1", -1), ("2", "2", 1)], (-1.5, -2, 1, 2)),
         plug("WIRES_3", "J", "Board plug for 3 wires", [("1", "1", -2), ("2", "2", 0), ("3", "3", 2)], (-1.5, -3, 1, 3)),
         plug("WIRES_4", "J", "Board plug for 4 wires", [("1", "1", -3), ("2", "2", -1), ("3", "3", 1), ("4", "4", 3)], (-1.5, -4, 1, 4)),
-        plug("LINK_3", "JP", "Pin row, 3 poles: the shunt joins 1-2 or 2-3", [("1", "1", -2), ("2", "2", 0), ("3", "3", 2)], (-1, -3, 1.5, 3), "l"),
         plug("LINK_2", "JP", "Pin row, 2 poles: the shunt joins 1-2", [("1", "1", -1), ("2", "2", 1)], (-1, -2, 1.5, 2), "l"),
         Symbol("PAD", "TP", {1: ([circle(0, -1, 0.35)], [Pin("1", "1", 0, 0, "b")], (-0.35, -1.35, 0.35, -0.65))}, "Test pad", numbers=False),
         Symbol("PAD_H", "TP", {1: ([circle(1, 0, 0.35)], [Pin("1", "1", 0, 0, "l")], (0.65, -0.35, 1.35, 0.35))}, "Test pad", numbers=False),
@@ -167,38 +167,43 @@ def page_input(p: Page) -> None:
         p.wire((66, y), (72, y))
         p.wire((50, y + 3), (50, y + 5), (72, y + 5))
     p.wire((72, 40), (72, 65))
-    p.wire((72, 52), (120, 52))
+    p.wire((72, 52), (104, 52))
     p.text("U11 and R21 are the circuit document's U1A and R1A, U12 and R22 its U1B and R1B.\nEach half: 1.25 V over 3.3 ohm, 0.38 A. Both: 0.76 A.\nTo test one half alone: measure over its resistor, TP2 or TP3 against TP4.\nTheir metal tabs are LIVE and are two different nets, N3A and N3B.", 10, 73.5)
 
-    p.block("Store and 5 V", 85, 30, 158, 82)
-    p.wire((89, 52), (89, 50))
-    p.rail("VC", 89, 50)
-    p.wire((93, 52), (93, 50))
-    p.flag(93, 50)
-    p.wire((98, 52), (98, 51))
-    p.put("TP4", "PAD", 98, 51)
-    p.wire((102, 52), (102, 54))
-    p.put("C2", "CP_V", 102, 56)
-    p.rail("LG", 102, 58)
-    p.wire((111, 52), (111, 54))
-    p.put("R5", "R_V", 111, 56)
-    p.rail("LG", 111, 58)
-    p.put("R4", "R_H", 122, 52)
-    p.wire((124, 52), (149, 52))
-    p.wire((127, 52), (127, 50))
-    p.rail("V5", 127, 50)
-    p.wire((132, 52), (132, 54))
-    p.put("U3", "LM4040_SOT23", 132, 56)
-    p.wire((130, 56), (129, 56), (129, 59), (132, 59), (132, 58))
-    p.rail("LG", 132, 59)
-    p.wire((141, 52), (141, 51))
-    p.put("TP5", "PAD", 141, 51)
-    p.wire((145, 52), (145, 54))
-    p.put("C3", "C_V", 145, 56)
-    p.rail("LG", 145, 58)
-    p.wire((149, 52), (149, 50))
-    p.flag(149, 50)
-    p.text("No ceramic capacitor stands straight across 24 V or VC, on purpose (the circuit's section 5):\na cracked one would heat. C3 sits behind R4.\nC2 stays charged for some seconds after the supply is off: measure TP4 before touching.", 87, 73)
+    p.block("Store; 5 V, fed ahead of limit 2", 85, 30, 158, 82)
+    p.wire((88, 52), (88, 50))
+    p.rail("VC", 88, 50)
+    p.wire((91, 52), (91, 50))
+    p.flag(91, 50)
+    p.wire((94, 52), (94, 51))
+    p.put("TP4", "PAD", 94, 51)
+    p.wire((98, 52), (98, 54))
+    p.put("C2", "CP_V", 98, 56)
+    p.rail("LG", 98, 58)
+    p.wire((104, 52), (104, 54))
+    p.put("R5", "R_V", 104, 56)
+    p.rail("LG", 104, 58)
+    p.port("N2", 113, 52, "l")
+    p.put("R4", "R_H", 115, 52)
+    p.wire((117, 52), (121, 52))
+    p.name("N24", 117.4, 52)
+    p.put("R24", "R_H", 123, 52)
+    p.wire((125, 52), (154.5, 52))
+    p.wire((126.5, 52), (126.5, 50))
+    p.rail("V5", 126.5, 50)
+    p.wire((129, 52), (129, 51))
+    p.put("TP5", "PAD", 129, 51)
+    for ref, x in (("U3", 132), ("U9", 143)):
+        p.wire((x, 52), (x, 54))
+        p.put(ref, "LM4040_SOT23", x, 56)
+        p.wire((x - 2, 56), (x - 3, 56), (x - 3, 59), (x, 59), (x, 58))
+        p.rail("LG", x, 59)
+    p.wire((151.5, 52), (151.5, 54))
+    p.put("C3", "C_V", 151.5, 56)
+    p.rail("LG", 151.5, 58)
+    p.wire((154.5, 52), (154.5, 50))
+    p.flag(154.5, 50)
+    p.text("R4 or R24 shorted, or U3 or U9 open: 5 V stays. R4 or R24 open, or U3 or U9 shorted: no 5 V, dark.\nNo ceramic capacitor stands straight across 24 V or VC, on purpose (the circuit's section 5).\nC2 stays charged for some seconds after the supply is off: measure TP4 before touching.", 87, 73)
 
     p.block("Ground", 7, 85, 66, 98)
     p.wire((14, 92), (32, 92))
@@ -210,7 +215,7 @@ def page_input(p: Page) -> None:
 
 
 def page_trigger(p: Page) -> None:
-    p.block("Trigger: over 2.8 V on, under 1.4 V off, open is off", 7, 8, 98, 42)
+    p.block("Trigger: over 2.1 V on, under 1.8 V off, open is off", 7, 8, 98, 42)
     p.port("P3", 11, 24, "l")
     p.wire((11, 24), (20, 24))
     p.wire((13, 24), (13, 23))
@@ -223,7 +228,8 @@ def page_trigger(p: Page) -> None:
     p.name("T1", 25, 24)
     p.put("R6", "R_H", 30, 24)
     p.wire((32, 24), (59, 24))
-    p.name("T2", 33, 24)
+    p.wire((40, 24), (40, 22))
+    p.port("T2", 40, 22, "u")
     p.wire((36, 24), (36, 26))
     p.put("R7", "R_V", 36, 28)
     p.rail("LG", 36, 30)
@@ -282,41 +288,38 @@ def page_trigger(p: Page) -> None:
     p.wire((32, 70), (29, 70), (29, 69))
     p.rail("V5", 29, 69)
     p.wire((51, 57), (57, 57))
-    p.name("T2", 57, 57)
-    p.wire((51, 61), (90, 61), (90, 71), (109.5, 71))
-    p.name("MR", 52, 61)
-    p.wire((57, 61), (57, 63))
-    p.put("R73", "R_V", 57, 65)
-    p.rail("LG", 57, 67)
-    p.text("ND is ahead of R19. RESET holds T2, the trigger, low. R20 is not in the circuit's document: CT needs 40 to 200 kohm to 5 V for the 300 ms.\nU4 has the pins of the 2 x 2 mm package, which are not those of the SOT-23.", 10, 76.5)
+    p.port("T2", 57, 57)
+    p.wire((51, 61), (57, 61))
+    p.port("MR", 57, 61)
+    p.text("ND is ahead of R19. RESET holds T2, the trigger, low. CT needs R20 for the 300 ms. MR rests high by a resistor inside U4.\nU4 has the pins of the 2 x 2 mm package, which are not those of the SOT-23.", 10, 76.5)
 
-    p.block("Links JP1, JP3: which checks of the units are used?", 101, 45, 158, 82)
-    for ref, y, one in (("JP1", 57, None), ("JP3", 71, "OKM")):
-        p.put(ref, "LINK_3", 112, y, ref_at=(-1, -4.4), value_at=(-1, -3.5), just="left")
-        if one:
-            p.port(one, 109.5, y - 2, "l")
-        else:
-            p.wire((109.5, y - 2), (107, y - 2), (107, y - 3))
-            p.rail("V5", 107, y - 3)
-        p.port("CHKM" if ref == "JP1" else "CHKC", 109.5, y + 2, "l")
-    p.port("OKM", 109.5, 57, "l")
-    p.table(120, 50, [6, 6, 24.5], [
-        ["JP1", "JP3", "What the lamp does"],
-        ["1 - 2", "1 - 2", "DEFAULT. Works with no check,\nalso when their parts are fitted"],
-        ["2 - 3", "1 - 2", "Marks used: dark if one is missing"],
-        ["1 - 2", "2 - 3", "Comparison used"],
-        ["2 - 3", "2 - 3", "Both used: both have to pass"],
-        ["none", "any", "Dark (R73)"],
-        ["any", "none", "Dark (R73)"]], 1.2)
-    p.text("A check on 2-3 whose parts are not\nfitted, or are dead: dark.\nOne shunt cannot be in both places.\nNot decided by the lab owner.", 121, 71.5, 1.25)
+    p.block("What pulls the lamp dark", 101, 45, 158, 82)
+    p.table(103, 51, [10, 21, 21], [
+        ["Net", "By", "Then"],
+        ["T2", "U4: supply not yet up", "the trigger is held off"],
+        ["T2", "U7, U207: marks, if fitted", "dark at once"],
+        ["MR", "U8, U208: marks, if fitted", "dark, and 300 ms more, by U4"]], 1.25)
+    p.text("Without the marks T2 and MR are only U4's, and the lamp works fully.\nWhether the marks are fitted is the lab owner's to decide.", 103, 60, 1.3)
     p.block("Supplies of the amplifiers", 101, 8, 158, 42)
-    for ref, sym, x in (("U2", "TLV9302_U2", 115), ("U202", "TLV9302_U202", 135)):
-        p.put(ref, sym, x, 22, unit=3)
-        p.wire((x, 19.5), (x, 18))
+    p.put("U2", "TLV9302_U2", 107, 20, unit=3)
+    p.rail("V5", 107, 17.5)
+    p.rail("LG", 107, 22.5)
+    for ref, x in (("C12", 115), ("C13", 122)):
+        p.put(ref, "C_V", x, 20)
         p.rail("V5", x, 18)
-        p.wire((x, 24.5), (x, 26))
-        p.rail("LG", x, 26)
-    p.text("U202A drives row 2. U202B is the marks' answer (U6 of the circuit's\nsection 8), so U202 is always fitted. Its inputs have R70, R71\nand R74 also when the marks' parts are not fitted.\nU8 is on the page of the comparison of row 1.", 104, 32)
+        p.rail("LG", x, 22)
+    p.put("U202", "TLV9302_U202", 134, 20, unit=3)
+    p.port("V52", 134, 17.5, "u")
+    p.rail("LG", 134, 22.5)
+    p.put("C212", "C_V", 143, 20)
+    p.port("V52", 143, 18, "u")
+    p.rail("LG", 143, 22)
+    p.put("U202", "TLV9302_U202", 144, 32, unit=2, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
+    p.wire((141, 33), (140, 33))
+    p.rail("LG", 140, 33)
+    p.wire((147, 32), (149, 32), (149, 36.5), (137, 36.5), (137, 31), (141, 31))
+    p.name("SPARE", 143, 36.5)
+    p.text("C12 stands at U2, C13 at U4, C212 at U202.\nU202 drives row 2 and hangs on V52, behind JP2.\nIts second half is not used.", 103, 31, 1.3)
 
 
 def chain(p: Page, row: int) -> None:
@@ -365,10 +368,13 @@ def chain(p: Page, row: int) -> None:
     p.name(f"INV{row}", 20, 70)
     p.put(f"R{r(13)}", "R_H", 26, 70)
     p.wire((28, 70), (45, 70), (45, 60), (x, 60))
-    p.rail("V5", 12, 62)
+    if row == 1:
+        p.rail("V5", 12, 62)
+    else:
+        p.port("V52", 12, 62, "u")
     p.put(f"R{r(14)}", "R_V", 12, 64)
     p.wire((12, 66), (12, 67), (19, 67))
-    p.port("REF" if row == 1 else "REF2", 19, 55, "l")
+    p.port("REF", 19, 55, "l")
     p.wire((19, 55), (22, 55))
     # plugs on the board
     p.block("Plugs on the board, for the wires to the housing's wall", 70, 8, 158, 34)
@@ -406,7 +412,7 @@ def chain(p: Page, row: int) -> None:
 def page_row1(p: Page) -> None:
     p.block("Row 1: store, R2, three units in series, driver, ground", 7, 8, 67, 76)
     chain(p, 1)
-    p.text("R2 takes 4.6 W and bounds the peak by itself when the driver fails.\nQ1 stands on the housing's wall. Its metal tab is LIVE: LD1.", 10, 79.5)
+    p.text("R2 takes a large part of the heat and bounds the peak by itself when the driver fails.\nQ1 stands on the housing's wall. Its metal tab is LIVE: LD1.", 10, 79.5)
     p.text("Sockets' labels: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX", 72, 60, 1.6, bold=True)
 
 
@@ -414,240 +420,128 @@ def page_row2(p: Page) -> None:
     p.block("Row 2: as row 1, its parts numbered + 200", 7, 8, 67, 76)
     chain(p, 2)
     p.text("J4 to J6 are fitted with the units of row 2.\nQ201 stands on the housing's wall. Its metal tab is LIVE: LD2.", 10, 79.5)
-    p.block("Link JP2: row 2 and its checks, on or off together", 70, 59, 158, 97)
+    p.block("Link JP2: row 2 and its marks, on or off together", 70, 59, 158, 97)
     p.put("JP2", "LINK_2", 82, 70, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
     p.wire((79.5, 69), (77, 69), (77, 68))
     p.rail("V5", 77, 68)
-    p.wire((79.5, 71), (77, 71), (77, 77), (95, 77))
-    p.port("V5_2", 95, 77)
-    p.wire((83, 77), (83, 79))
-    p.put("R301", "R_V", 83, 81)
-    p.rail("LG", 83, 83)
-    p.wire((91, 77), (91, 83), (94, 83))
-    p.put("R302", "R_H", 96, 83)
-    p.wire((98, 83), (104, 83))
-    p.name("GQ", 100, 83)
-    p.put("Q202", "NMOS_SOT23", 107, 83)
-    p.wire((107, 81), (107, 80))
-    p.port("REF", 107, 80, "u")
-    p.wire((107, 85), (107, 87), (113, 87))
-    p.port("REF2", 113, 87)
-    p.wire((110, 87), (110, 88))
-    p.put("R303", "R_V", 110, 90)
-    p.rail("LG", 110, 92)
-    p.table(118, 65, [10, 28], [
+    p.wire((79.5, 71), (77, 71), (77, 74), (84, 74))
+    p.port("V52", 84, 74)
+    p.flag(81, 73)
+    p.wire((81, 73), (81, 74))
+    p.table(94, 65, [10, 46], [
         ["Shunt", "What row 2 does"],
-        ["parked", "DEFAULT. Row 2 dark whatever is in it;\nits check says nothing, row 1 is not disturbed"],
-        ["on", "Row 2 lights with row 1. With a check used,\nboth rows have to pass it"]], 1.25)
-    p.text("With JP2 open both checks of row 2 have no pull-up,\nso they cannot say \"bad\", and Q202 keeps REF from row 2.\nQ202, R301, R302 and R303 are not in the circuit's document.", 118, 78, 1.25)
+        ["parked", "DEFAULT. U202 has no supply: row 2 is dark, its marks are not asked,\nrow 1 is not disturbed"],
+        ["on", "Row 2 lights with row 1. With the marks fitted, a wrong mark in\neither row makes both dark"]], 1.25)
+    p.text("NOT ALLOWED: JP2 on, marks fitted for row 1 only. Row 2 would light without a check.", 94, 78, 1.4, bold=True)
 
 
-def compare(p: Page, row: int) -> None:
-    """Section 8a: the row's three units compared with each other."""
-    r = (lambda n: n) if row == 1 else (lambda n: n + 200)
-    q = "" if row == 1 else "2"
-    la, lb1, lb2, ld = f"LA{row}", f"LB{row}1", f"LB{row}2", f"LD{row}"
-    chip = f"U{r(5)}"
-    p.block(f"Row {row}: units compared with each other (8a). NOT FITTED", 7, 8, 84, 100)
-    for k, (top, low, tap, h, w, r0) in enumerate(((la, lb2, lb1, f"H{q}1", f"W{q}1", 42), (lb1, ld, lb2, f"H{q}2", f"W{q}2", 46))):
-        y = 17 + 43 * k
-        p.port(top, 16, y, "l")
-        p.wire((16, y), (20, y))
-        p.put(f"R{r(r0)}", "R_V", 20, y + 2)
-        p.wire((20, y + 4), (20, y + 7))
-        p.put(f"R{r(r0 + 1)}", "R_V", 20, y + 9)
-        p.wire((20, y + 11), (20, y + 14))
-        p.put(f"R{r(r0 + 2)}", "R_V", 20, y + 16)
-        p.wire((20, y + 18), (20, y + 21))
-        p.put(f"R{r(r0 + 3)}", "R_V", 20, y + 23)
-        p.wire((20, y + 25), (16, y + 25))
-        p.port(low, 16, y + 25, "l")
-        # upper comparator: the tap under H; lower one: the tap over W
-        for j, (yy, node) in enumerate(((y + 5, h), (y + 19, w))):
-            unit = 1 + 2 * k + j
-            letter = "ABCD"[unit - 1]
-            c = yy - 1 if j == 0 else yy + 1  # H goes to the minus input below, W to the plus input above
-            p.wire((20, yy), (39, yy))
-            p.name(node, 28, yy)
-            other = c - 1 if j == 0 else c + 1
-            p.port(tap, 36, other, "l")
-            p.wire((36, other), (39, other))
-            p.put(chip, "TLV1704", 42, c, unit=unit, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
-            p.wire((45, c), (62, c))
-            p.name(f"O{letter}{q}", 46, c)
-            p.wire((53, c), (53, c - 1))
-            p.put(f"R{r(49 + unit)}", "R_V", 53, c - 3)
-            if row == 1:
-                p.rail("V5", 53, c - 5)
-            else:
-                p.wire((53, c - 5), (57, c - 5))
-                p.port("V5_2", 57, c - 5)
-            p.put(f"R{r(59 + unit)}", "R_H", 64, c)
-            p.wire((66, c), (73, c))
-    p.wire((73, 21), (73, 80))
-    p.wire((73, 50), (77, 50))
-    p.port("SUMC", 77, 50)
-    # the test current and the supply
-    p.port(ld, 24, 92, "l")
-    p.wire((24, 92), (26, 92))
-    p.put(f"R{r(41)}", "R_H", 28, 92)
-    p.wire((30, 92), (33, 92))
-    p.rail("LG", 33, 92)
-    p.text("Test current,\nabout 10 mA", 37, 91)
-    p.put(chip, "TLV1704", 58, 92, unit=5)
-    p.rail("VC", 58, 89.5)
-    p.rail("LG", 58, 94.5)
+def way(p: Page, y: float, row: int, n: int, first: int, title: str, out: str, letter: str) -> None:
+    """Section 8b: one way to dark: the marks' voltage against a window of its own, by the two comparators of one chip."""
+    o = 0 if row == 1 else 200
+    r_in, cap, diode, chip, own = (83, 9, 7, 7, 14) if first else (94, 11, 8, 8, 15)
+    top = 84 if first else 95
+    mi, mh, ml = f"MI{letter}{row}", f"MH{letter}{row}", f"ML{letter}{row}"
 
-
-def answer(p: Page, title: str, which: str) -> None:
-    """The sum of a check's comparators against a level, and its word to the link. M: the marks; C: the comparison."""
-    marks = which == "M"
-    top, low, out, cap = ("R70", "R71", "R72", "C8") if marks else ("R75", "R76", "R78", "C10")
-    p.block(title, 87, 8, 158, 56)
-    p.port(f"SUM{which}", 94, 28, "l")
-    p.wire((94, 28), (117, 28))
-    if marks:
-        p.wire((97, 28), (97, 26))
-        p.put("R74", "R_V", 97, 24)
-        p.rail("V5", 97, 22)
-    p.wire((99, 28), (99, 30))
-    p.put(cap, "C_V", 99, 32)
-    p.rail("LG", 99, 34)
-    if marks:
-        p.rail("V5", 109, 32)
-    else:
-        p.port("OKM", 109, 32, "u")
-    p.put(top, "R_V", 109, 34)
-    p.wire((109, 36), (109, 39))
-    p.put(low, "R_V", 109, 41)
-    p.rail("LG", 109, 43)
-    p.wire((109, 37), (115, 37), (115, 30), (117, 30))
-    p.name(f"SREF{which}", 110, 37)
-    p.put("U202" if marks else "U8", "TLV9302_U202" if marks else "TLV9302_U2", 120, 29, unit=2 if marks else 1, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
-    p.wire((123, 29), (131, 29))
-    p.name(f"GOOD{which}", 125, 29)
-    p.put(out, "R_H", 133, 29)
-    p.wire((135, 29), (139, 29))
-    p.port(f"CHK{which}", 139, 29)
-
-
-def page_marks(p: Page) -> None:
-    """Section 8b: the three marks of a row read in series, each row by two comparators of U7."""
-    for row, y in ((1, 15), (2, 52)):
-        n, sock = (0, 1) if row == 1 else (200, 4)
-        p.block(f"Row {row}: its three marks in series (8b). NOT FITTED", 7, y - 7, 84, y + 26)
+    def five(x, yy):
         if row == 1:
-            p.rail("V5", 14, y)
+            p.rail("V5", x, yy)
         else:
-            p.wire((14, y), (12, y))
-            p.port("V5_2", 12, y, "l")
-        p.put(f"R{80 + n}", "R_V", 14, y + 2)
-        p.wire((14, y + 4), (14, y + 6))
-        p.put(f"R{81 + n}", "R_V", 14, y + 8)
-        p.rail("LG", 14, y + 10)
-        p.wire((14, y + 5), (20, y + 5))
-        p.name(f"MT{row}", 15, y + 5)
-        p.put(f"R{82 + n}", "R_H", 22, y + 5)
-        p.wire((24, y + 5), (31, y + 5))
-        p.port(f"S{sock}_4", 27, y + 5, "u")
-        p.put(f"R{83 + n}", "R_H", 33, y + 5)
-        p.wire((35, y + 5), (49, y + 5))
-        p.name(f"MI{row}", 38.5, y + 5)
-        p.wire((37, y + 5), (37, y + 7))
-        p.put(f"C{9 + n}", "C_V", 37, y + 9, ref_at=(-1.1, -0.45), value_at=(-1.1, 0.5), just="right")
-        p.rail("LG", 37, y + 11)
-        p.wire((42, y + 5), (42, y + 19), (49, y + 19))
-        for j, (yy, level) in enumerate(((y + 6, "MH"), (y + 18, "ML"))):
-            unit = 2 * row - 1 + j
-            p.port(level, 48, yy + 1 - 2 * j, "l")
-            p.wire((48, yy + 1 - 2 * j), (49, yy + 1 - 2 * j))
-            p.put("U7", "TLV1704", 52, yy, unit=unit, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
-            p.wire((55, yy), (67, yy))
-            p.name(f"O{'EF'[j]}{row}", 56, yy)
-            p.wire((62, yy), (62, yy - 1))
-            p.put(f"R{87 + j + n}", "R_V", 62, yy - 3)
-            if row == 1:
-                p.rail("V5", 62, yy - 5)
-            else:
-                p.wire((62, yy - 5), (66, yy - 5))
-                p.port("V5_2", 66, yy - 5)
-            p.put(f"R{89 + j + n}", "R_H", 69, yy)
-            p.wire((71, yy), (76, yy))
-        p.wire((76, y + 6), (76, y + 18))
-        p.wire((76, y + 12), (77.5, y + 12))
-        p.port("SUMM", 77.5, y + 12)
-    p.block("The window for both rows: 0.457 to 0.538 V", 7, 82, 84, 98)
-    p.rail("V5", 12, 90)
-    p.wire((12, 90), (14, 90))
-    p.put("R84", "R_H", 16, 90)
-    p.wire((18, 90), (24, 90))
-    p.port("MH", 21, 90, "u")
-    p.put("R85", "R_H", 26, 90)
-    p.wire((28, 90), (34, 90))
-    p.port("ML", 31, 90, "u")
-    p.put("R86", "R_H", 36, 90)
-    p.wire((38, 90), (40, 90))
-    p.rail("LG", 40, 90)
-    p.put("U7", "TLV1704", 60, 90, unit=5)
-    p.rail("VC", 60, 87.5)
-    p.rail("LG", 60, 92.5)
-    answer(p, "Its answer for both rows: any \"bad\" means dark", "M")
-    p.text("U202B is the circuit's U6: high only when all four outputs say \"good\" (low).\nR70, R71 and R74 are always fitted. R74 is not in the circuit's document: it holds SUMM\nhigh, so that U202B is quiet and says \"bad\" when the marks' parts are not fitted.", 89, 48.5, 1.25)
-    p.block("What the marks say", 87, 59, 158, 97)
-    p.table(90, 65, [27, 12, 24], [
-        ["On the sockets of a row", "MI", "Lamp, with JP1 on 2-3"],
+            p.port("V52", x, yy, "u")
+
+    p.block(title, 7, y - 11, 106, y + 21)
+    p.port(f"S{1 if row == 1 else 4}_4", 13, y, "l")
+    p.put(f"R{r_in + o}", "R_H", 15, y)
+    p.wire((17, y), (51, y))
+    p.name(mi, 18, y)
+    p.wire((26, y), (26, y + 2))
+    p.put(f"C{cap + o}", "C_V", 26, y + 4)
+    p.rail("LG", 26, y + 6)
+    p.wire((34, y), (34, y - 1))
+    p.put(f"D{diode + o}", "D_V", 34, y - 3)
+    five(34, y - 5)
+    p.wire((44, y), (44, y + 12), (51, y + 12))
+    for unit, dy, net, side in ((1, 1, mh, 1), (2, 13, ml, 1)):
+        p.port(net, 50, y + dy + side, "l")
+        p.wire((50, y + dy + side), (51, y + dy + side))
+        p.put(f"U{chip + o}", "TLV7042", 54, y + dy, unit=unit, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
+        p.wire((57, y + dy), (63, y + dy))
+    p.wire((63, y + 1), (63, y + 13))
+    p.wire((63, y + 7), (65, y + 7))
+    p.port(out, 65, y + 7)
+    five(80, y - 5)
+    p.put(f"R{top + o}", "R_V", 80, y - 3)
+    p.wire((80, y - 1), (80, y))
+    p.wire((80, y), (80, y + 1))
+    p.put(f"R{top + 1 + o}", "R_V", 80, y + 3)
+    p.wire((80, y + 5), (80, y + 6))
+    p.wire((80, y + 6), (80, y + 7))
+    p.put(f"R{top + 2 + o}", "R_V", 80, y + 9)
+    p.rail("LG", 80, y + 11)
+    for yy, net, k in ((y, mh, 0), (y + 6, ml, 1)):
+        p.port(net, 78, yy, "l")
+        p.wire((78, yy), (80, yy), (82, yy))
+        p.put(f"TP{n + k}", "PAD_H", 82, yy, ref_at=(1.9, 0), value_at=(1.9, 0), just="left", value="")
+    p.put(f"U{chip + o}", "TLV7042", 91, y + 1, unit=3)
+    five(91, y - 1.5)
+    p.rail("LG", 91, y + 3.5)
+    p.put(f"C{own + o}", "C_V", 100, y + 1)
+    five(100, y - 1)
+    p.rail("LG", 100, y + 3)
+
+
+def page_marks(p: Page, row: int) -> None:
+    o, sock, pads = (0, 1, 25) if row == 1 else (200, 4, 29)
+    way(p, 19, row, pads, True, f"Row {row}, first way: pulls T2 low, dark at once. NOT FITTED", "T2", "T")
+    way(p, 53, row, pads + 2, False, f"Row {row}, second way: pulls MR low, dark and 300 ms more. NOT FITTED", "MR", "R")
+    p.block(f"Row {row}: the current through its three marks. NOT FITTED", 7, 76, 106, 98)
+    if row == 1:
+        p.rail("V5", 14, 84)
+    else:
+        p.port("V52", 14, 84, "u")
+    p.put(f"R{80 + o}", "R_V", 14, 86)
+    p.wire((14, 88), (14, 90))
+    p.put(f"R{81 + o}", "R_V", 14, 92)
+    p.rail("LG", 14, 94)
+    p.wire((14, 89), (20, 89))
+    p.name(f"MT{row}", 15, 89)
+    p.put(f"R{82 + o}", "R_H", 22, 89)
+    p.wire((24, 89), (27, 89))
+    p.port(f"S{sock}_4", 27, 89)
+    p.text(f"From S{sock}_4 through mark 1, R{91 + o}, mark 2, R{92 + o}, mark 3 and R{93 + o} to LG (page \"Row {row}\").\nA mark is 1 kohm, 1 %, across pins 3 and 4, in a short M8 piece glued to the unit's own plug.", 38, 88, 1.3)
+    p.block("What the marks say", 109, 8, 158, 40)
+    p.table(111, 14, [22, 11, 12], [
+        [f"On row {row}'s sockets", "Marks", "Lamp"],
         ["three marks of 1 kohm", "0.50 V", "lit"],
-        ["a mark missing, open, or 47 kohm", "0.94 V or more", "dark"],
-        ["a mark shorted", "0.40 V", "dark"],
-        ["row 2 off (JP2 open)", "0 V", "row 1 alone is asked"]], 1.25)
-    p.text("Voltages: the circuit's document, 8b. A mark is 1 kohm, 1 %, across pins 3 and 4 in a short\nM8 piece that is glued to the unit's own plug. It goes from S1_4 through mark 1, R91, mark 2,\nR92, mark 3 and R93 to LG; R91 to R93 are on the pages \"Row 1\" and \"Row 2\".\nFit all parts of this check for both rows, or none.", 90, 82, 1.25)
+        ["a mark missing, open, 47 kohm", "0.94 V up", "dark"],
+        ["a mark shorted", "0.40 V", "dark"]], 1.25)
+    p.text(f"The window: 0.451 to 0.583 V, twice, each with its own resistors.\nThe two ways share only the marks, their current and 5 V.\nVoltages: the circuit's document, 8b.", 111, 23, 1.25)
+    p.block("A way that is dead does not show", 109, 42, 158, 98)
+    p.text(f"One lost part never silences both ways. But the lamp then\nlights as before, checked by one way only. So, when built\nand once a year, right marks in, lamp lit steadily:\n\n1. Measure TP{pads}, TP{pads + 2}: 0.58 V. TP{pads + 1}, TP{pads + 3}: 0.45 V.\n   (This finds an open R{85 + o} or R{96 + o}; step 2 does not.)\n2. Touch TP{pads}, then TP{pads + 2}, to LG: dark each time.\n   Touch TP{pads + 1}, then TP{pads + 3}, to 5 V: dark each time.\n3. A plug with a wrong mark in each place: dark.\n\nFit all parts of this page and R{91 + o} to R{93 + o}, or none.", 111, 49, 1.35)
 
 
-def page_check1(p: Page) -> None:
-    compare(p, 1)
-    answer(p, "Its answer for both rows: any \"bad\" means dark", "C")
-    p.put("U8", "TLV9302_U2", 126, 43, unit=3)
-    p.rail("V5", 126, 40.5)
-    p.rail("LG", 126, 45.5)
-    p.put("U8", "TLV9302_U2", 143, 43, unit=2, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
-    p.wire((140, 42), (136, 42))
-    p.rail("LG", 136, 42)
-    p.wire((146, 43), (148, 43), (148, 47), (139, 47), (139, 44), (140, 44))
-    p.name("SPARE", 141, 47)
-    p.text("R75 gets its 5 V from the marks' link (OKM): if the marks say \"bad\", this says \"bad\" too.\nU8, R75, R76, R78 and C10 are not in the circuit's document, which has one answer for one check.", 89, 50, 1.25)
-    p.block("What \"good\" is", 87, 59, 158, 97)
-    p.table(90, 65, [9, 26, 28], [
-        ["Output", "Low, \"good\", when", "Catches"],
-        ["OA", "LB11 is under H1", "unit 1 too small or unit 2 too large"],
-        ["OB", "LB11 is over W1", "unit 1 too large or unit 2 too small"],
-        ["OC", "LB12 is under H2", "unit 2 too small or unit 3 too large"],
-        ["OD", "LB12 is over W2", "unit 2 too large or unit 3 too small"]], 1.25)
-    p.text("Too small, too large: a unit's voltage against its neighbor's, by more than about 130 mV.\nThe circuit's document calls LB11 and LB12 \"T1\" and \"T2\". Here T1 and T2 are the trigger's nodes only.\nThree wrong units in a row pass this check.", 90, 84, 1.25)
+def page_marks1(p: Page) -> None:
+    page_marks(p, 1)
 
 
-def page_check2(p: Page) -> None:
-    compare(p, 2)
-    p.block("Row 2's pull-ups", 87, 8, 158, 30)
-    p.text("R250 to R253 are fed from V5_2, behind the link JP2 of the page \"Row 2\".\nWith JP2 open nothing here can pull SUMC up: an empty or dark row 2 does not disturb row 1.\nWith JP2 on, row 2 has to pass as row 1 does.", 90, 15)
-    p.text("Fit these parts together with those of row 1. A row 2 that lights without its\ncomparators would not be checked: with JP3 on 2-3 and JP2 on, U205 missing means dark.", 90, 22)
+def page_marks2(p: Page) -> None:
+    page_marks(p, 2)
 
 
 def page_root(p: Page, pages: list[Page]) -> None:
     for k, q in enumerate(pages):
-        p.sheet(q, 9 + 21.5 * k, 13, 19, 7)
+        p.sheet(q, 10 + 25 * k, 13, 21, 7)
     p.text("The lamp's 24 V goes through limit 2 into a store. Two drivers let the store's current through up to two rows of three units, for as long as the trigger is on.\nEverything that lights the units has come through limit 2, so limit 2 bounds the average light. No page has a program or a setting from outside.", 10, 24.5, 1.5)
-    p.block("What is fitted, and what the three links do", 8, 31, 84, 68)
-    p.table(10, 36, [24, 16, 16, 16], [
-        ["", "No check\n(DEFAULT)", "Marks\n(8b)", "Comparison\n(8a)"],
-        ["R70, R71, R73, R74, U202", "fitted", "fitted", "fitted"],
-        ["Parts of the marks", "either", "fitted", "either"],
-        ["Parts of the comparison", "either", "either", "fitted"],
-        ["JP1 and JP3", "1-2 and 1-2", "2-3 and 1-2", "1-2 and 2-3"],
-        ["This check dead, missing", "no change", "dark", "dark"],
-        ["JP1 or JP3 without shunt", "dark", "dark", "dark"],
-        ["JP2 parked: row 2 off", "row 1 alone", "row 1 alone", "row 1 alone"],
-        ["JP2 on: row 2 on", "both light", "both must pass", "both must pass"]], 1.25)
-    p.text("Both checks: both fitted, JP1 and JP3 on 2-3, both must pass. No other state is allowed.\nParts of the marks: U7, C8, C9, C209, R72, R80 to R93, R280 to R283, R287 to R293.\nOf the comparison: U5, U205, U8, C10, R41 to R53, R60 to R63, R75, R76, R78, R241 to R253, R260 to R263.\nA check's parts are fitted all or none, for both rows.\nWhich check is built, and whether row 2 is fitted, is the lab owner's to decide.", 10, 54, 1.4)
+    p.block("What is fitted, and what the link does", 8, 31, 84, 68)
+    y = p.table(10, 36, [15, 14, 43], [
+        ["Marks' parts", "JP2, row 2", "The lamp"],
+        ["none (DEFAULT)", "parked (DEFAULT)", "row 1 works; nothing checks the units"],
+        ["none", "on", "both rows work; nothing checks the units"],
+        ["row 1, all", "parked", "row 1 lights only with its three right marks"],
+        ["both rows, all", "parked", "the same; row 2's marks are not asked"],
+        ["both rows, all", "on", "lights only with six right marks"],
+        ["row 1 only", "on", "NOT ALLOWED: row 2 lights without a check"],
+        ["some of a row's", "any", "NOT ALLOWED: U7 and U8 missing lights without a check"]], 1.25)
+    p.text("A row's marks: U7, U8, C9, C11, C14, C15, D7, D8, R80 to R86, R91 to R97; row 2: + 200.\nA half-fitted set does not always show by itself: README.md, \"States of the board\".\nWhether the marks are built, and row 2, is the lab owner's to decide.", 10, 50, 1.4)
     p.block("On the housing's wall, not on the board", 87, 31, 158, 68)
     p.table(89, 36.5, [14, 27, 26], [
         ["Part", "How it is joined", "Metal"],
@@ -662,7 +556,7 @@ def page_root(p: Page, pages: list[Page]) -> None:
     p.block("Text for the silkscreen", 8, 71, 84, 97)
     p.text("At J8:  24 V, BEHAVIOR LAMP", 11, 76, 1.8, bold=True)
     p.text("At J11 to J16:  BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX", 11, 79.5, 1.8, bold=True)
-    p.text("At JP1:  1-2 MARKS LEFT OUT    2-3 MARKS USED\nAt JP3:  1-2 COMPARISON LEFT OUT    2-3 COMPARISON USED\nAt JP2:  open ROW 2 OFF    closed ROW 2 ON\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test pad:  its net's name", 11, 83.5, 1.5)
+    p.text("At JP2:  open ROW 2 OFF    closed ROW 2 ON\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test pad:  its net's name", 11, 83.5, 1.5)
     p.block("Test pads", 87, 71, 158, 97)
     p.table(89, 76, [17, 50], [
         ["Pad", "What it shows"],
@@ -671,12 +565,13 @@ def page_root(p: Page, pages: list[Page]) -> None:
         ["TP6, TP7", "LG, the lamp's ground"],
         ["TP8, TP9, TP10", "trigger as it comes, EN, REF"],
         ["TP11, TP12", "each row's current: 0.33 V at 1 A"],
-        ["TP13 to TP24", "pins 3 and 4 of each socket"]], 1.3)
+        ["TP13 to TP24", "pins 3 and 4 of each socket"],
+        ["TP25 to TP32", "the ends of the marks' windows: 0.58 and 0.45 V, if fitted"]], 1.3)
 
 
 PAGES = [("lamp-driver.kicad_sch", "Overview", None), ("input.kicad_sch", "Input, limit 2, store and 5 V", page_input), ("trigger.kicad_sch", "Trigger and hold-off", page_trigger),
-         ("row1.kicad_sch", "Row 1", page_row1), ("row2.kicad_sch", "Row 2", page_row2), ("marks.kicad_sch", "Check: marks", page_marks),
-         ("check1.kicad_sch", "Comparison, row 1", page_check1), ("check2.kicad_sch", "Comparison, row 2", page_check2)]
+         ("row1.kicad_sch", "Row 1", page_row1), ("row2.kicad_sch", "Row 2", page_row2), ("marks1.kicad_sch", "Marks, row 1", page_marks1),
+         ("marks2.kicad_sch", "Marks, row 2", page_marks2)]
 
 
 def read_parts() -> dict[str, dict[str, str]]:
