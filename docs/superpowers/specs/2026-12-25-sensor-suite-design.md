@@ -30,7 +30,7 @@ Already saved by others: the eye tracker's unsmoothed 1000/s (wl-xgaze) and the 
 |---|---|---|---|---|
 | Pulse | **PulseSensor 11574, $31.88** | ADInstruments MLT1060EC, $380 | chip ADPD4101 ($20.08) or AFE4490 ($25.28) and a clip | **cheap**: steady green light, nearly blind to infrared (1 % at 850 to 940 nm, by the detector's graph), used on awake macaques' ears beside neural recording ([Maeda 2018](https://doi.org/10.1371/journal.pbio.2005339)) |
 | Breath | Omega 5TC-TT-T-40-36, $149.02 for five | **Physitemp IT-18, $137** | Sensirion SDP816-125PA and a tube, $30.85 | **middle**, used in awake head-fixed macaques ([Kunimatsu 2022](https://doi.org/10.1523/ENEURO.0352-22.2022)); the third beside it as a trial |
-| Lever force | Interlink FSR 402, €6.54 | **TE FX293X-100A-0025-L, €23.73** | Omega LC103B-25, €321.21 | **middle**: 125 N, 0.5 to 4.5 V out, about 1 %; it feels push only |
+| Lever force | Interlink FSR 402, €6.54 | **TE FX293X-100A-0025-L, €23.73** | Omega LC103B-25, €321.21 | **middle**: 111 N, 0.5 to 4.5 V out, about 1 %; it feels push only |
 | Chair force | four TE FX292X-100A-0100-L, €22.95 each | **four Seeed 114990100, €9.14 each** | four Omega LC103B-100, €321.21 each | **middle**, with a stiff plate to be made |
 | Heat camera | FLIR Lepton 3.5 and USB board, €268 | **Optris Xi 410 LT, €2,450** | FLIR A700, about €14,650 | **middle**: 384 x 240, 25/s, Ethernet, 2.5 W from a battery |
 | Radar | **RFbeam K-LC5, €35.59** | Infineon BGT60TR13C board, €144.14, no stock | TI IWR6843ISK-ODS and DCA1000EVM, €1,107 | **cheap**, for the empty-booth test only |
