@@ -1,5 +1,8 @@
 # The behavior lamp's driver board
 
+**NOT FINAL (2026-12-28): do not lay out, order or build from it.** The 5 V rail is too weak once a check of the units is fitted, the circuit is being changed, and the
+fault table and an independent review are still to come.
+
 **WELFARE. A schematic only: no layout, nothing ordered, built or measured.** The board limits infrared light at an animal's eyes. The circuit is
 [the lamp's circuit](../../docs/superpowers/specs/2026-12-27-lamp-circuit.md); what was found wrong or missing in it, and what is drawn beyond it, is in
 [the schematic's notes](../../docs/superpowers/specs/2026-12-27-lamp-schematic-notes.md). Read those first.

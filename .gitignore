@@ -24,3 +24,4 @@ dist/
 .mutate-in-progress.json
 .mutation-map.json
 .coverage*
+*.kicad_prl
