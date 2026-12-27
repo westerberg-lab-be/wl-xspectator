@@ -54,7 +54,7 @@ How much more is read from the LED's own curve once it is chosen, cold and at it
 | Flash line on for 1.40 ms in every 8.0, the worst the eye box lets through | 1.5 A for 17.5 % is 0.26 A: 7 W/m², 77 in all. The limit does not shorten the flash; it holds the average, whatever the on-time |
 | 24 V back after the hand switch, both lines low | dark until a line rises, with the capacitor empty or full |
 | 24 V off while a line stays high | the capacitor gives light for a few ms more: 4 ms at 1.5 A or 12 ms at 0.5 A down to 18 V, then a fading rest of about as much charge again (ASSUMED: no light below 12 V). A resistor empties it when both lines are low |
-| Flash or mode line shorted to 24 V in the cable | the lamp is lit, at most at the steady level. The optocoupler's input has to stand 24 V, and so does the box's line driver. Whether the lamp should go dark instead is open |
+| Flash or mode line shorted to 24 V in the cable | the lamp is lit, at most at the steady level. The optocoupler's input has to stand 24 V for good, and so does the box's line driver. The box reads each line back and cuts that lamp's supply when a line it holds low is high (planned by wl-xgaze) |
 | Supply off, a line still high | dark once the capacitor is empty: a line feeds only its optocoupler's own diode, never the lamp. The box holds both lines low when the supply is off (wl-xgaze) |
 | Capacitor shorted | dark, both limits at work |
 | Capacitor open | the flash gets only the limited current: dim, and the pictures say so |
