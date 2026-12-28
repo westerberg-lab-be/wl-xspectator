@@ -1,5 +1,5 @@
 # The behavior lamp's driver: every connection, written by hand from docs/superpowers/specs/2026-12-27-lamp-circuit.md,
-# sections 2, 8b and 13, as at f6a660b, BEFORE the schematic was drawn after it.
+# sections 2, 5a, 8b and 13, as at 75fb0c3, BEFORE the schematic was drawn after it.
 # It is the independent side of tests/test_lamp_schematic.py. Never write it from the drawing or from the simulation: a change of
 # the circuit is made here by hand first, and in hardware/lamp-driver/draw.py second.
 #
@@ -9,17 +9,19 @@
 # ---- the 24 V plug, the fuse, limit 2, the store (2)
 P1:   J7.1 J8.24V F1.1
 N1:   F1.2 D2.1 D5.1 D1.A
-ND:   D1.K R19.1 R17.1
+ND:   D1.K L1.1 R17.1
+NL:   L1.2 R19.1
 N2:   R19.2 C1.+ U1A.IN U1B.IN R4.1 TP1.1
 N3A:  U1A.OUT R1A.1 TP2.1
 N3B:  U1B.OUT R1B.1 TP3.1
 VC:   U1A.ADJ U1B.ADJ R1A.2 R1B.2 C2.+ R5.1 TP4.1
 VC:   R2.1 J9.1 R202.1 J209.1
-# ---- 5 V (2): N2, R4, R24, two shunts side by side; the link JP2 feeds row 2
+# ---- 5 V (2): N2, R4, R24, two shunts side by side; JP2 puts row 2 on it or on LG (8b)
 N24:  R4.2 R24.1
 V5:   R24.2 U3.K U9.K C3.1 R8.1 R14.1 R20.1 U2.V+ U4.VDD JP2.1 TP5.1
-V52:  JP2.2 U202.V+ R214.1
-# ---- 100 nF at each chip (2), (13, point 10); row 2's chips hang on V52, and so do their capacitors (+)
+V52:  JP2.2 U202.V+ R214.1 U210.K R220.1
+LG:   JP2.3 U210.A U210.NC R220.2
+# ---- 100 nF at each chip (2)
 V5:   C12.1 C13.1
 V52:  C212.1
 LG:   C12.2 C13.2 C212.2
@@ -31,8 +33,16 @@ P3:   J7.3 J8.TRIG D3.1 D4.A TP8.1
 T1:   D4.K R6.1
 T2:   R6.2 R7.1 C4.1 R10.2 U2.INA+ U4.RESET
 TH:   R8.2 R9.1 U2.INA-
-EN:   U2.OUTA R10.1 R11.1 TP9.1
-REF:  R11.2 R12.1 C7.1 U2.INB+ U202.INA+ TP10.1
+EN:   U2.OUTA R10.1 TP9.1
+# a level for each row; R90 and R290 stand where the marks' switches would (2)
+EN:   R90.1 R290.1
+ON1:  R90.2 R11.1
+REF:  R11.2 R12.1 C7.1 U2.INB+ TP10.1
+ON2:  R290.2 R211.1
+REF2: R211.2 R212.1 C207.1 U202.INA+
+REF2: TP33.1                                # (+)
+LG:   R212.2 C207.2
+V5:   U4.MR
 SNS:  R17.2 R18.1 C6.1 U4.SENSE
 CT:   U4.CT R20.2
 # ---- U202B is not used: a follower with its input at LG (2)
@@ -70,9 +80,9 @@ S5_4: J5.4 J15.4 TP22.1
 S6_3: J6.3 J16.3 TP23.1
 S6_4: J6.4 J16.4 TP24.1
 
-# ---- the marks, row 1 (8b): the source, then two ways to dark with a window each
-V5:   R80.1 R84.1 R95.1 D7.K D8.K U7.V+ U8.V+ C14.1 C15.1
-LG:   R81.2 R86.2 R97.2 C9.2 C11.2 U7.V- U8.V- C14.2 C15.2 R93.2
+# ---- the marks, row 1 (8b): the source, then two ways that have to say "good"
+V5:   R80.1 D7.K D8.K U7.V+ U8.V+ C14.1 C15.1
+LG:   R81.2 C9.2 C11.2 U7.V- U8.V- C14.2 C15.2 R93.2
 MT1:  R80.2 R81.1 R82.1
 S1_4: R82.2 R83.1 R94.1
 S1_3: R91.1
@@ -80,17 +90,38 @@ S2_4: R91.2
 S2_3: R92.1
 S3_4: R92.2
 S3_3: R93.1
-MIT1: R83.2 C9.1 D7.A U7.INA- U7.INB+
-MHT1: R84.2 R85.1 U7.INA+ TP25.1
-MLT1: R85.2 R86.1 U7.INB- TP26.1
-T2:   U7.OUTA U7.OUTB
-MIR1: R94.2 C11.1 D8.A U8.INA- U8.INB+
-MHR1: R95.2 R96.1 U8.INA+ TP27.1
-MLR1: R96.2 R97.1 U8.INB- TP28.1
-MR:   U4.MR U8.OUTA U8.OUTB
-# ---- the marks, row 2 (8b: "its own, numbered + 200, fed through JP2")
-V52:  R280.1 R284.1 R295.1 D207.K D208.K U207.V+ U208.V+ C214.1 C215.1
-LG:   R281.2 R286.2 R297.2 C209.2 C211.2 U207.V- U208.V- C214.2 C215.2 R293.2
+# way 1: low at U7A when under 0.587 V, low at U7B when over 0.445 V
+MIT1: R83.2 C9.1 D7.A U7.INA+ U7.INB-
+V5:   R84.1 R86.1
+MHT1: R84.2 R85.1 U7.INA-
+MLT1: R86.2 R87.1 U7.INB+
+LG:   R85.2 R87.2
+OQ7:  U7.OUTA R88.1
+GQ7:  R88.2 R89.1 Q7.G TP25.1
+OQ9:  U7.OUTB R101.1
+GQ9:  R101.2 R102.1 Q9.G TP26.1
+V5:   R89.2 R102.2
+# way 2: the same at U8
+MIR1: R94.2 C11.1 D8.A U8.INA+ U8.INB-
+V5:   R95.1 R97.1
+MHR1: R95.2 R96.1 U8.INA-
+MLR1: R97.2 R98.1 U8.INB+
+LG:   R96.2 R98.2
+OQ8:  U8.OUTA R99.1
+GQ8:  R99.2 R100.1 Q8.G TP27.1
+OQ10: U8.OUTB R103.1
+GQ10: R103.2 R104.1 Q10.G TP28.1
+V5:   R100.2 R104.2
+# EN --Q7--Q9--Q8--Q10-- R11, sources toward EN
+EN:   Q7.S
+QA1:  Q7.D Q9.S
+QB1:  Q9.D Q8.S
+QC1:  Q8.D Q10.S
+ON1:  Q10.D
+
+# ---- the marks, row 2 (8b): numbered + 200; divider, U207 and U208 on V52, the gates' resistors on V5
+V52:  R280.1 D207.K D208.K U207.V+ U208.V+ C214.1 C215.1
+LG:   R281.2 C209.2 C211.2 U207.V- U208.V- C214.2 C215.2 R293.2
 MT2:  R280.2 R281.1 R282.1
 S4_4: R282.2 R283.1 R294.1
 S4_3: R291.1
@@ -98,14 +129,31 @@ S5_4: R291.2
 S5_3: R292.1
 S6_4: R292.2
 S6_3: R293.1
-MIT2: R283.2 C209.1 D207.A U207.INA- U207.INB+
-MHT2: R284.2 R285.1 U207.INA+ TP29.1
-MLT2: R285.2 R286.1 U207.INB- TP30.1
-T2:   U207.OUTA U207.OUTB
-MIR2: R294.2 C211.1 D208.A U208.INA- U208.INB+
-MHR2: R295.2 R296.1 U208.INA+ TP31.1
-MLR2: R296.2 R297.1 U208.INB- TP32.1
-MR:   U208.OUTA U208.OUTB
+MIT2: R283.2 C209.1 D207.A U207.INA+ U207.INB-
+V52:  R284.1 R286.1
+MHT2: R284.2 R285.1 U207.INA-
+MLT2: R286.2 R287.1 U207.INB+
+LG:   R285.2 R287.2
+OQ207: U207.OUTA R288.1
+GQ207: R288.2 R289.1 Q207.G TP29.1
+OQ209: U207.OUTB R301.1
+GQ209: R301.2 R302.1 Q209.G TP30.1
+V5:   R289.2 R302.2
+MIR2: R294.2 C211.1 D208.A U208.INA+ U208.INB-
+V52:  R295.1 R297.1
+MHR2: R295.2 R296.1 U208.INA-
+MLR2: R297.2 R298.1 U208.INB+
+LG:   R296.2 R298.2
+OQ208: U208.OUTA R299.1
+GQ208: R299.2 R300.1 Q208.G TP31.1
+OQ210: U208.OUTB R303.1
+GQ210: R303.2 R304.1 Q210.G TP32.1
+V5:   R300.2 R304.2
+EN:   Q207.S
+QA2:  Q207.D Q209.S
+QB2:  Q209.D Q208.S
+QC2:  Q208.D Q210.S
+ON2:  Q210.D
 
 # ---- joined to nothing
-open: J7.2
+open: J7.2 D7.NC D8.NC D207.NC D208.NC
