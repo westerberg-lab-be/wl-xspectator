@@ -1,6 +1,6 @@
 # The behavior lamp's driver board
 
-**NOT FINAL (2026-12-28): do not lay out, order or build from it.** The fault table for this circuit is still to come, and so is the decision about the housing and the lamp's ground. An independent review of the drawing (at 68b27ec) found circuit, pins and nets right; its points about the parts' numbers and the layout are in here.
+**NOT FINAL (2026-12-28): do not lay out, order or build from it.** The fault table for this circuit is still to come, and the lab owner has not yet seen how the housing is joined to the lamp's ground (H1). An independent review of the drawing (at 68b27ec) found circuit, pins and nets right; its points about the parts' numbers and the layout are in here.
 
 **WELFARE. A schematic only: no layout, nothing ordered, built or measured.** The board limits infrared light at an animal's eyes. The circuit is
 [the lamp's circuit](../../docs/superpowers/specs/2026-12-27-lamp-circuit.md); what was found wrong or missing in it, and what is drawn beyond it, is in
@@ -13,7 +13,7 @@ Open `lamp-driver.kicad_pro` in KiCad 10. The files are written by a script, so 
 | `parts.csv` | every part: value, maker, numbers, footprint, volts it stands, fitted or not in each variant. The only place for a value |
 | `draw.py`, `kicad_sheet.py` | the drawing, and the writer it uses. `python hardware/lamp-driver/draw.py` writes all KiCad files here |
 | `../../tests/lamp_driver/connections.txt`, `pins.txt` | the circuit's connections and pin numbers, written by hand from the circuit and the makers' sheets |
-| `../../tests/test_lamp_schematic.py` | compares the two through KiCad, runs its rule check, and shows that it names a cut wire, a wrong joint, a bridged part, a part left out, a gate on the wrong comparator, swapped pins, a wrong value, a wrong part number or size, and R90 fitted beside the marks |
+| `../../tests/test_lamp_schematic.py` | compares the two through KiCad, runs its rule check, and shows that it names a cut wire, a wrong joint, a bridged part, a part left out, a gate on the wrong comparator, swapped pins, a wrong value, a wrong part number or size, a second hole on the ground, and R90 fitted beside the marks |
 
 A change of the circuit goes into `connections.txt` **by hand first**, then into the drawing. A change of a part goes into the test's `BOUGHT_LIST` by hand as well:
 the board is bought by part number, and R22 with the number of a 0.33 Ω part would remove limit 2. The test compares each number with that list, with the value beside it and with its place on the board.
@@ -48,6 +48,19 @@ After any work on the lamp, and once a year, with the marks fitted; the steps st
 - **The light alone does not show R90 left in when a unit is pulled:** the units stand in series, so the row is dark anyway. Read REF at TP10 (row 2: TP33) with the trigger on: 0 V is right, **0.33 V means R90 (R290) is in.** In step 4, with right marks, a gate touched to 5 V has to darken the row; with R90 in it stays lit.
 - The gates (TP25 to TP32) hang on 1 MΩ, so the meter needs 10 MΩ or more, or it reads too low.
 
+## The insulation test
+
+**PROPOSED with H1.** When the lamp is built, and after any work on it. Lead and units unplugged, C2 empty (TP4 to TP6 near 0 V).
+
+1. **H1's screw out.** With it in, every reading below goes through LG and says nothing. Measure each of these to the housing; all have to be insulated:
+   - the four live tabs: U11 (N3A), U12 (N3B), Q1 (LD1), Q201 (LD2);
+   - both ends of R2 and both ends of R202;
+   - LG, at TP6.
+2. **H1's screw in:** LG to the housing is joined.
+3. **The lamp mounted on the rig:** the housing to the rig is insulated, first with the units plugged in and the 24 V lead off. Then look at the lead: a metal shell or a shield that joins the housing to the eye box is a second way home for the current.
+
+The instrument's voltage and the least resistance that passes are not set yet. The board's parts stand 36 V, so no high-voltage tester while the board is connected.
+
 ## For the layout
 
 **What could bypass limit 2.** 24 V on the LED string, or N2 on VC, leaves only limit 1, and a flashing lamp does not show it. So:
@@ -66,7 +79,9 @@ After any work on the lamp, and once a year, with the marks fitted; the steps st
 
 **Heat:** copper for D1 (at its pads), R3, R203 and R19.
 
-**Still open: the housing and LG.** Whether one named screw joins them is not decided. The place for that one joint (a net tie) is kept in the block "Ground" of the page "Input"; nothing is drawn there. Decide it before the mounting holes.
+**The housing and LG: PROPOSED, until the lab owner has seen it.** LG meets the housing at **H1 only**, a hole with a plated pad and one M3 screw, marked "HOUSING TO LG, THIS SCREW ONLY".
+H2 to H4 are bare holes on no net; keep all copper away from under their screws' heads and standoffs. The tabs stand on insulating pads, the shells of J1 to J7 are on the housing and on no net.
+That there are three bare holes, one for each other corner, is the drawing's guess: the layout may need another number.
 
 On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The other texts are on the first page.
 

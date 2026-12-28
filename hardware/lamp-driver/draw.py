@@ -119,6 +119,8 @@ def symbols() -> dict[str, Symbol]:
         plug("LINK_3", "JP", "Pin row, 3 poles: the shunt joins 1-2 or 2-3", [("1", "1", -2), ("2", "2", 0), ("3", "3", 2)], (-1, -3, 1.5, 3), "l"),
         Symbol("PAD", "TP", {1: ([circle(0, -1, 0.35)], [Pin("1", "1", 0, 0, "b")], (-0.35, -1.35, 0.35, -0.65))}, "Test pad", numbers=False),
         Symbol("PAD_H", "TP", {1: ([circle(1, 0, 0.35)], [Pin("1", "1", 0, 0, "l")], (0.65, -0.35, 1.35, 0.35))}, "Test pad", numbers=False),
+        Symbol("HOLE_PAD", "H", {1: ([circle(0, -1.1, 0.6), circle(0, -1.1, 0.3)], [Pin("1", "1", 0, 0, "b")], (-0.6, -1.7, 0.6, -0.5))}, "Mounting hole with a plated pad", numbers=False),
+        Symbol("HOLE", "H", {1: ([circle(0, 0, 0.3)], [], (-0.3, -0.3, 0.3, 0.3))}, "Mounting hole without copper", numbers=False),
         rail("VC"), rail("V5"), rail("LG", up=False),
         Symbol("PWR_FLAG", "#FLG", {1: ([line((0, 0), (0, -0.4)), line((0, -0.4), (-0.4, -0.65), (0, -0.9), (0.4, -0.65), (0, -0.4))], [Pin("1", "pwr", 0, 0, "b", "power_out")], (-0.4, -0.9, 0.4, 0))}, "Tells the rule check that this net is fed", numbers=False, power=True),
     ]
@@ -220,14 +222,17 @@ def page_input(p: Page) -> None:
     p.text("R4 or R24 shorted, or U3 or U9 open: 5 V stays. R4 or R24 open, or U3 or U9 shorted: no 5 V, dark.\nNo ceramic capacitor stands straight across 24 V or VC, on purpose (the circuit's section 5).\nC2 stays charged for some seconds after the supply is off: measure TP4 before touching.", 87, 73)
 
     p.block("Ground", 7, 85, 66, 98)
-    p.wire((14, 92), (32, 92))
-    for x, t in ((14, "TP6"), (22, "TP7")):
-        p.put(t, "PAD", x, 92)
-    p.flag(28, 92)
-    p.rail("LG", 32, 92)
+    p.wire((10, 91), (28, 91))
+    p.put("H1", "HOLE_PAD", 28, 91)
+    for k, x in enumerate((10, 17, 24), 2):
+        p.put(f"H{k}", "HOLE", x, 95.5)
+    for x, t in ((10, "TP6"), (16, "TP7")):
+        p.put(t, "PAD", x, 91)
+    p.flag(22, 91)
+    p.rail("LG", 25, 91)
     p.block("For the layout: lengths (the circuit's section 5a) and heat", 69, 85, 158, 98)
     p.text("Each 100 nF within 5 mm of its chip's supply pin.\nF1, D2 and D5 at J8: from J8's track through D2 or D5 to ground at most 20 mm. The wires from J7 to J8 short and twisted.\nC1 within 10 mm of where the legs of U11 and U12 meet the board; those legs and their tracks at most 30 mm.\nL1 stands between the clamps and C1.\nCopper for the heat of D1 (its pads), R3, R203 and R19.", 72, 90, 1.4)
-    p.text("LG is the lamp's ground. STILL OPEN: whether one named\nscrew joins it to the housing. The place for that one joint\n(a net tie) is kept here. Until then LG stays off the housing\nand off the M8 shells; never at two places.", 36, 89.5, 1.3)
+    p.text("PROPOSED, until the lab owner has seen it:\nLG, the lamp's ground, meets the housing at H1 only,\nby one M3 screw. Nothing else of the circuit touches it:\nlive tabs on pads, M8 shells on no net, H2 to H4\nbare, no copper under their heads and standoffs.\nThe lamp is mounted insulated from the rig.", 37.5, 88.5, 1.25)
 
 
 def page_trigger(p: Page) -> None:
@@ -602,13 +607,13 @@ def page_root(p: Page, pages: list[Page]) -> None:
     p.block("Text for the silkscreen", 8, 71, 84, 97)
     p.text("At J8:  24 V, BEHAVIOR LAMP", 11, 76, 1.8, bold=True)
     p.text("At J11 to J16:  BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX", 11, 79.5, 1.8, bold=True)
-    p.text("At R90:  R90: NO MARKS ONLY. MARKS: TAKE OUT        At R290:  R290: NO MARKS ONLY. MARKS: TAKE OUT\nAt R21, R22:  3.3 OHM        At R3, R203:  0.33 OHM\nAt JP2:  1-2 ROW 2 ON    2-3 ROW 2 OFF\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test pad:  its net's name", 11, 83.5, 1.5)
+    p.text("At R90:  R90: NO MARKS ONLY. MARKS: TAKE OUT        At R290:  R290: NO MARKS ONLY. MARKS: TAKE OUT\nAt R21, R22:  3.3 OHM        At R3, R203:  0.33 OHM\nAt H1:  HOUSING TO LG, THIS SCREW ONLY\nAt JP2:  1-2 ROW 2 ON    2-3 ROW 2 OFF\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test pad:  its net's name", 11, 83.5, 1.5)
     p.block("Test pads", 87, 71, 158, 97)
     p.table(89, 76, [17, 50], [
         ["Pad", "What it shows"],
         ["TP2, TP3 to TP4", "1.25 V over R21, over R22: each half of limit 2 alone"],
         ["TP1, TP4, TP5", "24 V behind D1 and R19, the store VC, 5 V"],
-        ["TP6, TP7", "LG, the lamp's ground"],
+        ["TP6, TP7", "LG, the lamp's ground; at H1 it meets the housing"],
         ["TP8, TP9; TP10, TP33", "trigger as it comes, EN; REF and REF2, the rows' levels"],
         ["TP11, TP12", "each row's current: 0.33 V at 1 A"],
         ["TP13 to TP24", "pins 3 and 4 of each socket"],

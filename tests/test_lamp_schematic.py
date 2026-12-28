@@ -80,8 +80,8 @@ def by_ref(text: str) -> dict[str, str]:
     return out
 
 
-def read_hand() -> tuple[dict[str, set[str]], set[str], dict[str, str], dict[str, str]]:
-    """The hand's nets as {name: {"part.number"}}, the pins joined to nothing, the drawing's names, and each named pin's function."""
+def read_hand() -> tuple[dict[str, set[str]], set[str], dict[str, str], dict[str, str], set[str]]:
+    """The hand's nets as {name: {"part.number"}}, the pins joined to nothing, the drawing's names, each named pin's function, and the board's holes."""
     names, numbers = {}, {}
     for text in (HAND / "pins.txt").read_text().splitlines():
         if text and not text.startswith("#"):
@@ -103,15 +103,19 @@ def read_hand() -> tuple[dict[str, set[str]], set[str], dict[str, str], dict[str
         return drawn
 
     nets: dict[str, set[str]] = {}
+    holes: set[str] = set()
     for text in (HAND / "connections.txt").read_text().splitlines():
         text = text.split("#")[0].strip()
         if text:
             net, pins = text.split(":")
+            if net == "holes":
+                holes |= set(pins.split())
+                continue
             nets.setdefault(net, set()).update(pin(p) for p in pins.split())
-    return nets, nets.pop("open"), names, functions
+    return nets, nets.pop("open"), names, functions, holes
 
 
-NETS, OPEN, NAMES, FUNCTIONS = read_hand()
+NETS, OPEN, NAMES, FUNCTIONS, HOLES = read_hand()
 
 
 # ---- the drawing, through KiCad ----------------------------------------------------------------------------------
@@ -270,7 +274,7 @@ def test_every_value_is_the_documents(drawing):
     drawn = {r: p["value"] for r, p in drawing[1].items()}
     want = {NAMES.get(r, r): v for r, v in by_ref(VALUES).items()}
     assert {r: (v, drawn.get(r)) for r, v in want.items() if drawn.get(r) != v} == {}
-    assert {r for r in drawn if r not in want and not re.match(r"(J|JP|TP)\d", r)} == set(), "parts whose value nobody wrote down by hand"
+    assert {r for r in drawn if r not in want and not re.match(r"(J|JP|TP|H)\d", r)} == set(), "parts whose value nobody wrote down by hand"
 
 
 def power(digits: str) -> float:
@@ -309,7 +313,7 @@ def bought_wrong(parts: dict[str, dict]) -> list[str]:
     out = [f"{r}: in the hand's list of what is bought, not in the drawing" for r in sorted(set(want) - set(parts))]
     seller: dict[str, set[str]] = {}
     for ref, p in sorted(parts.items()):
-        if ref.startswith("TP"):
+        if ref.startswith("TP") or ref in HOLES:
             continue
         number = p["Manufacturer Part Number"]
         if ref not in want:
@@ -349,7 +353,7 @@ def test_the_part_numbers_are_read_as_their_makers_write_them():
 def test_every_part_can_be_bought_placed_and_stands_36_volts(drawing):
     parts, wrong = drawing[1], []
     for ref, p in parts.items():
-        if ref.startswith("TP"):  # a pad of copper: nothing to buy, nothing to break down
+        if ref.startswith("TP") or ref in HOLES:  # a pad of copper or a hole: nothing to buy, nothing to break down
             continue
         wrong += [f"{ref}: no {k}" for k in ("Manufacturer", "Manufacturer Part Number", "DigiKey Part Number", "Stands V") if not p.get(k) and not (k == "Stands V" and ref in NO_VOLTS)]
         if p.get("DigiKey Number Read There") not in ("yes", "no"):  # "no": written by DigiKey's pattern; the README lists them
@@ -378,9 +382,33 @@ def test_every_pin_has_its_pad(drawing):
         if p["footprint"]:
             lib, name = p["footprint"].split(":")
             pads = set(re.findall(r'\(pad "([^"]+)"', (library / f"{lib}.pretty/{name}.kicad_mod").read_text()))
-            if pads != pins[ref]:
-                wrong[ref] = (p["footprint"], pads ^ pins[ref])
+            if pads != pins.get(ref, set()):
+                wrong[ref] = (p["footprint"], pads ^ pins.get(ref, set()))
     assert wrong == {}
+
+
+def housing_wrong(nets: dict[str, set[str]], parts: dict[str, dict]) -> list[str]:
+    """LG meets the housing at H1 and nowhere else: what else on the housing or in a hole is on a net, or has copper."""
+    net = {p: name.rsplit("/", 1)[-1] for name, pins in nets.items() for p in pins}
+    on = lambda ref: {p: n for p, n in net.items() if p.split(".")[0] == ref}  # noqa: E731
+    holes = {r for r in parts if re.match(r"H\d", r) or "MountingHole" in parts[r]["footprint"]}
+    out = [f"{r}: a hole in the {'drawing' if r in holes else 'list'} only" for r in sorted(holes ^ HOLES)]
+    out += [f"H1 is on {n or 'nothing'}, not on LG" for n in [on("H1").get("H1.1")] if n != "LG"]
+    out += [f"{p} is on {n}: a second joint with the housing" for r in sorted(holes - {"H1"}) for p, n in on(r).items()]
+    for r in sorted(holes):
+        place = "MountingHole:MountingHole_3.2mm_M3" + ("_Pad" if r == "H1" else "")  # the bare one has no copper
+        if parts[r]["footprint"] != place:
+            out.append(f"{r}: its place is {parts[r]['footprint']}, not {place}")
+    for k in range(1, 8):  # the shell would be a fifth pin
+        out += [f"{p}: the shell of J{k} is drawn on {n}" for p, n in on(f"J{k}").items() if p.split(".")[1] not in "1234"]
+    return out
+
+
+@needs_kicad
+def test_the_ground_meets_the_housing_at_h1_only(drawing):
+    assert HOLES == {"H1", "H2", "H3", "H4"}
+    assert housing_wrong(drawing[0], drawing[1]) == []
+    assert "H1" not in {r for out in LEFT_OUT.values() for r in out}
 
 
 def left_floating(drawing, left_out: set[str], shunts: dict[str, str]) -> list[str]:
@@ -601,6 +629,31 @@ def test_q8s_gate_on_q10s_comparator_is_named(tmp_path):
     assert text.count('(global_label "GQ8" (shape passive) ' + at) == 1
     folder = broken(tmp_path, "marks1.kicad_sch", '(global_label "GQ8" (shape passive) ' + at, '(global_label "GQ10" (shape passive) ' + at)
     assert differences(export(folder, tmp_path)[0]) == ["joined and should not be: GQ10 (Q10.1 R103.2 R104.1 ...) with GQ8 (Q8.1)", "GQ8 is in pieces: cut off are Q8.1"]
+
+
+@needs_kicad
+def test_a_second_hole_on_the_ground_is_named(draw, tmp_path):
+    """H2 gets a plated pad and is joined to LG: two ways into the housing, and lamp current can run through it."""
+    text = (BOARD / "input.kicad_sch").read_text()
+    whole = balanced(text, text.rindex("(symbol (lib_id", 0, text.index('(property "Reference" "H2"')))
+    x, y = re.search(r"\(at ([\d.]+) ([\d.]+) 0\)", whole).groups()
+    joined = whole.replace(':HOLE"', ':HOLE_PAD"').replace("MountingHole_3.2mm_M3", "MountingHole_3.2mm_M3_Pad")
+    folder = broken(tmp_path, "input.kicad_sch", whole, joined + f' (global_label "LG" (shape passive) (at {x} {y} 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "00000000-0000-4000-8000-000000000001"))')
+    nets, parts, _ = export(folder, tmp_path)
+    assert differences(nets) == ["H2.1 is in the drawing and not in the list"]
+    assert housing_wrong(nets, parts) == ["H2.1 is on LG: a second joint with the housing", "H2: its place is MountingHole:MountingHole_3.2mm_M3_Pad, not MountingHole:MountingHole_3.2mm_M3"]
+
+
+@needs_kicad
+def test_copper_in_a_bare_hole_is_named(draw, tmp_path):
+    """Only H2's footprint is wrong: the drawing's nets do not show it, its screw could still join a plane to the housing."""
+    rows = {r: dict(row) for r, row in table().items()}
+    rows["H2"]["footprint"] = rows["H1"]["footprint"]
+    for name, text in draw.draw(rows)[0].items():
+        (tmp_path / name).write_text(text)
+    nets, parts, _ = export(tmp_path, tmp_path)
+    assert differences(nets) == []
+    assert housing_wrong(nets, parts) == ["H2: its place is MountingHole:MountingHole_3.2mm_M3_Pad, not MountingHole:MountingHole_3.2mm_M3"]
 
 
 WRONG_PARTS = {  # the review's five, which the tests let through before: what is changed in the parts' table, and what has to be said

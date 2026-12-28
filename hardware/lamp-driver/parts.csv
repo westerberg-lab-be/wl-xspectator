@@ -183,3 +183,7 @@ R301,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_
 R302,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
 R303,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
 R304,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
+H1,housing to LG,"M3, plated pad",,,,,MountingHole:MountingHole_3.2mm_M3_Pad,,yes,yes,yes,yes,board,"PROPOSED. The one joint of the lamp's ground and the housing: a hole of the board, one screw, no part to buy"
+H2,no copper,"M3, bare hole",,,,,MountingHole:MountingHole_3.2mm_M3,,yes,yes,yes,yes,board,"A hole of the board without copper, on no net"
+H3,no copper,"M3, bare hole",,,,,MountingHole:MountingHole_3.2mm_M3,,yes,yes,yes,yes,board,"A hole of the board without copper, on no net"
+H4,no copper,"M3, bare hole",,,,,MountingHole:MountingHole_3.2mm_M3,,yes,yes,yes,yes,board,"A hole of the board without copper, on no net"

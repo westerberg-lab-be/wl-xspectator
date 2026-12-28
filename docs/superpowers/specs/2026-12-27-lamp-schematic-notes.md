@@ -10,7 +10,8 @@ The 5 V rail with it is the keeper's simulation, not repeated here.
 
 **2. C4 and R5 were "not for new designs" at DigiKey.** Same values, size and ratings, current types: C4 is Murata GCM1885C1H101JA16D (490-4767-1-ND), R5 is Vishay CRCW120610K0FKEA (541-10.0KFCT-ND). The document names neither number, so nothing in it changes.
 
-**3. The housing and LG.** Not decided. The page "Input" keeps a place for one net tie and says that it is open.
+**3. The housing and LG: H1 is drawn, and the document does not have it yet.** On the word of the circuit's keeper, PROPOSED until the lab owner has seen it: LG meets the housing at H1 only, by one M3 screw; H2 to H4 are bare; the lamp is mounted insulated from the rig.
+Not said there, and needed: how many other holes (three are drawn, a guess); what the insulation test measures with and what passes; and whether the 24 V lead's metal shell or shield, which sits on J7 and so on the housing, joins it to the eye box as a second way.
 
 **4. The fault table** is not of this circuit yet; §3, §4 and §5 still have "being simulated".
 
