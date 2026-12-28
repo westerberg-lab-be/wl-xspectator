@@ -1,0 +1,78 @@
+(version 1)
+# The behavior lamp's board: the rules its copper has to keep. WELFARE.
+#
+# Written by hand from the layout list (README, "For the layout"; the circuit's section 10a) BEFORE anything was placed.
+# KiCad reads this file by its name whenever it checks or fills lamp-driver.kicad_pcb. Where two rules fit one pair, the LATER one counts.
+#
+# FEED: P1, N1, ND, L1's far end (Net-(L1-Pad2)), N2: what carries the 24 V ahead of limit 2.
+# LEDS: VC, LA, LB and LD of both rows: what lies behind it. FEED on LEDS takes limit 2 away, and a flashing lamp does not show it.
+# These two groups, and the widths below, stand in for net classes: the project file is written by draw.py, which knows none.
+#
+# "Ours": the lab's own choice, no published figure is claimed. PCBWay: pcbway.com/capabilities.html, read 2026-12-28:
+# least track and gap 0.1 mm, ring 0.15 mm, holes 0.15 to 6.0 mm (Standard); 0.25 mm to a routed edge,
+# 0.279 mm between the holes of vias, 0.406 mm between those of parts (Advanced, "normal").
+
+# ---- what the board house needs, with room to spare
+(rule "gap, all copper" (constraint clearance (min 0.2mm)))
+(rule "track, all" (constraint track_width (min 0.25mm)))
+(rule "ring, all" (constraint annular_width (min 0.15mm)))
+(rule "hole, all" (constraint hole_size (min 0.3mm)))
+(rule "hole to hole" (constraint hole_to_hole (min 0.5mm)))
+(rule "hole to copper" (constraint hole_clearance (min 0.25mm)))
+(rule "copper to the edge" (constraint edge_clearance (min 1.0mm)))
+(rule "text on the board" (layer "F.Silkscreen") (constraint text_height (min 0.8mm)) (constraint text_thickness (min 0.12mm)))
+
+# Pads of 0.5 mm every 0.65 mm: 0.15 mm lie between them, the maker's own land pattern.
+(rule "legs of the VSSOP-8 chips"
+  (condition "A.Type == 'Pad' && B.Type == 'Pad' && ((A.memberOfFootprint('U7') && B.memberOfFootprint('U7')) || (A.memberOfFootprint('U8') && B.memberOfFootprint('U8')) || (A.memberOfFootprint('U207') && B.memberOfFootprint('U207')) || (A.memberOfFootprint('U208') && B.memberOfFootprint('U208')))")
+  (constraint clearance (min 0.15mm)))
+
+# Ours: 0.6 mm round every net that can stand above 5 V for good.
+(rule "up to 28 V, and spikes: apart from all else"
+  (condition "(A.NetName == 'P1' || A.NetName == '*/N1' || A.NetName == 'ND' || A.NetName == 'Net-(L1-Pad2)' || A.NetName == 'N2' || A.NetName == 'VC' || A.NetName == 'LA1' || A.NetName == 'LA2' || A.NetName == 'LB11' || A.NetName == 'LB12' || A.NetName == 'LB21' || A.NetName == 'LB22' || A.NetName == 'LD1' || A.NetName == 'LD2' || A.NetName == '*/N3A' || A.NetName == '*/N3B')")
+  (constraint clearance (min 0.6mm)))
+
+# U11 and U12: IN and OUT are neighboring legs. KiCad's pads leave 0.63 mm; ours leave 0.94.
+(rule "a regulator's IN beside its OUT"
+  (condition "A.NetName == 'N2' && (B.NetName == '*/N3A' || B.NetName == '*/N3B')")
+  (constraint clearance (min 0.9mm)))
+
+# The same legs' other neighbors, on the regulators and on Q1 and Q201.
+(rule "OUT beside ADJ, drain beside source and gate"
+  (condition "A.Type == 'Pad' && B.Type == 'Pad' && ((A.memberOfFootprint('U11') && B.memberOfFootprint('U11')) || (A.memberOfFootprint('U12') && B.memberOfFootprint('U12')) || (A.memberOfFootprint('Q1') && B.memberOfFootprint('Q1')) || (A.memberOfFootprint('Q201') && B.memberOfFootprint('Q201')))")
+  (constraint clearance (min 0.9mm)))
+
+# THE rule: 3 mm on every layer between what comes before limit 2 and what comes behind it. Ours.
+(rule "FEED apart from LEDS"
+  (condition "(A.NetName == 'P1' || A.NetName == '*/N1' || A.NetName == 'ND' || A.NetName == 'Net-(L1-Pad2)' || A.NetName == 'N2') && (B.NetName == 'VC' || B.NetName == 'LA1' || B.NetName == 'LA2' || B.NetName == 'LB11' || B.NetName == 'LB12' || B.NetName == 'LB21' || B.NetName == 'LB22' || B.NetName == 'LD1' || B.NetName == 'LD2')")
+  (constraint clearance (min 3mm)))
+
+# J8 not beside J9, J209 or J11 to J16.
+(rule "the 24 V plug far from the lamp's plugs"
+  (condition "A.Reference == 'J8' && (B.Reference == 'J9' || B.Reference == 'J209' || B.Reference == 'J11' || B.Reference == 'J12' || B.Reference == 'J13' || B.Reference == 'J14' || B.Reference == 'J15' || B.Reference == 'J16')")
+  (constraint courtyard_clearance (min 60mm)))
+
+# A clip hangs on a loop and can slip: 10 mm (ours) to the bare metal of P1, N1, ND and N2.
+(rule "wire loops out of a clip's reach of FEED"
+  (condition "A.Type == 'Pad' && B.Type == 'Pad' && (B.NetName == 'P1' || B.NetName == '*/N1' || B.NetName == 'ND' || B.NetName == 'Net-(L1-Pad2)' || B.NetName == 'N2') && (A.memberOfFootprint('TP2') || A.memberOfFootprint('TP3') || A.memberOfFootprint('TP4') || A.memberOfFootprint('TP5') || A.memberOfFootprint('TP6') || A.memberOfFootprint('TP7') || A.memberOfFootprint('TP10') || A.memberOfFootprint('TP33') || A.memberOfFootprint('TP25') || A.memberOfFootprint('TP26') || A.memberOfFootprint('TP27') || A.memberOfFootprint('TP28') || A.memberOfFootprint('TP29') || A.memberOfFootprint('TP30') || A.memberOfFootprint('TP31') || A.memberOfFootprint('TP32'))")
+  (constraint clearance (min 10mm)))
+
+# TP2, TP3, TP4, TP5: 18 mm (ours) from pad to pad.
+(rule "two clips cannot touch"
+  (condition "A.Type == 'Pad' && B.Type == 'Pad' && (A.memberOfFootprint('TP2') || A.memberOfFootprint('TP3') || A.memberOfFootprint('TP4') || A.memberOfFootprint('TP5')) && (B.memberOfFootprint('TP2') || B.memberOfFootprint('TP3') || B.memberOfFootprint('TP4') || B.memberOfFootprint('TP5'))")
+  (constraint clearance (min 18mm)))
+
+# One slipped probe from N2 to VC takes limit 2 away.
+(rule "TP1 far from TP4"
+  (condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('TP1') && B.memberOfFootprint('TP4')")
+  (constraint clearance (min 30mm)))
+
+# ---- widths (1 oz): 1 A for good needs about 0.3 mm for 10 K by the usual formula (IPC-2221, from memory, UNVERIFIED); we take five times that
+
+# The least anywhere on these nets: a line that only senses a voltage (ADJ, TP2 to TP4, R13). The copper that carries the ampere is
+# 1.6 mm or wider, or an area; tests/test_lamp_layout.py follows it from pad to pad, which no rule can.
+(rule "the lamp's current, 1 A"
+  (condition "(A.NetName == 'P1' || A.NetName == '*/N1' || A.NetName == 'ND' || A.NetName == 'Net-(L1-Pad2)' || A.NetName == 'N2' || A.NetName == 'VC' || A.NetName == 'LA1' || A.NetName == 'LA2' || A.NetName == 'LB11' || A.NetName == 'LB12' || A.NetName == 'LB21' || A.NetName == 'LB22' || A.NetName == 'LD1' || A.NetName == 'LD2' || A.NetName == '*/N3A' || A.NetName == '*/N3B' || A.NetName == '*/SRC1' || A.NetName == '*/SRC2')")
+  (constraint track_width (min 0.4mm)))
+
+# ---- bare holes: H2, H3, H4 have rule areas on the board, 4 mm round, no copper, track or via in them
