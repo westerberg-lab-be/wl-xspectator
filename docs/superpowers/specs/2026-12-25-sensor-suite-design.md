@@ -121,7 +121,7 @@ the animal, about 0.1 to 0.45 mA could flow there.
   with one fault, for every class of contact, on the skin as near the heart,** both from a contact to ground and between two contacts of one device. The higher 100 and 500 µA for skin contacts are for alternating current only. Its reason for
   direct current is damage to tissue. It is written for people, so for an animal this is a comparison; the qualified person names the limit.
 - **PROPOSED, for the PI:** two separate insulations, gauge to body and body to chair or lever, each at least 10 MΩ, each measured by itself before first use, once wet, monthly and after each wet cleaning; cable shields and junction box
-  the same; the chair's metal not joined to the hub's ground. **This design had said nothing about the chair's metal.** How the chair stands toward the booth and the recording's ground has to be asked.
+  the same; the chair's metal not joined to the hub's ground. **This design had said nothing about the chair's metal.** wl-xtilt does not know of any joint of it to a ground either (2026-12-28), so it is **measured before anything is mounted**: from bare chair metal to the booth, the floor, the mains earth and the recording's ground, once connected as in a session and once with the cables off, with no animal in the chair.
 - **Test I also measures** the capacitance across each 5 V sensor's supply, unpowered, before two of them share one: with one cable shorted, a capacitor inside one could swing the other below its limit.
 
 **Light and radio.** The heat camera adds no light. The clip's green light is weak and covered. The radar points at the chest, never at an open chamber.
