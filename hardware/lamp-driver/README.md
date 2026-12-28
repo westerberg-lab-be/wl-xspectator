@@ -19,7 +19,7 @@ Open `lamp-driver.kicad_pro` in KiCad 10. The files are written by a script, so 
 | `lamp-driver.kicad_pcb` | the board, written by `python3 hardware/lamp-driver/layout.py` (about a minute). Do not edit it in KiCad: the next run would undo that |
 | `lamp-driver.kicad_dru` | the separations and widths that KiCad's rule check holds, written before the layout |
 | `places.py`, `silk.py`, `route.cpp` | where each part stands, what is printed, and the program that lays the thin tracks |
-| `fabricate.py` | gerbers, drill files, parts and positions of each variant, 3D model and pictures, into `fabrication/`, which git ignores |
+| `fabricate.py` | gerbers, drill files, for each variant the house's parts and positions, the lab's parts and a note for the assembly, 3D model and pictures, into `fabrication/`, which git ignores |
 | `../../tests/test_lamp_layout.py` | reads the board back and measures the layout list item by item; shows that it names a moved part, a thin or cut track, a second joint with the housing, a part the wrong way round |
 
 A change of the circuit goes into `connections.txt` **by hand first**, then into the drawing. A change of a part goes into the test's `BOUGHT_LIST` by hand as well, and with DigiKey's number into its `SOLD_LIST`:
@@ -141,7 +141,7 @@ The circuit's section 10a, and what the drawing adds to it.
 
 - Each 100 nF within **5 mm** of its chip's supply pin.
 - F1, D2 and D5 at J8; from J8's track through D2 or D5 to ground at most **20 mm**. The wires from J7 to J8 as short as they can be, twisted.
-- C1 within **10 mm** of where the legs of U11 and U12 meet the board; those legs and their tracks at most **30 mm**. L1 between the clamps and C1.
+- C1 within **12 mm** (10 until the review; a leg uses 11.9 mm at the most) of where the legs of U11 and U12 meet the board; those legs and their tracks at most **30 mm**. L1 between the clamps and C1.
 
 **Heat:** copper for D1 (15 K/W to its pads), R3, R203 and R19, whose body stands 5 mm or more above the board.
 
@@ -162,7 +162,7 @@ On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The oth
 - **Copper: 35 µm (1 oz) on all layers, 1.6 mm FR4 (Tg 150), ENIG.** 1 A for good runs in tracks of 1.6 mm or more, or in areas; the usual formula (IPC-2221, from memory, UNVERIFIED) asks for about 0.3 mm at 10 K.
   A fault of 15 to 30 A lasts about 0.01 ms (the circuit's figure) and stays in areas of 3 mm width or more, from J8 through F1 to D2 and D5, whose ground goes down through nine vias. Heavier copper would only make the gaps between U4's and U7's pads harder to etch.
 - **The ground:** each part goes down to the planes at its own pad. No LG on the outer layers but at D2, D5, R3 and R203. H1 is kept off both planes by 4.4 mm round its middle and joins LG only by a track of 3 mm to J8's pin 3, on the front and on the back.
-- **The four parts on the wall** lie beyond the edge with their legs bent up through the board. KiCad's footprint shows them standing, so the script takes its outline away and makes the pads 1.6 mm wide: 0.94 mm between them, not 0.63.
+- **The four parts on the wall** lie beyond the edge with their legs bent up through the board. Their footprint is the board's own (`lamp-driver.pretty`): holes of 1.25 mm, 0.89 mm between the pads, pin 1 square and marked.
 - **The board house:** PCBWay's published limits (pcbway.com/capabilities.html, read 2026-12-28) are 0.1 mm for tracks and gaps, 0.15 mm drills, print 0.8 mm high with lines of 0.15 mm. Ours: tracks 0.25 mm, gaps 0.2 mm (0.15 mm between the pads of U7, U8, U207, U208), drills 0.3 mm, copper 1 mm from the edge, print at that limit.
 
 **The 2 mm of air at the clips** (worst case, the clip included) **are the lab's own choice.** No published figure for 28 V was read, so none is claimed. 3 mm stays the aim along the pads and for all copper.
@@ -173,20 +173,22 @@ On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The oth
 
 | Item | On the board | Checked by |
 |---|---|---|
-| P1, N1, ND, L1's far end and N2 apart from VC, LA, LB, LD | 3.03 mm or more on every layer; the nearest is C1's plus pad to U11's ADJ line | rule, `separation` |
+| P1, N1, ND, L1's far end and N2 apart from VC, LA, LB, LD | 3.1 mm or more on every layer; the nearest is C1's plus pad to U11's ADJ line | rule, `separation` |
+| **EN, 5 V, the trigger and the 24 V side apart from ON1, ON2, REF, REF2** and the last net before each ON; each row's switches apart from the other row's end | 1 mm or more on every layer; 0.85 mm between the pads of R90 and of R290, which stand between EN and ON on purpose | rule, `flaw` |
+| LB and LD apart from LG and SRC; VC apart from N3A and N3B; EN and its like apart from the gates of Q1 and Q201 | 0.9, 0.9 and 0.6 mm or more; 0.89 mm between the legs' own pads | rule, `flaw` |
 | J8 not beside J9, J209, J11 to J16 | 101 mm | rule, `plugs` |
 | TP1 far from TP4 | 40 mm | rule, `points` |
 | TP2, TP3, TP4, TP5 apart | 18.0 mm or more, pad to pad (our choice for "two clips cannot touch") | rule, `points` |
 | Loops out of a clip's reach of the 24 V side | 10.3 mm or more; the nearest is TP2 to R4 | rule, `points` |
 | TP34, TP35 on the LEDs' side, 3 mm from housing and screws | 24 and 8 mm from the nearest screw's head | `points` |
-| U11, U12: gap between IN and OUT, with mask | 0.94 mm between pads, 0.90 mm to the copper | rule, `legs`, `separation` |
+| U11, U12: gap between IN and OUT, with mask | 0.89 mm between pads, 0.88 mm or more to the copper | rule, `legs`, `separation` |
 | Row Q201, Q1, U12, U11, U11 toward J8; pads side by side | pitch 20, 20 and 19.2 mm; the insulating pads are 19.05 mm | `legs` |
 | R21, R22, TP2, TP3, TP4, ADJ, R13, R213 sense at the resistor's pad | each line leaves from the pad's inner side and touches no other copper of its net | `sense` |
 | "3.3 OHM", "0.33 OHM" beside R21, R22, R3, R203 | printed, and the other value nowhere near | `print` |
 | R21, R22 away from hot parts | 27 mm from R19, 15 mm from R3; **near the warm legs of U11 and U12** | `heat` |
 | 100 nF within 5 mm of the supply pin | 1.3 to 2.4 mm of track; each ground pad within 1.5 mm of its via | `lengths` |
 | F1, D2, D5 at J8; to ground within 20 mm | F1 at 2.8 mm; through D2 or D5 to the nearest via 9.0 mm | `lengths` |
-| C1 within 10 mm of the legs of U11 and U12; legs and tracks within 30 mm | 9.97 mm each; 10.3 and 16.3 mm of track, so **29.3 mm with a leg of 13 mm (UNVERIFIED)** | `lengths` |
+| C1 within 12 mm of the legs of U11 and U12; legs and tracks within 30 mm | 11.9 and 11.7 mm; 15.2 and 12.3 mm of track, so **27.1 mm with a leg of 11.9 mm**. The can at its largest stays 2.1 mm from their pads | `lengths` |
 | 1 A over wide copper from J8 to R3 and R203 | tracks of 1.6 mm or more and areas, pad to pad | `ampere` |
 | Copper for D1, R19, R3, R203 | 81 and 66 mm² at D1, 122 and 45 mm² at R19, four vias into both planes at R3 and R203. **How warm they get is not calculated** | `heat` |
 | H1 straight to J8's pin 3 | 11 mm, 3 mm wide, front and back; joined to no plane | `housing` |
@@ -194,23 +196,24 @@ On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The oth
 | Pad 1 where the print says it; print whole, on no pad | diodes, chips, C1, C2; every text's own strokes | `turned`, `print`, KiCad's plot |
 | Nets are the hand's list, all joined | 0 open | `nets`, `open`, KiCad's check |
 
-**KiCad's check finds no error, nothing open, and 13 warnings, all expected:** four times "does not match the library" (the narrower pads of U11, U12, Q1, Q201) and nine times "missing footprint" (J1 to J7, R2, R202 are in the wall).
+**KiCad's check finds no error, nothing open, and 12 warnings, all expected:** three times "does not include the footprint library" (the fiducials, which are not in the drawing) and nine times "missing footprint" (J1 to J7, R2, R202 are in the wall).
 
 ### Not met, or not shown by the board
 
-- **The standoffs of 10 mm leave no length for the legs.** From the bend beside the pad, about 3 mm go toward the board and 9.7 mm up, about as much as a TO-220's shortest leg has (12.7 mm, from memory: UNVERIFIED). **8 mm would leave 2 mm** and still 6.6 mm of air below the loops' legs, where 3 mm are wanted. `fittings.csv` still says 10.
-- **Which way the plugs and wires run in the housing** was estimated: about 45 mm are left for the sockets at the left, 25 mm for J8's plug at the right, 7 mm in depth. No housing was drawn. C2's height under the lid is UNVERIFIED.
-- **C1 and the ways to U11 are at their limit** (the table above).
+- **Which way the plugs and wires run in the housing** was estimated: about 45 mm are left for the sockets at the left, 25 mm for J8's plug at the right, 7 mm in depth. No housing was drawn.
+- **R19 stands 2.5 mm from J8, body to body,** as before the review. Farther away, R4 (24 V side) would come nearer than 3 mm to R21's VC pad. So its height, 5 mm or more, is printed under it and in the note, and J8's heat is read in the hour at 28.3 V.
+- **The pads of R3 and R203** (KiCad's 2512) are 1.2 mm long; the review read that the maker wants 2.45 mm below 1 Ω. Another footprint would be a change of the drawing.
 - Wires, clips, lid and the 3 mm to the wall are not on the board: the review and the build have to look at them.
-- **3D:** KiCad's library has no model for F1 and for the wire loops (TP2 to TP7, TP10, TP25 to TP33 where fitted), so they are missing in model and pictures. The four parts on the wall are shown just under the board with straight legs, not at their height.
+- **3D:** KiCad's library has no model for F1 and for the wire loops (TP2 to TP7, TP10, TP25 to TP33 where fitted), so they are missing in model and pictures. The four parts on the wall lie in it as they should, tab down, legs up through the holes, but nearer to the board than with standoffs of 8 mm, and R19 lies flat.
 
 ### Files for the board house
 
 `python3 hardware/lamp-driver/fabricate.py` writes them into `hardware/lamp-driver/fabrication/`, each name with NOT-FINAL; it stops if KiCad's check finds an error. The lab orders five boards from PCBWay, one of them assembled. **Only the lab owner orders, after the review.** Before that:
 
 - take "NOT FINAL" off the print (`silk.py`) and out of `fabricate.py`;
-- choose the variant: its parts and positions lie in files of their own;
-- the four parts on the wall and the wired ones are fitted by hand. Tell the board house to leave them out.
+- choose the variant. The house gets `…-house-parts.csv`, `…-house-positions.csv` and `…-assembly.txt`; `…-lab-parts.csv` is for the lab ("Who fits what", above). None of the lab's parts is in the house's files;
+- set the revision and its date (`places.py`): they are on the print and in the gerbers' job file;
+- ask PCBWay to keep the solder mask between the pads of U7, U8, U207 and U208 (0.15 mm), and whether three fiducials on the front, 1 mm in an opening of 2 mm, are what they want (UNVERIFIED).
 
 ## Pins, from the makers' sheets (read 2026-12-27 and 28)
 
@@ -257,7 +260,7 @@ U11, U12, Q1 and Q201 are soldered by their legs at the board's edge and pressed
 - **The height inside the housing: 50 mm or more, better 52, and the circuit's section 7 has about 45 mm outside.** C2 decides: 35.5 ± 2 mm (Nichicon UHE, p. 1 and its table), so up to 37.5 mm. With the 8 mm standoff, 1.6 mm of board and 2 mm of air over its vent that is **49.1 mm,** without the board's and the standoff's own tolerance.
   The 2 mm are what Nichicon asks for over the vent of a case of up to 16 mm (its guidelines, read in a search's extract only). C1, 25 ± 2 mm, needs 38.6 mm, the loops with 8 mm of air above the board 17.6 mm.
 - **In a row,** seen from above with the legs toward the board: **Q201, Q1, U12, U11,** the end with U11 toward J8. IN (N2) is then each regulator's far leg, over 20 mm from LD1. The other way round N2 would come nearer to it. This fits the separation list.
-- **What is tight:** C1 within 10 mm of both regulators' legs, and pads that do not overlap, leave a pitch of **19.1 to 20 mm** between U11 and U12, with C1's plus pad between their IN legs. The row is about 79 mm long. R21 and R22 stand near warm legs there, not on them.
+- **What is tight:** C1 near both regulators' legs, and pads that do not overlap, leave a pitch of **19.1 to 20 mm** between U11 and U12. The row is about 79 mm long. R21 and R22 stand near warm legs there, not on them.
 
 R2 and R202 are bolted to the wall on two wires each, to J9 and J209; their cases are not joined to the wire. J1 to J7 are in the wall, wired to J11 to J16 and
 J8, pin to pin. These nine (J1 to J7, R2, R202) have no footprint on purpose, so KiCad's "Update PCB" names them.

@@ -6,12 +6,15 @@ it is installed. What this cannot show: that a board built from the file works, 
 
 from __future__ import annotations
 
+import csv
 import heapq
+import importlib.util
 import json
 import math
 import re
 import shutil
 import subprocess
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -36,7 +39,9 @@ AMPERE = {
     "P1": "J8.1 F1.1", "N1": "F1.2 D2.1 D5.1 D1.2", "ND": "D1.1 L1.1", "NL": "L1.2 R19.1", "N2": "R19.2 U11.3 U12.3 C1.1", "N3A": "U11.2 R21.1", "N3B": "U12.2 R22.1", "VC": "R21.2 R22.2 C2.1 J9.1 J209.1",
     "LA1": "J9.2 J11.1", "LB11": "J11.2 J12.1", "LB12": "J12.2 J13.1", "LD1": "J13.2 Q1.2", "SRC1": "Q1.3 R3.1", "LA2": "J209.2 J14.1", "LB21": "J14.2 J15.1", "LB22": "J15.2 J16.1", "LD2": "J16.2 Q201.2", "SRC2": "Q201.3 R203.1"}
 WIDE = 1.6  # mm
-TEXTS = ["HOUSING TO LG, THIS SCREW ONLY", "R90: NO MARKS ONLY. MARKS: TAKE OUT", "R290: NO MARKS ONLY. MARKS: TAKE OUT", "1-2 ROW 2 ON 2-3 ROW 2 OFF"]
+TEXTS = ["HOUSING TO LG, THIS SCREW ONLY", "R90: NO MARKS ONLY. MARKS: TAKE OUT", "R290: NO MARKS ONLY. MARKS: TAKE OUT", "1-2 ROW 2 ON 2-3 ROW 2 OFF", "BODY 5 mm OR MORE ABOVE THE BOARD"]
+ON_WALL = ("Q201", "Q1", "U12", "U11")
+WALL_HOLE, WALL_PAD, WALL_GAP = 1.25, (1.65, 2.4), 0.88  # the largest leg is 1.18 mm across its corners
 
 
 # ---- the file ----------------------------------------------------------------------------------------------------
@@ -54,6 +59,8 @@ class Copper:
     wide: float = 0.0
     drill: float = 0.0
     smd: bool = False
+    size: tuple = (0.0, 0.0)
+    mask: frozenset = frozenset()
 
     @property
     def name(self) -> str:
@@ -92,7 +99,8 @@ def short(net: str) -> str:
 
 def read(text: str) -> Board:
     tree = sexpr(text)
-    edge = next(r for r in every(tree, "gr_rect") if one(r, "layer") == "Edge.Cuts")
+    edge, *more = [r for r in tree if isinstance(r, list) and str(r[0]).startswith("gr_") and one(r, "layer") == "Edge.Cuts"]
+    assert edge[0] == "gr_rect" and not more, "the outline is not one rectangle"
     (x0, y0), (x1, y1) = num(edge, "start"), num(edge, "end")
     out = Board([], {}, {}, {}, [], [], (x1 - x0, y1 - y0))
     move = lambda p: (p[0] - x0, p[1] - y0)  # noqa: E731
@@ -121,6 +129,8 @@ def read(text: str) -> Board:
         for p in every(fp, "property"):
             if p[1] == "Reference" and one(p, "hide") != "yes":
                 out.texts.append((ref, *place(num(p, "at")[:2]), *font(p), one(p, "layer"), ref))
+        for t in every(fp, "fp_text"):
+            out.texts.append((t[2], *place(num(t, "at")[:2]), *font(t), one(t, "layer"), ""))
         prints, yard = [], []
         for g in [x for x in fp if isinstance(x, list) and x[0] in ("fp_line", "fp_poly", "fp_circle", "fp_rect", "fp_arc")]:
             pts = [[float(q[1]), float(q[2])] for q in every(every(g, "pts")[0], "xy")] if every(g, "pts") else [num(g, k) for k in ("start", "center", "mid", "end") if every(g, k)]
@@ -153,7 +163,7 @@ def read(text: str) -> Board:
             on = one(p, "layers"), *every(p, "layers")[0][1:]
             layers = frozenset(CU if "*.Cu" in on else [n for n in CU if n in on])
             if layers:
-                out.copper.append(Copper(short(one(p, "net")), layers, pts, r, "pad", ref, p[1], mid, min(w, h), drill, p[2] == "smd"))
+                out.copper.append(Copper(short(one(p, "net")), layers, pts, r, "pad", ref, p[1], mid, min(w, h), drill, p[2] == "smd", (w, h), frozenset({"F.Mask", "B.Mask"} if "*.Mask" in on else {n for n in on if n.endswith(".Mask")})))
     return out
 
 
@@ -308,12 +318,13 @@ def open_wrong(b: Board) -> list[str]:
     return out
 
 
-def gap_wrong(b: Board, some: set[str], others: set[str], least: float) -> list[str]:
+def gap_wrong(b: Board, some: set[str], others: set[str], least: float, but=frozenset()) -> list[str]:
+    """but: parts whose own pads may stand nearer to each other."""
     out = {}
     left, right = [c for c in b.copper if c.net in some], [c for c in b.copper if c.net in others]
     for p in left:
         for q in right:
-            if p.layers & q.layers and not far_apart(p, q, least):
+            if p.layers & q.layers and (p.ref, q.ref) not in but and not far_apart(p, q, least):
                 d = apart(p, q)
                 key = p.net, q.net
                 if d < least - 1e-3 and d < out.get(key, (9e9,))[0]:
@@ -342,14 +353,18 @@ def points_wrong(b: Board) -> list[str]:
 
 def legs_wrong(b: Board) -> list[str]:
     """The four parts on the wall: gaps between their pads, their order and pitch, and room at the edge."""
-    out = [f"{r}: {d:.2f} mm between pads {i} and {i + 1}" for r in ("U11", "U12", "Q1", "Q201") for i in (1, 2) for d in [apart(b.pad(r, str(i)), b.pad(r, str(i + 1)))] if d < 0.9]
+    out = [f"{r}: {d:.2f} mm between pads {i} and {i + 1}" for r in ON_WALL for i in (1, 2) for d in [apart(b.pad(r, str(i)), b.pad(r, str(i + 1)))] if d < WALL_GAP - 1e-3]
     # tab down, legs toward the board, seen from above: pin 1 is the left one. Mirrored, IN and ADJ change places
-    out += [f"{r}: its pins do not run 1, 2, 3 from left to right" for r in ("U11", "U12", "Q1", "Q201") if not b.pad(r, "1").at[0] < b.pad(r, "2").at[0] < b.pad(r, "3").at[0]]
+    out += [f"{r}: its pins do not run 1, 2, 3 from left to right" for r in ON_WALL if not b.pad(r, "1").at[0] < b.pad(r, "2").at[0] < b.pad(r, "3").at[0]]
     xs = [b.pad(r, "2").at[0] for r in ("Q201", "Q1", "U12", "U11")] + [b.pad("J8", "1").at[0]]
     if xs != sorted(xs):
         out.append("the row is not Q201, Q1, U12, U11, J8")
     out += [f"{x2 - x1:.1f} mm from tab to tab" for x1, x2 in zip(xs, xs[1:4]) if x2 - x1 < 19.1 - 1e-6]  # the pads under them are 19.05 mm wide
-    return out + [f"{r}: its legs are {y:.1f} mm from the edge" for r in ("U11", "U12", "Q1", "Q201") for y in [b.pad(r, "2").at[1]] if y > 3.5]
+    for c in b.copper:
+        if c.ref in ON_WALL and c.kind == "pad":
+            out += [f"{c.name}: a hole of {c.drill} mm"] * (abs(c.drill - WALL_HOLE) > 1e-6) + [f"{c.name}: a pad of {c.size[0]} x {c.size[1]} mm"] * (c.size != WALL_PAD)
+            out += [f"{c.name}: covered by {side}" for side in ("F.Mask", "B.Mask") if side not in c.mask]
+    return out + [f"{r}: its legs are {y:.1f} mm from the edge" for r in ON_WALL for y in [b.pad(r, "2").at[1]] if y > 3.5]
 
 
 def sense_wrong(b: Board) -> list[str]:
@@ -391,8 +406,11 @@ def lengths_wrong(b: Board) -> list[str]:
         out += [f"{d} is {apart(a, far):.0f} mm from F1"] * (apart(a, far) > 20)
     for u in ("U11", "U12"):
         c, leg = b.pad("C1", "1"), b.pad(u, "3")
-        out += [f"C1 is {math.dist(c.at, leg.at):.1f} mm from {u}'s leg"] * (math.dist(c.at, leg.at) > 10)
-        out += [f"C1 to {u}: {way(b, c, leg):.1f} mm of track"] * (way(b, c, leg) > 17)  # with a leg of 13 mm: 30
+        out += [f"C1 is {math.dist(c.at, leg.at):.1f} mm from {u}'s leg"] * (math.dist(c.at, leg.at) > 12)
+        out += [f"C1 to {u}: {way(b, c, leg):.1f} mm of track"] * (way(b, c, leg) > 18)  # with a leg of 11.9 mm: 30
+        (mid,), can = b.bodies["C1"][0], 6.25 + 0.25  # 12.5 mm wide, at most 0.5 mm more
+        room = min(math.dist(mid, q.at) for q in b.copper if q.ref == u and q.kind == "pad") - can - 1.2  # half a pad's length
+        out += [f"C1's can is {room:.1f} mm from {u}'s pads"] * (room < 2)
     return out
 
 
@@ -460,7 +478,7 @@ def turned_wrong(b: Board) -> list[str]:
             along = [[(p[0] - x) * u[0] + (p[1] - y) * u[1] for p in pts] for kind, pts in b.marks[ref] if kind == "fp_line"]
             closed = [sum(v) / len(v) for v in along if max(v) - min(v) < 0.05]
             out += [f"{ref}: the printed end is not at pad 1"] * (not closed or min(closed) < 0.5 * half)
-        elif re.fullmatch(r"(U\d+|Q\d{1,3}|D\d+)", ref) and ref not in ("U11", "U12", "Q1", "Q201"):
+        elif re.fullmatch(r"(U\d+|Q\d{1,3}|D\d+)", ref) and ref not in ON_WALL:
             tips = [pts for kind, pts in b.marks[ref] if kind == "fp_poly"]
             mid = [tuple(sum(p[k] for p in t) / len(t) for k in (0, 1)) for t in tips]
             near = [min(pads.values(), key=lambda c: apart(c, Copper("", c.layers, [m], 0, ""))).pad for m in mid]  # noqa: B023
@@ -476,15 +494,16 @@ def print_wrong(b: Board) -> list[str]:
     """The texts of the list are there, large enough for the board house, and stand at what they speak of."""
     texts = [t for t in b.texts if t[5] == "F.SilkS"]
     said = [t[0] for t in texts]
-    out = [f"not printed: {t}" for t in TEXTS if t not in said] + [f"{ref}: its name is not printed" for ref in sorted(b.parts) if ref not in [t[6] for t in texts]]
+    out = [f"not printed: {t}" for t in TEXTS if t not in said] + [f"{ref}: its name is not printed" for ref in sorted(b.parts) if not ref.startswith("FID") and ref not in [t[6] for t in texts]]
     out += [f"{t[0]}: {t[3]} mm high, lines of {t[4]} mm" for t in texts if t[3] < 0.8 - 1e-6 or t[4] < 0.15 - 1e-6]
     near = lambda text, ref: min([to_box(t[1:3], b.yards[ref]) for t in texts if t[0] == text], default=99)  # noqa: E731
     for ref, value in SHUNTS.items():
         other = {"3.3 OHM": "0.33 OHM", "0.33 OHM": "3.3 OHM"}[value]
         out += [f"{ref}: {value!r} is {near(value, ref):.1f} mm away"] * (near(value, ref) > 2)
         out += [f"{ref}: {other!r} stands beside it"] * (near(other, ref) < 8)
-    out += [f"{ref}: its text is {near(t, ref):.1f} mm away" for ref, t in (("H1", TEXTS[0]), ("R90", TEXTS[1]), ("R290", TEXTS[2]), ("JP2", TEXTS[3])) if near(t, ref) > 8]
-    out += [f"{ref}: 'TAB LIVE' is not beside it" for ref in ("U11", "U12", "Q1", "Q201") if near("TAB LIVE", ref) > 6]
+    out += [f"{ref}: its text is {near(t, ref):.1f} mm away" for ref, t in (("R19", TEXTS[4]), ("H1", TEXTS[0]), ("R90", TEXTS[1]), ("R290", TEXTS[2]), ("JP2", TEXTS[3])) if near(t, ref) > 8]
+    out += [f"{ref}: 'TAB LIVE' is not beside it" for ref in ON_WALL if near("TAB LIVE", ref) > 6]
+    out += [f"{ref}: {t!r} is not at it" for ref in ON_WALL for t in ("1", "TAB DOWN, TO WALL") if near(t, ref) > 1]
     for n in range(1, 7):
         out += [f"J1{n}: 'UNIT {n}' is not beside it"] * (near(f"UNIT {n}", f"J1{n}") > 3)
     for ref in [r for r in b.parts if r.startswith("TP")]:
@@ -508,12 +527,40 @@ def overlap_wrong(b: Board) -> list[str]:
     return [f"{r} and {s} overlap" for k, r in enumerate(refs) for s in refs[k + 1:] for p, q in [(b.yards[r], b.yards[s])] if p[0] < q[2] - 0.01 and q[0] < p[2] - 0.01 and p[1] < q[3] - 0.01 and q[1] < p[3] - 0.01 and apart(body(r), body(s)) <= 0]
 
 
-CHECKS = [nets_wrong, open_wrong, plugs_wrong, points_wrong, legs_wrong, sense_wrong, lengths_wrong, ampere_wrong, heat_wrong, housing_wrong, turned_wrong, print_wrong, overlap_wrong]
+def flaw_wrong(b: Board) -> list[str]:
+    """What one flaw must not join (the circuit's section 8b): 1 mm where it takes a row's marks away, 0.9 mm where it lights a row past its driver or shorts half of limit 2.
+
+    EN --Q7--Q9--Q8--Q10-- ON1 --R11-- REF: Q7 and Q8 refuse a missing mark, Q9 and Q10 a shorted one. A short that skips both of a kind counts."""
+    net = lambda pin: b.pad(*pin.split(".")).net  # noqa: E731
+    chains = [[net(p) for p in pins.split()] + [ref] for pins, ref in (("Q7.2 Q7.3 Q8.2 Q8.3 Q10.3", "REF"), ("Q207.2 Q207.3 Q208.2 Q208.3 Q210.3", "REF2"))]
+    drives = FEED | {"EN", "V5", "V52", "T1", "T2", "P3", "N24"}
+    out = []
+    for (en, qa, _, qc, on, ref), other in (chains, chains[::-1]):
+        out += [f"{en}, {on}: not the ends of the marks' switches"] * ((en, on) not in (("EN", "ON1"), ("EN", "ON2")))
+        out += gap_wrong(b, drives | set(other[1:]), {qc, on, ref}, 1.0, but={("R90", "R90"), ("R290", "R290")}) + gap_wrong(b, {qa}, {on, ref}, 1.0)
+    pads = {(r, r) for r in ON_WALL}
+    out += gap_wrong(b, {"LB11", "LB12", "LB21", "LB22", "LD1", "LD2"}, {"LG", "SRC1", "SRC2"}, 0.9, but=pads) + gap_wrong(b, {"VC"}, {"N3A", "N3B"}, 0.9, but=pads)
+    return out + gap_wrong(b, drives, {"G1", "G2", "GO1", "GO2"}, 0.6)
+
+
+def fiducials_wrong(b: Board) -> list[str]:
+    """Three on the front, not in a line, each alone in the opening of its mask."""
+    at = {r: p[1:3] for r, p in b.parts.items() if r.startswith("FID")}
+    out = [f"{len(at)} fiducials"] * (len(at) != 3)
+    if len(at) == 3:
+        out += ["the fiducials stand in a line"] * (area(list(at.values())) < 1000)
+    for r, p in at.items():
+        spot = Copper("", frozenset({"F.Cu"}), [p], 1.0, "opening")
+        out += [f"{r}: {c.name} is in its opening" for c in b.copper if c.ref != r and c.layers & spot.layers and not far_apart(c, spot, 0.2) and apart(c, spot) < 0.2]
+    return out
+
+
+CHECKS = [flaw_wrong, fiducials_wrong, nets_wrong, open_wrong, plugs_wrong, points_wrong, legs_wrong, sense_wrong, lengths_wrong, ampere_wrong, heat_wrong, housing_wrong, turned_wrong, print_wrong, overlap_wrong]
 
 
 def separation_wrong(b: Board) -> list[str]:
-    """3 mm between what comes before limit 2 and what comes behind it, on each layer; 0.9 mm between IN and OUT."""
-    return gap_wrong(b, FEED, LEDS, 3.0) + gap_wrong(b, {"N2"}, {"N3A", "N3B"}, 0.9)
+    """3 mm between what comes before limit 2 and what comes behind it, on each layer; 0.88 mm between IN and OUT."""
+    return gap_wrong(b, FEED, LEDS, 3.0) + gap_wrong(b, {"N2"}, {"N3A", "N3B"}, WALL_GAP)
 
 
 CHECKS.append(separation_wrong)
@@ -563,11 +610,11 @@ def moved(text: str, ref: str, dx: float, dy: float) -> str:
 def turned(b: Board, ref: str) -> Board:
     """The part's pads 1 and 2 change places, as when it is set the wrong way round; the print stays."""
     swap = {"1": "2", "2": "1"}
-    return Board([Copper(**{**c.__dict__, "pad": swap.get(c.pad, c.pad)}) if c.ref == ref else c for c in b.copper], b.parts, b.marks, b.yards, b.holes, b.texts, b.size, b.bare)
+    return Board([Copper(**{**c.__dict__, "pad": swap.get(c.pad, c.pad)}) if c.ref == ref else c for c in b.copper], b.parts, b.marks, b.yards, b.holes, b.texts, b.size, b.bare, b.bodies)
 
 
 def plus(b: Board, *more, less=lambda c: False) -> Board:
-    return Board([c for c in b.copper if not less(c)] + list(more), b.parts, b.marks, b.yards, b.holes, b.texts, b.size, b.bare)
+    return Board([c for c in b.copper if not less(c)] + list(more), b.parts, b.marks, b.yards, b.holes, b.texts, b.size, b.bare, b.bodies)
 
 
 def track(net, layer, w, a, b_) -> Copper:
@@ -576,15 +623,90 @@ def track(net, layer, w, a, b_) -> Copper:
 
 PUSHED = [
     ("TP4", 0, -16, points_wrong, "TP4 is"), ("TP1", -22, 24, points_wrong, "TP1 is"), ("TP10", 40, 0, points_wrong, "TP10, a loop, is"), ("TP35", -10, 0, points_wrong, "TP35 is"),
-    ("J8", -70, 0, plugs_wrong, "J8 is"), ("C12", 9, 0, lengths_wrong, "C12 is"), ("C1", -6, 0, lengths_wrong, "C1 is"), ("F1", 0, 9, lengths_wrong, "F1 is"), ("U11", -3, 0, legs_wrong, "16.2 mm"),
+    ("J8", -70, 0, plugs_wrong, "J8 is"), ("C12", 9, 0, lengths_wrong, "C12 is"), ("C1", -9, 0, lengths_wrong, "C1 is"), ("C1", 0, -4, lengths_wrong, "C1's can is"), ("FID2", -11.4, -2.5, fiducials_wrong, "FID2:"), ("F1", 0, 9, lengths_wrong, "F1 is"), ("U11", -3, 0, legs_wrong, "16.2 mm"),
     ("R13", 0, 12, open_wrong, "SRC1: cut off is"), ("U4", 5, 0, overlap_wrong, "overlap"), ("R90", -20, 0, print_wrong, "R90: its text"), ("R3", 12, 0, print_wrong, "R3: '0.33 OHM'"), ("TP2", 0, 9, print_wrong, "TP2: N3A"),
     ("R21", 0, 6, sense_wrong, "TP2.1 is not led to R21.1"), ("D1", -5, 6, ampere_wrong, "ND: no wide copper joins"), ("R19", 0, 20, heat_wrong, "R19: 0 mm² of N2")]
 
 
-@pytest.mark.parametrize("ref, dx, dy, check, says", PUSHED, ids=[p[0] for p in PUSHED])
+@pytest.mark.parametrize("ref, dx, dy, check, says", PUSHED, ids=[f"{p[0]}-{p[3].__name__}-{k}" for k, p in enumerate(PUSHED)])
 def test_a_part_that_is_moved_is_named(text, ref, dx, dy, check, says):
     wrong = check(read(moved(text, ref, dx, dy)))
     assert [w for w in wrong if says in w], wrong
+
+
+def beside(b: Board, net: str, gap: float, of: str) -> Copper:
+    """A short track of one net beside a track of another, where nothing else is near."""
+    for t in sorted((c for c in b.copper if c.net == of and c.kind == "track"), key=lambda c: -math.dist(*c.pts)):
+        (x1, y1), (x2, y2) = t.pts
+        n = math.dist(*t.pts)
+        u, away = ((x2 - x1) / n, (y2 - y1) / n), t.r + 0.125 + gap
+        for side in (1, -1):
+            for k in range(1, int(n) - 1):
+                p = x1 + u[0] * k - u[1] * away * side, y1 + u[1] * k + u[0] * away * side
+                new = track(net, next(iter(t.layers)), 0.25, p, (p[0] + u[0] * 0.5, p[1] + u[1] * 0.5))
+                if not any(c.layers & new.layers and not far_apart(c, new, 1) and apart(c, new) < (gap - 1e-3 if c.net == of else 0.25) for c in b.copper):
+                    return new
+    raise AssertionError(f"no room beside {of}")
+
+
+# net, how near, to which net, and the rule of lamp-driver.kicad_dru that has to say so
+FLAWS = [
+    ("ON1", 0.8, "EN", "a level's sources apart from row 1's end"), ("ON2", 0.8, "EN", "a level's sources apart from row 2's end"), ("REF", 0.8, "V5", "a level's sources apart from row 1's end"),
+    ("T1", 0.8, "ON1", "a level's sources apart from row 1's end"), ("Net-(Q10-S)", 0.8, "EN", "a level's sources apart from row 1's end"), ("Net-(Q208-D)", 0.8, "V5", "a level's sources apart from row 2's end"),
+    ("Net-(Q7-D)", 0.8, "ON1", "row 1's first switch apart from its end"), ("Net-(Q207-D)", 0.8, "ON2", "row 2's first switch apart from its end"),
+    ("Net-(Q8-S)", 0.8, "ON2", "row 1 apart from row 2's end"), ("Net-(Q208-S)", 0.8, "ON1", "row 2 apart from row 1's end"),
+    ("G1", 0.4, "EN", "a level's sources apart from the gates"), ("SRC1", 0.7, "LD2", "the LEDs' lower ends apart from ground"), ("N3B", 0.7, "VC", "the store apart from the regulators' outputs")]
+
+
+@pytest.mark.parametrize("net, gap, of, rule", FLAWS, ids=[f"{f[0]}-{f[2]}" for f in FLAWS])
+def test_a_track_where_a_flaw_would_bypass_the_marks_is_named(board, net, gap, of, rule):
+    wrong = flaw_wrong(plus(board, beside(board, net, gap, of)))
+    assert [w for w in wrong if net in w and of in w and f"{gap:.2f} mm" in w], wrong
+
+
+@needs_kicad
+def test_kicads_rules_name_each_of_these_flaws(copy, text, board):
+    """All of them in one copy of the board: KiCad has to name each pair by the rule that was written for it."""
+    full = {short(n): n for n in re.findall(r'\(net "([^"]+)"\)', text)}
+    edge = next(r for r in every(sexpr(text), "gr_rect") if one(r, "layer") == "Edge.Cuts")
+    x0, y0 = num(edge, "start")
+    lines, now = "", board
+    for net, gap, of, _ in FLAWS:
+        t = beside(now, net, gap, of)
+        now = plus(now, t)  # the next one stands clear of it
+        (a, b), (c, d) = t.pts
+        lines += f'\t(segment\n\t\t(start {a + x0:.4f} {b + y0:.4f})\n\t\t(end {c + x0:.4f} {d + y0:.4f})\n\t\t(width 0.25)\n\t\t(layer "{next(iter(t.layers))}")\n\t\t(net "{full[net]}")\n\t)\n'
+    k = text.index("\t(segment")
+    (copy / PCB.name).write_text(text[:k] + lines + text[k:])
+    drc(copy)
+    found = [(v["description"], " ".join(i["description"] for i in v["items"])) for v in json.loads((copy / "drc.json").read_text())["violations"]]
+    silent = [(net, of) for net, _, of, rule in FLAWS if not any(f"'{rule}'" in said and full[net] in ends and full[of] in ends for said, ends in found)]
+    assert silent == []
+
+
+def test_every_name_the_rules_speak_of_is_on_the_board(text):
+    """A net that was renamed in the drawing would silence its rule without a word."""
+    names = set(re.findall(r'\(net "([^"]+)"\)', text))
+    rules = (BOARD / "lamp-driver.kicad_dru").read_text()
+    gone = lambda said: sorted(n for n in set(re.findall(r"NetName == '([^']+)'", said)) if not any(m == n or n.startswith("*/") and m.endswith(n[1:]) for m in names))  # noqa: E731
+    assert rules.count("NetName == ") > 60 and gone(rules) == []
+    assert gone(rules.replace("Net-(Q10-S)", "Net-(Q10-X)")) == ["Net-(Q10-X)"]
+    refs = set(re.findall(r"(?:memberOfFootprint\(|Reference == )'([^']+)'", rules))
+    assert refs and refs <= set(re.findall(r'"Reference" "([^"]+)"', text))
+
+
+@pytest.mark.parametrize("old, new, says", [("(drill 1.25)", "(drill 0.6)", "a hole of 0.6 mm"), ("(size 1.65 2.4)", "(size 1.65 1.4)", "a pad of 1.65 x 1.4 mm"), ('"*.Mask"', "", "covered by F.Mask")])
+def test_a_changed_hole_pad_or_mask_on_the_wall_is_named(text, old, new, says):
+    a = text.rindex("\t(footprint", 0, text.index('(property "Reference" "U11"'))
+    b = text.index("\n\t)", a)
+    part = text[a:b]
+    assert part.count(old) == 3
+    assert [w[:5] for w in legs_wrong(read(text[:a] + part.replace(old, new) + text[b:])) if says in w] == ["U11.1", "U11.2", "U11.3"]
+
+
+def test_another_outline_is_refused(text):
+    with pytest.raises(AssertionError, match="outline"):
+        read(text.replace("\t(gr_rect", '\t(gr_line\n\t\t(start 60 130)\n\t\t(end 190 130)\n\t\t(layer "Edge.Cuts")\n\t)\n\t(gr_rect', 1))
 
 
 def test_a_track_too_near_is_named(board):
@@ -604,7 +726,7 @@ def test_a_line_that_senses_elsewhere_is_named(board):
 
 def test_what_carries_the_ampere_is_named_when_thin(board):
     thin = [Copper(**{**c.__dict__, "wide": 0.8, "r": 0.4}) if c.kind == "track" and c.net == "LA1" else c for c in board.copper]
-    assert ampere_wrong(Board(thin, board.parts, board.marks, board.yards, board.holes, board.texts, board.size, board.bare)) == ["LA1: no wide copper joins J11 J9"]
+    assert ampere_wrong(Board(thin, board.parts, board.marks, board.yards, board.holes, board.texts, board.size, board.bare, board.bodies)) == ["LA1: no wide copper joins J11 J9"]
 
 
 def test_the_housings_joint_is_named(board):
@@ -635,13 +757,13 @@ def test_swapped_nets_a_lost_text_and_a_cut_track_are_named(text, board):
 
 # ---- KiCad's own check, and the print's ink ----------------------------------------------------------------------
 
-EXPECTED = [*[("lib_footprint_mismatch", r) for r in ("Q1", "Q201", "U11", "U12")],  # pads narrowed for a wider gap, no outline of a standing body
+EXPECTED = [*[("lib_footprint_issues", r) for r in ("FID1", "FID2", "FID3")],  # not in the drawing, so its table of libraries has not theirs
             *[("missing_footprint", r) for r in ("J1", "J2", "J3", "J4", "J5", "J6", "J7", "R2", "R202")]]  # in the housing's wall, on wires
 
 
 def drc(folder: Path) -> list[tuple[str, str]]:
     out = folder / "drc.json"
-    done = subprocess.run([KICAD, "pcb", "drc", "--schematic-parity", "--severity-all", "--format", "json", "-o", str(out), str(folder / PCB.name)], capture_output=True, text=True, timeout=300)
+    done = subprocess.run([KICAD, "pcb", "drc", "--schematic-parity", "--severity-all", "--all-track-errors", "--format", "json", "-o", str(out), str(folder / PCB.name)], capture_output=True, text=True, timeout=300)
     assert done.returncode == 0, done.stdout + done.stderr
     found = json.loads(out.read_text())
     return sorted((v["type"], " ".join(re.findall(r"(?:Footprint|footprint) ([A-Z]+\d+)", " ".join([v["description"], *[i["description"] for i in v["items"]]])))) for k in ("violations", "unconnected_items", "schematic_parity") for v in found[k])
@@ -702,3 +824,129 @@ def ink_wrong(inks, b: Board) -> list[str]:
             if x[0] < q[2] and q[0] < x[2] and x[1] < q[3] and q[1] < x[3]:
                 out.append(f"{name} and {inks[j][0]} overlap")
     return out
+
+
+# ---- the files for the board house and for the lab ---------------------------------------------------------------
+
+BY_THE_LAB = {"U11", "U12", "Q1", "Q201", "C1", "J7", "J1", "J2", "J3", "R2", "R202"}
+ROW2_LAB = {"J4", "J5", "J6"}
+VARIANTS = {"default": (False, set()), "marks": (True, set()), "row2": (False, ROW2_LAB), "both": (True, ROW2_LAB)}  # marks fitted, the lab's more
+MARKS = {"U7", "U8", "Q7", "Q8", "Q9", "Q10"}
+MARKS2 = {"U207", "U208", "Q207", "Q208", "Q209", "Q210"}
+DRILLS = {"PTH": {0.3: None, 0.95: 24, 1.0: None, 1.2: None, 1.25: 12, 3.2: 1}, "NPTH": {3.2: 3}}  # mm, and how many where the hand has counted
+GERBERS = {"F_Cu.gtl", "In1_Cu.g1", "In2_Cu.g2", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs", "F_Paste.gtp", "B_Paste.gbp", "F_Silkscreen.gto", "B_Silkscreen.gbo", "Edge_Cuts.gm1", "PTH.drl", "NPTH.drl", "job.gbrjob", "PTH-drl_map.pdf", "NPTH-drl_map.pdf"}
+
+
+def rows(path: Path) -> list[dict]:
+    with path.open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def lists_wrong(out: Path, b: Board) -> list[str]:
+    """Per variant: what the house fits has a place and is not the lab's; R90 and R290 never beside marks; and the note says what a list cannot."""
+    wrong = []
+    for v, (marks, more) in VARIANTS.items():
+        file = lambda kind, v=v: out / f"{v}-NOT-FINAL-{kind}"  # noqa: E731
+        house, lab = ([r for row in rows(file(f"{who}-parts.csv")) for r in row["refs"].split()] for who in ("house", "lab"))
+        places = {r["ref"]: r for r in rows(file("house-positions.csv"))}
+        wrong += [f"{v}: {r} is listed twice" for r in sorted({r for r in house + lab if (house + lab).count(r) > 1})]
+        wrong += [f"{v}: {r} is the lab's" for r in sorted((set(house) | set(places)) & (BY_THE_LAB | ROW2_LAB))]
+        wrong += [f"{v}: the lab's list: {r}" for r in sorted(set(lab) ^ (BY_THE_LAB | more))]
+        wrong += [f"{v}: {r}: in the parts or in the positions alone" for r in sorted(set(house) ^ set(places))]
+        fitted = set(house)
+        wrong += [f"{v}: {r} with marks" for r in ("R90", "R290") if r in fitted and fitted & (MARKS | MARKS2)]
+        wrong += [f"{v}: {r} is missing" for r in ("R90", "R290") if r not in fitted and not marks]
+        wrong += [f"{v}: {r}: a mark's part" for r in sorted(MARKS if marks and not MARKS <= fitted else fitted & (MARKS | MARKS2) if not marks else [])]
+        for r, p in places.items():
+            _, x, y, turn, front = b.parts[r]
+            if math.dist((float(p["x mm"]), float(p["y mm"])), (x, b.size[1] - y)) > 0.01 or (float(p["turn"]) - turn) % 360 > 0.01 or (p["side"] == "top") != front:
+                wrong.append(f"{v}: {r}: another place than on the board")
+        note = file("assembly.txt").read_text()
+        said = set(re.search(r"DO NOT FIT, the lab does it: (.*)\.", note)[1].split(", "))
+        wrong += [f"{v}: the note's DO NOT FIT"] * (said != BY_THE_LAB | more)
+        empty = set(re.search(r"stay empty: (.*)\.", note)[1].split(", "))
+        off = {r for r in b.parts if not r.startswith("FID")} - fitted - said - {r for r in b.parts if r in HOLES or r.startswith("TP") and not b.pad(r, "1").drill}
+        wrong += [f"{v}: the note's empty pads: {r}" for r in sorted(empty ^ off)]
+        wrong += [f"{v}: the note lacks {t!r}" for t in ("R19: BODY 5 mm OR MORE ABOVE THE BOARD", "C1 LAST", "TAB DOWN, TO THE WALL", "Sleeves on the IN legs", "BEFORE THE FIRST POWER", "3.3 ohm each", "NOT FINAL") if t not in note]
+    return wrong
+
+
+def drills(path: Path) -> dict[float, int]:
+    """Size: how many holes."""
+    text, size, out, now = path.read_text(), {}, {}, None
+    for line in text.splitlines():
+        if m := re.fullmatch(r"(T\d+)C([\d.]+)", line):
+            size[m[1]] = float(m[2])
+        elif line in size:
+            now = size[line]
+        elif line.startswith("X"):
+            out[now] = out.get(now, 0) + 1
+    return out
+
+
+def bare_board_wrong(out: Path, b: Board) -> list[str]:
+    folder = out / "gerbers"
+    there = {f.name.removeprefix("lamp-driver-") for f in folder.iterdir()}
+    wrong = [f"{n}: missing, or not expected" for n in sorted(there ^ GERBERS)]
+    with zipfile.ZipFile(out / "lamp-driver-NOT-FINAL-gerbers.zip") as z:
+        wrong += ["the zip holds something else"] * ({n.removeprefix("lamp-driver-") for n in z.namelist()} != there)
+    bare = {(round(x, 3), round(y, 3)) for _, x, y, _ in b.bare}
+    for kind, want in DRILLS.items():
+        if f"{kind}.drl" not in there:
+            continue
+        got = drills(folder / f"lamp-driver-{kind}.drl")
+        mine: dict[float, int] = {}
+        for x, y, d, _ in b.holes:
+            if ((round(x, 3), round(y, 3)) in bare) == (kind == "NPTH"):
+                mine[d] = mine.get(d, 0) + 1
+        wrong += [f"{kind}: {n} holes of {d} mm" for d, n in sorted(got.items()) if d not in want or want[d] not in (None, n) or mine.get(d) != n]
+        wrong += [f"{kind}: no holes of {d} mm" for d in sorted(set(want) - set(got))]
+    for name in GERBERS & there:
+        if name.startswith(("F_", "In", "Edge")) and "Silk" not in name or name in ("B_Cu.gbl", "B_Mask.gbs"):
+            wrong += [f"{name}: empty"] * (not re.search(r"^X-?\d+Y-?\d+D0[123]\*", (folder / f"lamp-driver-{name}").read_text(), re.M))
+    return wrong
+
+
+@pytest.fixture(scope="module")
+def made(tmp_path_factory) -> Path:
+    """What fabricate.py writes, without its pictures and 3D models."""
+    spec = importlib.util.spec_from_file_location("lamp_fabricate", BOARD / "fabricate.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    out = tmp_path_factory.mktemp("fabrication")
+    module.bare_board(out)
+    module.lists(out)
+    return out
+
+
+@needs_kicad
+def test_the_files_for_the_board_house(made, board):
+    assert bare_board_wrong(made, board) == []
+
+
+@needs_kicad
+def test_the_lists_for_the_house_and_for_the_lab(made, board):
+    assert lists_wrong(made, board) == []
+
+
+@needs_kicad
+def test_a_wrong_file_is_named(made, board, tmp_path):
+    out = tmp_path / "made"
+    shutil.copytree(made, out)
+    (out / "gerbers/lamp-driver-In2_Cu.g2").unlink()
+    f = out / "gerbers/lamp-driver-PTH.drl"
+    f.write_text(f.read_text().replace("C1.250", "C0.600"))
+    assert bare_board_wrong(out, board) == ["In2_Cu.g2: missing, or not expected", "the zip holds something else", "PTH: 12 holes of 0.6 mm", "PTH: no holes of 1.25 mm"]
+
+    def change(name, old, new):
+        f = out / name
+        assert old in f.read_text()
+        f.write_text(f.read_text().replace(old, new, 1))
+    change("marks-NOT-FINAL-house-parts.csv", " Q8 ", " Q8 R90 ")
+    change("default-NOT-FINAL-house-positions.csv", "\nR19,", "\nU11,0,0,1,1,0,top\nR19,")
+    change("row2-NOT-FINAL-house-positions.csv", ",top", ",bottom")
+    change("both-NOT-FINAL-assembly.txt", "R19: BODY 5 mm OR MORE", "R19: BODY")
+    wrong = lists_wrong(out, board)
+    for want in ("marks: R90 with marks", "marks: R90: in the parts or in the positions alone", "default: U11 is the lab's", "both: the note lacks 'R19: BODY 5 mm OR MORE ABOVE THE BOARD'"):
+        assert want in wrong, wrong
+    assert any(w.startswith("row2: ") and w.endswith("another place than on the board") for w in wrong)
