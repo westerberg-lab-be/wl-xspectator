@@ -122,6 +122,8 @@ the animal, about 0.1 to 0.45 mA could flow there.
   direct current is damage to tissue. It is written for people, so for an animal this is a comparison; the qualified person names the limit.
 - **PROPOSED, for the PI:** two separate insulations, gauge to body and body to chair or lever, each at least 10 MΩ, each measured by itself before first use, once wet, monthly and after each wet cleaning; cable shields and junction box
   the same; the chair's metal not joined to the hub's ground. **This design had said nothing about the chair's metal.** wl-xtilt does not know of any joint of it to a ground either (2026-12-28), so it is **measured before anything is mounted**: from bare chair metal to the booth, the floor, the mains earth and the recording's ground, once connected as in a session and once with the cables off, with no animal in the chair.
+- **Count the chair's metal as joined to the hub's ground,** whatever is measured: one failure does it, such as chair metal on the bare shell of wl-xtilt's BNC plug or a wet film to a screw, and its cable leads to the hub (wl-xtilt,
+  2026-12-28). An animal that touches the chair then has the second contact already, so the sensors' own insulations have to hold alone.
 - **Test I also measures** the capacitance across each 5 V sensor's supply, unpowered, before two of them share one: with one cable shorted, a capacitor inside one could swing the other below its limit.
 
 **Light and radio.** The heat camera adds no light. The clip's green light is weak and covered. The radar points at the chest, never at an open chamber.
