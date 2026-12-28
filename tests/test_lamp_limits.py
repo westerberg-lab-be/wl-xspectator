@@ -23,7 +23,18 @@ def fault_table(head: str, after: str) -> list[dict[str, str]]:
 
 
 def over(rows: list[dict[str, str]]) -> dict[str, str]:
-    return {r["Fault"]: r["Light, W/m2"] for r in rows if float(re.match(r"[\d.]+", r["Light, W/m2"])[0]) > sim.LIGHT_MAX}
+    """The faults that are not known to be safe: over 90, or without any figure."""
+    figure = lambda r: re.match(r"[\d.]+", r["Light, W/m2"])
+    return {r["Fault"]: r["Light, W/m2"] for r in rows if figure(r) is None or float(figure(r)[0]) > sim.LIGHT_MAX}
+
+
+def test_a_fault_without_a_result_is_no_pass():
+    def fails(_):
+        raise sim.SimError("no solver finished")
+    text, worst, _, _ = sim.section_faults(fails, sim.Lamp(rows=2), (sim.LIMIT2_GONE,))
+    cells = [c.strip() for c in text.splitlines()[2].strip("|").split("|")]
+    assert cells[1] == sim.NO_RESULT and worst > sim.LIGHT_MAX
+    assert over([{"Fault": cells[0], "Light, W/m2": cells[1]}, {"Fault": "safe", "Light, W/m2": "82.4"}]) == {sim.LIMIT2_GONE: sim.NO_RESULT}
 
 
 def test_the_tables_are_of_todays_circuit():

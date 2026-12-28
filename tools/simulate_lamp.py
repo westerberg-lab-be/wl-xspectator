@@ -607,6 +607,7 @@ def ngspice() -> str | None:
 class Run:
     lamp: Lamp
     d: dict[str, np.ndarray] = field(repr=False)
+    solver: int = 1  # which of SOLVERS gave it: 1, unless those before failed
 
     def __getitem__(self, k: str) -> np.ndarray:
         return self.d[k]
@@ -659,11 +660,14 @@ SOLVERS = ((OPTIONS, 1.0),
            (".options method=gear reltol=1e-2 abstol=1e-6 vntol=1e-3 itl4=1000 rshunt=1e9 gmin=1e-9 chgtol=1e-11", 0.2))
 
 
-def simulate(p: Lamp, timeout: float = 600) -> Run:
+def simulate(p: Lamp, timeout: float | None = None) -> Run:
+    timeout = timeout or (60 if p.fine is None and p.end < 0.3 else 300)  # s; an ordinary run takes 2 to 10
     last: SimError | None = None
-    for options, factor in SOLVERS:
+    for k, (options, factor) in enumerate(SOLVERS):
         try:
-            return _simulate(replace(p, step=p.step * factor), options, timeout)
+            got = _simulate(replace(p, step=p.step * factor), options, timeout)
+            got.solver = k + 1
+            return got
         except SimError as e:
             last = e
     assert last is not None
@@ -690,8 +694,11 @@ def _simulate(p: Lamp, options: str, timeout: float) -> Run:
         deck.write_text(text.replace(OPTIONS, options)
                         + "\n.control\nset wr_singlescale\nset numdgt=8\nrun\nwrdata out.txt "
                         + " ".join(probes) + "\nquit\n.endc\n.end\n")
-        r = subprocess.run(["nice", exe, "-b", *(["-D", "ngbehavior=psa"] if p.maker_models else []), str(deck)],
-                           cwd=tmp, capture_output=True, text=True, timeout=timeout)
+        try:
+            r = subprocess.run(["nice", exe, "-b", *(["-D", "ngbehavior=psa"] if p.maker_models else []), str(deck)],
+                               cwd=tmp, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired as e:  # some faults hang in one solver and not in the next
+            raise SimError(f"no result in {timeout:g} s: {p}") from e
         out = Path(tmp) / "out.txt"
         log = r.stdout + r.stderr
         bad = [x for x in log.splitlines() if any(w in x.lower() for w in ("error", "singular matrix", "too small"))]
@@ -943,28 +950,33 @@ def section_normal(run) -> str:
                   "Light, eye lamp at fault", "U1A, W", "Q1, W", "R2, W", "Box in all, W", "Housing, C", "Units in all, W", "Parts stand it"], out)
 
 
-def section_faults(run, base: Lamp, names=None) -> tuple[str, float, str, list[str]]:
+NO_RESULT = "**no result**"
+
+
+def section_faults(run, base: Lamp, names=None, keep=lambda _, make: make()) -> tuple[str, float, str, list[str]]:
     """Every fault, the one nearest to 90 W/m2 first."""
-    fs = {n: f for n, f in all_faults().items() if names is None or n in names}
-    jobs = [(n, p) for n, f in fs.items() for p in fault_runs(base, f)]
-    res = run(jobs)
-    rows, hot = [], []
-    for k, n in enumerate(fs):
-        a, b = res[2 * k], res[2 * k + 1]
+    def one(n: str, f: tuple[str, ...]):
+        try:
+            a, b = run([(n, p) for p in fault_runs(base, f)])
+        except SimError as e:  # no solver finished it: that is no pass, and a test fails on it
+            print(e, file=sys.stderr)
+            return (1e9, [n, NO_RESULT, *["-"] * 13], True, 0)
         lt = fault_light((a, b))
         th = sorted(set(a.too_hot() + b.too_hot()))
-        if th:
-            hot.append(n)
         mark = " **OVER 90**" if lt > LIGHT_MAX else ""
         eye = max(a.eye, b.eye)
         both = "-" if n == EYE_FAULT else f"{lt - eye + EYE_LAMP_FAULT:.1f}"
-        rows.append((lt, [n, f"{lt:.1f}{mark}", f"{distance(lt - eye, eye):.0f}", f"{eye:.1f} + {lt - eye:.1f}", both, f"{max(a.peak_light, b.peak_light):.0f}",
-                          f"{a.average:.3f}", f"{a.peak:.2f}", ms(a.down), f"{b.average:.3f}", f"{b.peak:.2f}", ms(b.down),
-                          f"{max(a.heat['limit 1'], b.heat['limit 1']):.1f}", f"{max(a.housing, b.housing):.0f}", ", ".join(th) or "yes"]))
+        return (lt, [n, f"{lt:.1f}{mark}", f"{distance(lt - eye, eye):.0f}", f"{eye:.1f} + {lt - eye:.1f}", both, f"{max(a.peak_light, b.peak_light):.0f}",
+                     f"{a.average:.3f}", f"{a.peak:.2f}", ms(a.down), f"{b.average:.3f}", f"{b.peak:.2f}", ms(b.down),
+                     f"{max(a.heat['limit 1'], b.heat['limit 1']):.1f}", f"{max(a.housing, b.housing):.0f}", ", ".join(th) or "yes"], bool(th), max(a.run.solver, b.run.solver))
+
+    rows = [keep(f"fault, {base.rows} row, {re.sub('[^A-Za-z0-9]+', ' ', n)}", lambda n=n, f=f: one(n, f)) for n, f in all_faults().items() if names is None or n in names]
     rows.sort(key=lambda x: -x[0])
+    later = [f"{x[1][0]} (solver {x[3]})" for x in rows if x[3] > 1]
+    note = f"\n\nngspice did not finish these with its first setting, and a later one gave the figure: {'; '.join(later) or 'none'}."
     return table(["Fault", "Light, W/m2", "90 is reached at, cm", "of it eye lamp + behavior lamps", f"with the eye lamp at its own fault too ({EYE_LAMP_FAULT:g}; TWO faults)", "at the current's peak (90 is for the average)",
                   "Flash: average, A", "peak in a row, A", "above the level for, ms", "Steady: average, A", "peak in a row, A", "above the level for, ms",
-                  "Limit 1, W", "Housing, C", "Parts stand it"], [x for _, x in rows]), rows[0][0], rows[0][1][0], hot
+                  "Limit 1, W", "Housing, C", "Parts stand it"], [x[1] for x in rows]) + note, rows[0][0], rows[0][1][0], [x[1][0] for x in rows if x[2]]
 
 
 def section_rail(run) -> str:
@@ -1669,8 +1681,8 @@ def keeper(folder: Path | None):
 
 def write_tables(run, keep) -> str:
     base = Lamp()
-    faults, worst, worst_name, _ = keep("faults-2", lambda: section_faults(run, replace(base, rows=2)))
-    one, w1, n1, _ = keep("faults-1", lambda: section_faults(run, base, ONE_ROW))
+    faults, worst, worst_name, _ = keep("faults-2", lambda: section_faults(run, replace(base, rows=2), keep=keep))
+    one, w1, n1, _ = keep("faults-1", lambda: section_faults(run, base, ONE_ROW, keep))
     if w1 > worst:
         worst, worst_name = w1, n1 + " (one row)"
     make = {"housing": section_housing, "strands": section_strands, "common": section_common, "marks": section_marks, "steps": section_steps, "surge": section_surge, "below": section_below, "short": section_short, "hot": section_hot,
@@ -1760,6 +1772,9 @@ The trigger goes high with the store full, and stays. "Right" is every lamp in o
 Limit 2 lost in each of its four ways, every tolerance that keeps the current low (R2 +5 %, the driver and what is left of limit 2 at their lowest), from the lowest supply up. "Missed": the box, {100 * READ_ERROR:g} % off, could read {READ_FAIL:g} A or less and pass it.
 
 {lost}
+
+**The solver.** ngspice is run with four settings, one after the other, until one finishes. On three ordinary faults with one row (limit 2 bypassed, Q1 shorted, P1 onto LA1) all four gave the same average within 0.1 mA; peaks of a few microseconds differ, up to 1.0 against 1.7 A at a wire's first touch.
+Which setting finished is said under the table of one row; it was not kept for the two-row table.
 
 **The step.** These are averages over 40 ms and more of a current that loops of 100 kHz and slower hold; nanoseconds carry no charge that counts. Shown on two faults:
 

@@ -7,10 +7,11 @@ measured light stay the PI's, before any animal.
 
 ## 1. The answer first
 
-- **No single electrical fault passes 90 W/m² in the simulation**, with two rows (155 faults); one row is still being simulated. The worst is the eye lamp at its own fault, 71.4 + 14.4 = 85.8 W/m²; of this lamp's own faults, 24 V onto its LEDs past limit 2, 82.5.
+- **No single electrical fault passes 90 W/m² in the simulation**, with one row or two. Two rows: 155 faults; one row: the 49 that touch it. The worst is the eye lamp at its own fault, 71.4 + 14.4 = 85.8 W/m²; of this lamp's own faults, 24 V onto its LEDs past limit 2, 82.5 with two rows and 82.6 with one.
 - **One wrong plug passes 90 W/m² on the default board, and nothing in hardware stops it.** The eye lamp (M850LP1) with its lens, in the place of one of our three units: about 45 to 110 W/m² from that one lamp, and 65 more if another eye lamp
   is in its own place (COMPUTED from wl-xgaze's figures). It is one human slip, with labels alone against it; no current limit can see it. **The PI decides before any animal:** either the marks of §8b are fitted, which keep the row dark, or the default board is
   accepted knowing this. We and the independent review recommend the marks.
+- **The check before each session (§6, PROPOSED) finds every lost limit 2 with two rows, and has one known gap:** with one row, on a low supply and with units of high voltage, a lost limit 2 can pass it. The light is then 80 W/m² at the most, later 82.4 at the highest supply, at 60 cm; the monthly test by hand at 24 V or more finds it (§6).
 - **Every figure of light here holds at 60 cm from our units, and nearer it is more.** 90 W/m² is reached at **52 cm** with the eye lamp at its own fault, at **50 cm** with limit 2 gone, and at **58 cm** with both at once (§4a). So the distance is held mechanically,
   and the lamp is accepted on **measured** light at the nearest place the eyes can reach.
 - **Limit 2, in the lamp, is always the lower one:** 0.72 to 0.80 A over its tolerance, 0.76 A nominal. Limit 1, in the box (0.87 to 0.98 A, the eye box's
@@ -147,7 +148,7 @@ Two rows, the worst corner, both lamps counted as having the fault. All of them,
 | 24 V between units 1 and 2 / between 2 and 3 / behind unit 3 | 77.4 / 72.3 / 68.8 at the most | 42 / 32 / 23 cm |
 | the pad of U1A, U1B, R2 or R202 on ground | 65.0 to 65.3, this lamp dark | |
 
-**155 single faults, none over 90.** With the eye lamp at its own fault as well, which makes two, 88.9 at the most. With one row: (being simulated)
+**155 single faults, none over 90.** With the eye lamp at its own fault as well, which makes two, 88.9 at the most. With one row: 49 faults, none over 90 and none without a result: 82.6 at the most from this lamp's own faults (24 V onto LA1), 85.7 with the eye lamp's own fault alone, 89.0 with both. Eight of them, 24 V onto LB11, LB12 or LD1, did not finish with ngspice's first setting; a later one gave the figure, and the table names them.
 
 - **What the peaks mean:** "a unit gets 1.9 A of 1" is a risk for the LED, for some milliseconds or for each flash, not for the average light. Its light against the retina's limit is in §9.
 - **Two lost resistors of the marks' check,** one in each way, the LEDs in place (tables, §7):
@@ -261,6 +262,10 @@ From the box the current stays small and L1 is whole.
 
 **A bench supply for the lamp therefore has a current limit and no large capacitor behind it,** or the box is used: the spike at the plug is the one figure that a contact opening fast can still drive over a rating.
 
+**The clamps' figures.** Two are in circulation, for two test pulses. Littelfuse's sheet "5.0SMDJ Series" (revised 08/26/20, electrical table, a distributor's copy, read 2026-12-28) gives for the plain 5.0SMDJ36CA: standoff 36 V, breakdown 40.0 to 44.2 V at 1 mA, 58.1 V at 86.1 A (10/1000 µs) and 75.1 V at 645.8 A (8/20 µs).
+For the 5.0SMDJ36CAS that is chosen here the maker's sheet could not be opened: 58.1 V is DigiKey's listing, and a search extract of the sheet has 58.1 V at 77.5 A and 75.1 V at 430.5 A. **UNVERIFIED: open the S type's sheet before the order.** The simulation carries the slow pulse's slope straight on (115 V at 395 A in each), so it is above both.
+If 75.1 V belonged to 77.5 A, U1 would see 25.5 V instead of 24.8, and 31.6 instead of 28.7 at twice the current (C1 aged), still 15 % under 40; the plug would see 127 V, over F1's 125. The plain CA fits the same pads and is the replacement, stronger at short pulses.
+
 **Track lengths, for the layout** (0.8 nH a millimeter, ASSUMED): 100 nF within **5 mm** of its chip's supply pin; C1 within 10 mm of where U1A's and U1B's legs meet the board, and those legs with their tracks at most **30 mm**. L1 stands between the clamps and C1, so these last two do not decide any more: with four times the lengths U1 sees the same.
 The plug J7 sits in the housing's wall and is wired to J8 on the board: **F1, D2 and D5 at J8, D2's and D5's own way from J8's track to ground at most 20 mm, and the wires from J7 as short as they can be,** twisted. These wires are not in the clamps' way to ground but ahead of it, like more lead.
 
@@ -290,7 +295,7 @@ the plug goes down to −14 V at most (5 m, when the short lets go of a source t
 | U2B's input, behind R13 | −0.7 V | less than 1 mA of the 10 mA its sheet allows |
 | pin 4 of a socket pinched to the LED's plus | up to 27 V | the unit's memory chip sees it and may die. U7 and U8 sit behind 100 kΩ and a diode to 5 V: 5.8 V of 7, and the lamp goes dark. For as long as it lasts R81 takes up to 0.15 W and R82 0.07 (COMPUTED), so both are 1206, 0.25 W |
 
-**A damper of 1.5 Ω and 4.7 µF film, as in the eye box, is not needed:** R19 and C1 are one already. R19 takes 1.2 W in steady out of U1's share, so the housing gets no warmer. U4 senses ahead of R19: behind it, a supply of 19 to 20 V would have made the lamp blink.
+**A damper of 1.5 Ω and 4.7 µF film, as in the eye box, is not needed:** R19 and C1 are one already. R19 takes 1.1 to 1.3 W in steady out of U1's share, so the housing gets no warmer. **It gets hot itself: 145 to 150 °C with 55 °C round it, by the layout's review from Vishay's chart (28730, page 8), not read here. So its body stands 5 mm or more above the board.** U4 senses ahead of R19: behind it, a supply of 19 to 20 V would have made the lamp blink.
 Still open: the inductances are ASSUMED (0.7 µH/m of lead, 10 µH a row). The sockets have no clamp against static electricity: behind them are R2, Q1's drain and 100 kΩ, so none is put in.
 
 ## 6. Testing each limit alone, without opening the lamp
@@ -318,6 +323,7 @@ Still open: the inductances are ASSUMED (0.7 µH/m of lead, 10 µH a row). The s
 | 0.83 to 0.85 A | fails | repeated once; there again: fails |
 | 0.85 A and more | fails | fails |
 
+- **A value exactly on a line belongs to the stricter side.** "Calibrated" means within the last year; otherwise the right column counts. The eye box's document has the same rule.
 - **With two rows it finds every way of losing limit 2 at every supply** down to 20.1 V at the plug (simulated, tables §2c): a sound lamp draws 0.80 A at the most, a lost limit 2 asks for 0.94 A at the least, and limit 1 lets 0.87 through at the least. Two rows are the only lamp that can pass 90 W/m² when limit 1 fails as well (94 to 100).
 - **With one row it can miss it on a low supply.** The lamp then has no voltage left to draw more, sound or not, so no line over the voltage and no stored reading can tell the two apart: with units of the highest voltage, cold, 21.1 V at the plug, a sound lamp draws 0.71 A and one with U1A's ADJ open 0.71 as well.
 
@@ -328,7 +334,7 @@ Still open: the inductances are ASSUMED (0.7 µH/m of lead, 10 µH a row). The s
 | R1A shorted | any | 22 / 22 V |
 | U1A's ADJ open | 21.1 V | 23 / 24 V |
 
-- **What that gap weighs, in light at 60 cm:** in the very state that is missed at most 0.84 A, 80 W/m². Later at the highest supply 82.4, held by limit 1. **And with limit 1 lost as well 82.6, held by the row's own driver** (0.99 A at the most). So with one row 90 needs a third fault. That is why the gap is accepted here, and why the test by hand is done at 24.0 V or more: there every way shows with any units (0.895 A at the least).
+- **What that gap weighs, in light at 60 cm:** in the very state that is missed at most 0.84 A, 80 W/m². Later at the highest supply 82.4, held by limit 1. **And with limit 1 lost as well 82.6, held by the row's own driver** (0.99 A at the most). So with one row three things have to fail before 90 is passed: limit 2, limit 1 and the row's driver, full on. Testing a one-row lamp by hand more often than monthly would shorten the time in which the first can lie unseen; the review would do so. PROPOSED: monthly, the interval is the PI's. That is why the gap is accepted here, and why the test by hand is done at 24.0 V or more: there every way shows with any units (0.895 A at the least).
 - **Not taken: a line over the voltage, and the lamp's own first reading.** Neither closes the gap, the second is wrong when a lamp has been exchanged, and both need more to go right.
 - **Why from 0.1 s, and in pieces** (simulated): the current is within 1 % of its end 15 ms after the trigger, 22 with limit 2 lost. But two rows without limit 2 pull their own supply down at 24 V: 0.81 to 0.87 A for 20 ms, then dark at 0.01 A, about three times a second. One late reading would miss that.
 - **What a sound lamp draws:** 0.73 to 0.80 A. One row of units with the highest voltage runs out of voltage: 0.71 A warm and 0.69 cold at 20.6 V at the plug, 0.68 and 0.64 at 20.1, with R2 5 % high.
@@ -389,7 +395,7 @@ What the proposal costs: if the mount's insulation is lost, the lamp's ground me
 
 | When | What counts | Why there (simulated) |
 |---|---|---|
-| trigger low for 30 ms or more | two pieces in a row over 0.1 A: the box switches that lamp's 24 V off until a person has looked | a sound lamp draws 5 mA then, one with a failed pad 0.8 A or more |
+| trigger low for **50 ms** or more | two pieces in a row over 0.1 A: the box switches that lamp's 24 V off until a person has looked | after steady light a sound lamp still fills its store: over 0.1 A for up to 35 ms (two rows, 28.3 V, C2 20 % high; the review has the same), then 5 to 10 mA. One with a failed pad draws 0.7 A or more |
 | after power, before the first trigger, from 0.40 s (0.42 is cleaner) to 0.5 s | the same | the store is full 0.34 s after power at 24 V on the slowest ramp, 0.36 at 25.2 V and 0.40 at 28.3; about 15 ms later the lamp draws under 0.02 A |
 | in a series of flashes | the mean over 0.5 A | a sound lamp at the most its guard lets through, 1.40 ms in every 8.0: 0.18 A with one row, 0.35 with two. A failed pad of Q1: 0.73 A at 24 V, 0.67 at the lowest supply with the worst units |
 
@@ -438,7 +444,7 @@ U1B together, 1.1 in R19, 1 in R1A and R1B, 0.4 in D1. Two rows: 12.0 W. At 28.3
 **Recommended: linear with R2.** 12 W is the price of a limit that cannot be fooled.
 
 **One housing on the back of the bar is possible, but heat sets its size.** It has to stay within **1.5 K/W** to the air: 18 K warmer at 24 V, 25 K at 28.3 V (48 and 55 °C in air of 30 °C, ASSUMED). By natural air and radiation, taken as 10 W/m²K (ASSUMED), that is
-**0.067 m² of free metal surface**, about a box of 200 × 120 × 45 mm standing free, or a finned one that is smaller. So: a metal box, 10 mm off the bar so that air passes behind it; U1A, U1B, Q1 and Q201 on its wall through
+**0.067 m² of free metal surface.** The housing has to be about **200 × 120 mm with at least 50 mm of height inside,** since C2 is up to 37.5 mm tall and stands on the board on 8 mm of standoff, with 2 mm of air (49.1 mm, the drawing's sum from the makers' sheets). Counted with 50 mm, its walls left out, that is 0.080 m²: 1.25 K/W, so 16 % of the surface may be covered. So: a metal box, 10 mm off the bar so that air passes behind it; U1A, U1B, Q1 and Q201 on its wall through
 insulating pads, held by clips (§6a); R2 and R202 bolted to it apart from them; and **not under the units**, since its warm air would heat them unequally, which the check of §8 cannot stand. A plastic box is out. At 55 °C it stays out of the animal's reach (the PI's gate).
 
 ## 8. Can the driver tell its own units? An option, not decided
@@ -624,9 +630,9 @@ From the independent review of 2026-12-27/28, taken over.
 
 1. **Is 0.76 A in steady enough,** 16 % below the 0.9 A first planned? More needs a higher limit 1 as well.
 2. **The eye lamp in our row can give over 90 W/m² (§1). Marks, or accept it?** A mark on each of our own units (§8b) keeps the row dark without it; recommended. It means a short piece glued to each unit's plug, which cannot come off again. The other choice is the default board with labels alone, accepted knowing this. Before any animal.
-3. **One metal housing** of about 200 × 120 × 45 mm on the back of the bar, up to 55 °C, out of the animal's reach, joined to the lamp's ground by one screw and insulated from the rig (§6a)?
+3. **One metal housing** of about 200 × 120 mm with at least 50 mm of height inside on the back of the bar, up to 55 °C, out of the animal's reach, joined to the lamp's ground by one screw and insulated from the rig (§6a)?
 4. **Both rows' drivers fitted from the start** (about 12 dollars more), so that a second row is only three units and three sockets?
-5. **WELFARE: may the box turn the lamp on for about 1 s before each session, no animal in the light,** to see that limit 2 is there (§6)? And limit 1 with the test plug once a month to begin with?
+5. **WELFARE: may the box turn the lamp on for about 1 s before each session, no animal in the light,** to see that limit 2 is there (§6)? Its known gap: with one row, on a low supply and with units of high voltage, a lost limit 2 can pass it. The light is then 80 W/m² at the most, later 82.4 at the highest supply, at 60 cm; the monthly test by hand at 24 V or more finds it. And limit 1 with the test plug once a month to begin with?
 6. **WELFARE: how near can the eyes come,** and what holds that distance (§4a)?
 7. **ngspice as a tool of this repository:** parts of it are under copyleft licenses. It is only run, never linked or shipped; the rule asks for the PI's yes.
 
