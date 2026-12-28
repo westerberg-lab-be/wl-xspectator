@@ -1,191 +1,191 @@
-ref,value,rating,maker,mpn,digikey,digikey_read,footprint,stands_V,default,marks,row2,both,place,note
-J7,24 V in,"M8 A-coded, 4 pins, male, 3 A",ATTEND,219A-04MAF,4827-219A-04MAF-ND,yes,,60,yes,yes,yes,yes,wall,"On the housing wall, wires to J8. Pin 2 stays without a wire. Label: 24 V, BEHAVIOR LAMP"
-J1,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,yes,yes,yes,yes,wall,"On the housing wall, wires to its board plug. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
-J2,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,yes,yes,yes,yes,wall,"On the housing wall, wires to its board plug. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
-J3,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,yes,yes,yes,yes,wall,"On the housing wall, wires to its board plug. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
-J4,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,no,no,yes,yes,wall,"Row 2, fitted with its units. On the housing wall. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
-J5,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,no,no,yes,yes,wall,"Row 2, fitted with its units. On the housing wall. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
-J6,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,no,no,yes,yes,wall,"Row 2, fitted with its units. On the housing wall. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
-J8,24 V lead,"screw plug, 3 poles, 3.81 mm, 8 A",Phoenix Contact,1803280,277-1207-ND,yes,"Connector_Phoenix_MC:PhoenixContact_MC_1,5_3-G-3.81_1x03_P3.81mm_Horizontal",160,yes,yes,yes,yes,board,"Wires from J7. Another kind of plug than J11 to J16, so that 24 V cannot be pushed onto a unit"
-J9,R2 wires,"JST XH, 2 poles, 3 A",JST,B2B-XH-A,455-B2B-XH-A-ND,yes,Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,250,yes,yes,yes,yes,board,Wires to R2 on the housing wall
-J209,R202 wires,"JST XH, 2 poles, 3 A",JST,B2B-XH-A,455-B2B-XH-A-ND,yes,Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,250,yes,yes,yes,yes,board,Wires to R202 on the housing wall
-J11,unit 1,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,"Wires from J1, pin to pin"
-J12,unit 2,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,"Wires from J2, pin to pin"
-J13,unit 3,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,"Wires from J3, pin to pin"
-J14,unit 4,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,"Wires from J4, pin to pin"
-J15,unit 5,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,"Wires from J5, pin to pin"
-J16,unit 6,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,"Wires from J6, pin to pin"
-JP2,row 2 link,"pin row, 3 poles, 2.54 mm, with 1 shunt",Sullins,PREC003SAAN-RC,35-PREC003SAAN-RC-ND,yes,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,36,yes,yes,yes,yes,board,"Shunt SPC02SYAN, S9001-ND, on 2-3: ROW 2 OFF (default). On 1-2: ROW 2 ON"
-F1,2 A,"very fast, 125 V",Littelfuse,0451002.MRL,F2581CT-ND,yes,Fuse:Fuse_Littelfuse-NANO2-451_453,125,yes,yes,yes,yes,board,
-D1,B2100,"Schottky, 100 V, 2 A",Diodes Incorporated,B2100-13-F,B2100-FDICT-ND,yes,Diode_SMD:D_SMB,100,yes,yes,yes,yes,board,
-D2,5.0SMDJ36CAS,"clamp, both ways, 5 kW, stands off 36 V",Littelfuse,5.0SMDJ36CAS,5.0SMDJ36CASCT-ND,yes,Diode_SMD:D_SMC,36,yes,yes,yes,yes,board,Side by side with D5
-D5,5.0SMDJ36CAS,"clamp, both ways, 5 kW, stands off 36 V",Littelfuse,5.0SMDJ36CAS,5.0SMDJ36CASCT-ND,yes,Diode_SMD:D_SMC,36,yes,yes,yes,yes,board,Side by side with D2
-D3,SMBJ36CA,"clamp, both ways, stands off 36 V",Littelfuse,SMBJ36CA,SMBJ36CALFCT-ND,yes,Diode_SMD:D_SMB,36,yes,yes,yes,yes,board,
-D4,MMSD4148,"100 V, 0.2 A",onsemi,MMSD4148T1G,MMSD4148T1GOSCT-ND,yes,Diode_SMD:D_SOD-123,100,yes,yes,yes,yes,board,
-U11,LM317B,40 V in to out,onsemi,LM317BTG,LM317BTGOS-ND,yes,Package_TO_SOT_THT:TO-220-3_Vertical,40,yes,yes,yes,yes,board,On the housing wall through an insulating pad. Its metal tab is LIVE: OUT
-U12,LM317B,40 V in to out,onsemi,LM317BTG,LM317BTGOS-ND,yes,Package_TO_SOT_THT:TO-220-3_Vertical,40,yes,yes,yes,yes,board,On the housing wall through an insulating pad. Its metal tab is LIVE: OUT
-R21,3.3 Ω,"1 %, 1 W",Panasonic,ERJ-1TRQF3R3U,PT3.3YCT-ND,yes,Resistor_SMD:R_2512_6332Metric,200,yes,yes,yes,yes,board,
-R22,3.3 Ω,"1 %, 1 W",Panasonic,ERJ-1TRQF3R3U,PT3.3YCT-ND,yes,Resistor_SMD:R_2512_6332Metric,200,yes,yes,yes,yes,board,
-C1,330 µF,"63 V, aluminum, 0.12 ohm",Nichicon,UHE1J331MHD,493-1644-ND,yes,Capacitor_THT:CP_Radial_D12.5mm_P5.00mm,63,yes,yes,yes,yes,board,25 mm high
-R19,2 Ω,"5 %, 5 W, wirewound",Vishay,AC05000002008JAC00,749-AC05000002008JAC00CT-ND,yes,Resistor_THT:R_Axial_DIN0918_L18.0mm_D9.0mm_P22.86mm_Horizontal,3.2,yes,yes,yes,yes,board,"1.2 W in steady: keep it off the board by some mm, away from C1. 3.2 V is what 5 W allows; surges are short"
-L1,10 µH,"5.5 A, 20 mohm, shielded",Bourns,SRR1260-100M,SRR1260-100MCT-ND,yes,Inductor_SMD:L_Bourns_SRR1260,,yes,yes,yes,yes,board,Its sheet gives no voltage. Between the clamps and C1
-C2,1000 µF,"63 V, aluminum",Nichicon,UHE1J102MHD,493-1654-ND,yes,Capacitor_THT:CP_Radial_D16.0mm_P7.50mm,63,yes,yes,yes,yes,board,
-R5,10 kΩ,"1 %, 0.25 W",Vishay,CRCW120610K0FKEA,541-10.0KFCT-ND,yes,Resistor_SMD:R_1206_3216Metric,200,yes,yes,yes,yes,board,1206 for its heat: 0.11 W at 33 V
-R4,1.5 kΩ,"1 %, 1 W",Vishay,CRCW25121K50FKEG,541-1.50KAFCT-ND,yes,Resistor_SMD:R_2512_6332Metric,500,yes,yes,yes,yes,board,In series with R24
-R24,1.5 kΩ,"1 %, 1 W",Vishay,CRCW25121K50FKEG,541-1.50KAFCT-ND,yes,Resistor_SMD:R_2512_6332Metric,500,yes,yes,yes,yes,board,In series with R4: with one of them shorted the other still holds the rail's current
-U3,"LM4040, 5.0 V","shunt, 1 %",Texas Instruments,LM4040D50IDBZR,296-20905-1-ND,yes,Package_TO_SOT_SMD:SOT-23,5,yes,yes,yes,yes,board,"Side by side with U9. Pin 3 to the anode, as its sheet says"
-U9,"LM4040, 5.0 V","shunt, 1 %",Texas Instruments,LM4040D50IDBZR,296-20905-1-ND,yes,Package_TO_SOT_SMD:SOT-23,5,yes,yes,yes,yes,board,Side by side with U3: with one lost the other holds the rail
-U210,"LM4040, 5.0 V","shunt, 1 %",Texas Instruments,LM4040D50IDBZR,296-20905-1-ND,yes,Package_TO_SOT_SMD:SOT-23,5,yes,yes,yes,yes,board,Holds V52 when JP2 has no shunt
-R220,10 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1002V,P10.0KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,Holds V52 at ground when JP2 has no shunt
-C3,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,
-C12,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,At U2
-C13,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,At U4
-C212,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,At U202
-R2,8.2 Ω,"5 %, 25 W, on a heat sink",Ohmite,HS258R2J,HS258R2J-ND,yes,,550,yes,yes,yes,yes,wall,"Bolted to the housing wall, wires to J9. Its case is insulated from its wire"
-R202,8.2 Ω,"5 %, 25 W, on a heat sink",Ohmite,HS258R2J,HS258R2J-ND,yes,,550,yes,yes,yes,yes,wall,"Bolted to the housing wall, wires to J209. Its case is insulated from its wire"
-Q1,IRL540N,"100 V, N, logic level",Infineon,IRL540NPBF,IRL540NPBF-ND,yes,Package_TO_SOT_THT:TO-220-3_Vertical,100,yes,yes,yes,yes,board,On the housing wall through an insulating pad. Its metal tab is LIVE: DRAIN. Gate: 16 V at most
-Q201,IRL540N,"100 V, N, logic level",Infineon,IRL540NPBF,IRL540NPBF-ND,yes,Package_TO_SOT_THT:TO-220-3_Vertical,100,yes,yes,yes,yes,board,On the housing wall through an insulating pad. Its metal tab is LIVE: DRAIN. Gate: 16 V at most
-R3,0.33 Ω,"1 %, 2 W",Bourns,CRM2512-FX-R330ELF,118-CRM2512-FX-R330ELFCT-ND,yes,Resistor_SMD:R_2512_6332Metric,300,yes,yes,yes,yes,board,
-R203,0.33 Ω,"1 %, 2 W",Bourns,CRM2512-FX-R330ELF,118-CRM2512-FX-R330ELFCT-ND,yes,Resistor_SMD:R_2512_6332Metric,300,yes,yes,yes,yes,board,
-U2,TLV9302,"two amplifiers, 40 V",Texas Instruments,TLV9302IDR,296-53513-1-ND,yes,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,40,yes,yes,yes,yes,board,
-U202,TLV9302,"two amplifiers, 40 V",Texas Instruments,TLV9302IDR,296-53513-1-ND,yes,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,40,yes,yes,yes,yes,board,
-U4,TPS3808G01,"supervisor, 7 V",Texas Instruments,TPS3808G01QDRVRQ1,296-27676-1-ND,yes,Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm,7,yes,yes,yes,yes,board,"Stands 7 V only. Its supply is the 5 V rail, its SENSE sits behind R17"
-R6,39 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF3902V,P39.0KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R7,26.1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF2612V,P26.1KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R8,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R16,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R216,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R9,14.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1432V,P14.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R10,560 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF5603V,P560KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R90,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,no,yes,no,board,"ONLY WITHOUT MARKS: beside the fitted marks it bridges them, any unit lights unchecked, and nothing on the board sees it (marks: Q7 to Q10)"
-R290,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,no,yes,no,board,"ONLY WITHOUT MARKS: beside the fitted marks it bridges them, any unit lights unchecked, and nothing on the board sees it (marks: Q207 to Q210)"
-R11,14.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1432V,P14.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R211,14.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1432V,P14.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R12,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R212,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R13,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R213,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R14,330 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF3303V,P330KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R214,330 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF3303V,P330KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R15,100 Ω,"1 %, 0.1 W",Panasonic,ERJ-3EKF1000V,P100HCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R215,100 Ω,"1 %, 0.1 W",Panasonic,ERJ-3EKF1000V,P100HCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R17,430 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF4303V,P430KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-R18,10 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1002V,P10.0KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-C4,100 pF,"C0G, 5 %, 50 V",Murata,GCM1885C1H101JA16D,490-4767-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,
-C6,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,
-C5,2.2 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H222JA01D,490-1459-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,
-C205,2.2 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H222JA01D,490-1459-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,
-C7,10 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H103JA01D,490-9666-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,
-C207,10 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H103JA01D,490-9666-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,
-R20,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
-TP1,N2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP2,N3A,"wire loop, white, 4.6 mm high",Keystone,5002,36-5002-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,
-TP3,N3B,"wire loop, white, 4.6 mm high",Keystone,5002,36-5002-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,
-TP4,VC,"wire loop, red, 4.6 mm high",Keystone,5000,36-5000-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,"The store; a clip from here to TP1, TP2 or TP3 bridges limit 2 or half of it"
-TP5,V5,"wire loop, orange, 4.6 mm high",Keystone,5003,36-5003-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,
-TP6,LG,"wire loop, black, 4.6 mm high",Keystone,5001,36-5001-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,"Stands near TP4"
-TP7,LG,"wire loop, black, 4.6 mm high",Keystone,5001,36-5001-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,"Stands near TP5 and the marks"
-TP8,P3,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP9,EN,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP10,REF,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
-TP33,REF2,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
-TP11,SRC1,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP12,SRC2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP34,LD1,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy. For the insulation test"
-TP35,LD2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy. For the insulation test"
-TP13,S1_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP14,S1_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP15,S2_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP16,S2_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP17,S3_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP18,S3_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP19,S4_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP20,S4_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP21,S5_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP22,S5_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP23,S6_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP24,S6_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP25,GQ7,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
-TP26,GQ9,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
-TP27,GQ8,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
-TP28,GQ10,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
-TP29,GQ207,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
-TP30,GQ209,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
-TP31,GQ208,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
-TP32,GQ210,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
-U7,TLV7042,"two comparators, open drain, 7 V",Texas Instruments,TLV7042DGKR,296-TLV7042DGKRCT-ND,yes,Package_SO:VSSOP-8_3x3mm_P0.65mm,7,no,yes,no,yes,board,"Row 1, way 1: says ""good"" or nothing. Stands 7 V only"
-C14,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,yes,no,yes,board,At U7
-C9,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,yes,no,yes,board,
-D7,BAS116,"75 V, low leakage",onsemi,BAS116LT1G,BAS116LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,75,no,yes,no,yes,board,From the input to the row's 5 V. Pin 2 is not joined inside
-Q7,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,yes,no,yes,board,One of four in series ahead of the row's level. Gate: 20 V at most
-Q9,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,yes,no,yes,board,One of four in series ahead of the row's level. Gate: 20 V at most
-U8,TLV7042,"two comparators, open drain, 7 V",Texas Instruments,TLV7042DGKR,296-TLV7042DGKRCT-ND,yes,Package_SO:VSSOP-8_3x3mm_P0.65mm,7,no,yes,no,yes,board,"Row 1, way 2: says ""good"" or nothing. Stands 7 V only"
-C15,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,yes,no,yes,board,At U8
-C11,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,yes,no,yes,board,
-D8,BAS116,"75 V, low leakage",onsemi,BAS116LT1G,BAS116LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,75,no,yes,no,yes,board,From the input to the row's 5 V. Pin 2 is not joined inside
-Q8,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,yes,no,yes,board,One of four in series ahead of the row's level. Gate: 20 V at most
-Q10,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,yes,no,yes,board,One of four in series ahead of the row's level. Gate: 20 V at most
-R80,10 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1002V,P10.0KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R81,2.49 kΩ,"1 %, 0.25 W",Vishay,CRCW12062K49FKEA,541-2.49KFCT-ND,yes,Resistor_SMD:R_1206_3216Metric,200,no,yes,no,yes,board,1206: a pinched lead heats it
-R82,1 kΩ,"1 %, 0.25 W",Vishay,CRCW12061K00FKEA,541-1.00KFCT-ND,yes,Resistor_SMD:R_1206_3216Metric,200,no,yes,no,yes,board,1206: a pinched lead heats it
-R83,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R84,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R85,13.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1332V,P13.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R86,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R87,9.76 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF9761V,P9.76KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R88,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R89,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R91,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,Joins the marks in series only when the marks are used
-R92,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,Joins the marks in series only when the marks are used
-R93,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,Joins the marks in series only when the marks are used
-R94,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R95,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R96,13.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1332V,P13.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R97,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R98,9.76 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF9761V,P9.76KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R99,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R100,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R101,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R102,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R103,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-R104,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,
-U207,TLV7042,"two comparators, open drain, 7 V",Texas Instruments,TLV7042DGKR,296-TLV7042DGKRCT-ND,yes,Package_SO:VSSOP-8_3x3mm_P0.65mm,7,no,no,no,yes,board,"Row 2, way 1: says ""good"" or nothing. Stands 7 V only"
-C214,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,no,no,yes,board,At U207
-C209,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,no,no,yes,board,
-D207,BAS116,"75 V, low leakage",onsemi,BAS116LT1G,BAS116LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,75,no,no,no,yes,board,From the input to the row's 5 V. Pin 2 is not joined inside
-Q207,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,no,no,yes,board,One of four in series ahead of the row's level. Gate: 20 V at most
-Q209,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,no,no,yes,board,One of four in series ahead of the row's level. Gate: 20 V at most
-U208,TLV7042,"two comparators, open drain, 7 V",Texas Instruments,TLV7042DGKR,296-TLV7042DGKRCT-ND,yes,Package_SO:VSSOP-8_3x3mm_P0.65mm,7,no,no,no,yes,board,"Row 2, way 2: says ""good"" or nothing. Stands 7 V only"
-C215,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,no,no,yes,board,At U208
-C211,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,no,no,yes,board,
-D208,BAS116,"75 V, low leakage",onsemi,BAS116LT1G,BAS116LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,75,no,no,no,yes,board,From the input to the row's 5 V. Pin 2 is not joined inside
-Q208,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,no,no,yes,board,One of four in series ahead of the row's level. Gate: 20 V at most
-Q210,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,no,no,yes,board,One of four in series ahead of the row's level. Gate: 20 V at most
-R280,10 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1002V,P10.0KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R281,2.49 kΩ,"1 %, 0.25 W",Vishay,CRCW12062K49FKEA,541-2.49KFCT-ND,yes,Resistor_SMD:R_1206_3216Metric,200,no,no,no,yes,board,1206: a pinched lead heats it
-R282,1 kΩ,"1 %, 0.25 W",Vishay,CRCW12061K00FKEA,541-1.00KFCT-ND,yes,Resistor_SMD:R_1206_3216Metric,200,no,no,no,yes,board,1206: a pinched lead heats it
-R283,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R284,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R285,13.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1332V,P13.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R286,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R287,9.76 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF9761V,P9.76KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R288,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R289,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R291,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R292,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R293,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R294,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R295,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R296,13.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1332V,P13.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R297,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R298,9.76 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF9761V,P9.76KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R299,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R300,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R301,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R302,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R303,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-R304,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,
-H1,housing to LG,"M3, plated pad",,,,,MountingHole:MountingHole_3.2mm_M3_Pad,,yes,yes,yes,yes,board,"PROPOSED. The one joint of the lamp's ground and the housing: a hole of the board, one screw, no part to buy"
-H2,no copper,"M3, bare hole",,,,,MountingHole:MountingHole_3.2mm_M3,,yes,yes,yes,yes,board,"A hole of the board without copper, on no net"
-H3,no copper,"M3, bare hole",,,,,MountingHole:MountingHole_3.2mm_M3,,yes,yes,yes,yes,board,"A hole of the board without copper, on no net"
-H4,no copper,"M3, bare hole",,,,,MountingHole:MountingHole_3.2mm_M3,,yes,yes,yes,yes,board,"A hole of the board without copper, on no net"
+ref,value,rating,maker,mpn,digikey,digikey_read,footprint,stands_V,default,marks,row2,both,place,fitted_by,assembly,note
+J7,24 V in,"M8 A-coded, 4 pins, male, 3 A",ATTEND,219A-04MAF,4827-219A-04MAF-ND,yes,,60,yes,yes,yes,yes,wall,lab,"DO NOT FIT. In the housing's wall, on wires","On the housing wall, wires to J8. Pin 2 stays without a wire. Label: 24 V, BEHAVIOR LAMP"
+J1,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,yes,yes,yes,yes,wall,lab,"DO NOT FIT. In the housing's wall, on wires","On the housing wall, wires to its board plug. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
+J2,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,yes,yes,yes,yes,wall,lab,"DO NOT FIT. In the housing's wall, on wires","On the housing wall, wires to its board plug. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
+J3,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,yes,yes,yes,yes,wall,lab,"DO NOT FIT. In the housing's wall, on wires","On the housing wall, wires to its board plug. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
+J4,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,no,no,yes,yes,wall,lab,"DO NOT FIT. In the housing's wall, on wires","Row 2, fitted with its units. On the housing wall. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
+J5,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,no,no,yes,yes,wall,lab,"DO NOT FIT. In the housing's wall, on wires","Row 2, fitted with its units. On the housing wall. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
+J6,LED unit,"M8 A-coded, 4 pins, female, 3 A",ATTEND,219A-04FAR,4827-219A-04FAR-ND,yes,,60,no,no,yes,yes,wall,lab,"DO NOT FIT. In the housing's wall, on wires","Row 2, fitted with its units. On the housing wall. Label: BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX"
+J8,24 V lead,"screw plug, 3 poles, 3.81 mm, 8 A",Phoenix Contact,1803280,277-1207-ND,yes,"Connector_Phoenix_MC:PhoenixContact_MC_1,5_3-G-3.81_1x03_P3.81mm_Horizontal",160,yes,yes,yes,yes,board,house,,"Wires from J7. Another kind of plug than J11 to J16, so that 24 V cannot be pushed onto a unit"
+J9,R2 wires,"JST XH, 2 poles, 3 A",JST,B2B-XH-A,455-B2B-XH-A-ND,yes,Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,250,yes,yes,yes,yes,board,house,,Wires to R2 on the housing wall
+J209,R202 wires,"JST XH, 2 poles, 3 A",JST,B2B-XH-A,455-B2B-XH-A-ND,yes,Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,250,yes,yes,yes,yes,board,house,,Wires to R202 on the housing wall
+J11,unit 1,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,house,,"Wires from J1, pin to pin"
+J12,unit 2,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,house,,"Wires from J2, pin to pin"
+J13,unit 3,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,house,,"Wires from J3, pin to pin"
+J14,unit 4,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,house,,"Wires from J4, pin to pin"
+J15,unit 5,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,house,,"Wires from J5, pin to pin"
+J16,unit 6,"JST XH, 4 poles, 3 A",JST,B4B-XH-A,455-B4B-XH-A-ND,yes,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,250,yes,yes,yes,yes,board,house,,"Wires from J6, pin to pin"
+JP2,row 2 link,"pin row, 3 poles, 2.54 mm, with 1 shunt",Sullins,PREC003SAAN-RC,35-PREC003SAAN-RC-ND,yes,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,36,yes,yes,yes,yes,board,house,,"Shunt SPC02SYAN, S9001-ND, on 2-3: ROW 2 OFF (default). On 1-2: ROW 2 ON"
+F1,2 A,"very fast, 125 V",Littelfuse,0451002.MRL,F2581CT-ND,yes,Fuse:Fuse_Littelfuse-NANO2-451_453,125,yes,yes,yes,yes,board,house,,
+D1,B2100,"Schottky, 100 V, 2 A",Diodes Incorporated,B2100-13-F,B2100-FDICT-ND,yes,Diode_SMD:D_SMB,100,yes,yes,yes,yes,board,house,,
+D2,5.0SMDJ36CAS,"clamp, both ways, 5 kW, stands off 36 V",Littelfuse,5.0SMDJ36CAS,5.0SMDJ36CASCT-ND,yes,Diode_SMD:D_SMC,36,yes,yes,yes,yes,board,house,,Side by side with D5
+D5,5.0SMDJ36CAS,"clamp, both ways, 5 kW, stands off 36 V",Littelfuse,5.0SMDJ36CAS,5.0SMDJ36CASCT-ND,yes,Diode_SMD:D_SMC,36,yes,yes,yes,yes,board,house,,Side by side with D2
+D3,SMBJ36CA,"clamp, both ways, stands off 36 V",Littelfuse,SMBJ36CA,SMBJ36CALFCT-ND,yes,Diode_SMD:D_SMB,36,yes,yes,yes,yes,board,house,,
+D4,MMSD4148,"100 V, 0.2 A",onsemi,MMSD4148T1G,MMSD4148T1GOSCT-ND,yes,Diode_SMD:D_SOD-123,100,yes,yes,yes,yes,board,house,,
+U11,LM317B,40 V in to out,onsemi,LM317BTG,LM317BTGOS-ND,yes,lamp-driver:TO-220-3_Lying_TabDown,40,yes,yes,yes,yes,board,lab,"DO NOT FIT. The lab does: tab down on the housing's wall, legs bent up through the board",On the housing wall through an insulating pad. Its metal tab is LIVE: OUT
+U12,LM317B,40 V in to out,onsemi,LM317BTG,LM317BTGOS-ND,yes,lamp-driver:TO-220-3_Lying_TabDown,40,yes,yes,yes,yes,board,lab,"DO NOT FIT. The lab does: tab down on the housing's wall, legs bent up through the board",On the housing wall through an insulating pad. Its metal tab is LIVE: OUT
+R21,3.3 Ω,"1 %, 1 W",Panasonic,ERJ-1TRQF3R3U,PT3.3YCT-ND,yes,Resistor_SMD:R_2512_6332Metric,200,yes,yes,yes,yes,board,house,,
+R22,3.3 Ω,"1 %, 1 W",Panasonic,ERJ-1TRQF3R3U,PT3.3YCT-ND,yes,Resistor_SMD:R_2512_6332Metric,200,yes,yes,yes,yes,board,house,,
+C1,330 µF,"63 V, aluminum, 0.12 ohm",Nichicon,UHE1J331MHD,493-1644-ND,yes,Capacitor_THT:CP_Radial_D12.5mm_P5.00mm,63,yes,yes,yes,yes,board,lab,"DO NOT FIT. The lab does, last: it hides the joints of U11 and U12",25 mm high
+R19,2 Ω,"5 %, 5 W, wirewound",Vishay,AC05000002008JAC00,749-AC05000002008JAC00CT-ND,yes,Resistor_THT:R_Axial_DIN0918_L18.0mm_D9.0mm_P22.86mm_Horizontal,3.2,yes,yes,yes,yes,board,house,BODY 5 mm OR MORE ABOVE THE BOARD: it gets hot. No wire may touch it,"1.2 W in steady: body 5 mm or more above the board, away from C1 and the wires of J7. 3.2 V is what 5 W allows; surges are short"
+L1,10 µH,"5.5 A, 20 mohm, shielded",Bourns,SRR1260-100M,SRR1260-100MCT-ND,yes,Inductor_SMD:L_Bourns_SRR1260,,yes,yes,yes,yes,board,house,,Its sheet gives no voltage. Between the clamps and C1
+C2,1000 µF,"63 V, aluminum",Nichicon,UHE1J102MHD,493-1654-ND,yes,Capacitor_THT:CP_Radial_D16.0mm_P7.50mm,63,yes,yes,yes,yes,board,house,,
+R5,10 kΩ,"1 %, 0.25 W",Vishay,CRCW120610K0FKEA,541-10.0KFCT-ND,yes,Resistor_SMD:R_1206_3216Metric,200,yes,yes,yes,yes,board,house,,1206 for its heat: 0.11 W at 33 V
+R4,1.5 kΩ,"1 %, 1 W",Vishay,CRCW25121K50FKEG,541-1.50KAFCT-ND,yes,Resistor_SMD:R_2512_6332Metric,500,yes,yes,yes,yes,board,house,,In series with R24
+R24,1.5 kΩ,"1 %, 1 W",Vishay,CRCW25121K50FKEG,541-1.50KAFCT-ND,yes,Resistor_SMD:R_2512_6332Metric,500,yes,yes,yes,yes,board,house,,In series with R4: with one of them shorted the other still holds the rail's current
+U3,"LM4040, 5.0 V","shunt, 1 %",Texas Instruments,LM4040D50IDBZR,296-20905-1-ND,yes,Package_TO_SOT_SMD:SOT-23,5,yes,yes,yes,yes,board,house,,"Side by side with U9. Pin 3 to the anode, as its sheet says"
+U9,"LM4040, 5.0 V","shunt, 1 %",Texas Instruments,LM4040D50IDBZR,296-20905-1-ND,yes,Package_TO_SOT_SMD:SOT-23,5,yes,yes,yes,yes,board,house,,Side by side with U3: with one lost the other holds the rail
+U210,"LM4040, 5.0 V","shunt, 1 %",Texas Instruments,LM4040D50IDBZR,296-20905-1-ND,yes,Package_TO_SOT_SMD:SOT-23,5,yes,yes,yes,yes,board,house,,Holds V52 when JP2 has no shunt
+R220,10 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1002V,P10.0KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,Holds V52 at ground when JP2 has no shunt
+C3,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,house,,
+C12,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,house,,At U2
+C13,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,house,,At U4
+C212,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,house,,At U202
+R2,8.2 Ω,"5 %, 25 W, on a heat sink",Ohmite,HS258R2J,HS258R2J-ND,yes,,550,yes,yes,yes,yes,wall,lab,"DO NOT FIT. In the housing's wall, on wires","Bolted to the housing wall, wires to J9. Its case is insulated from its wire"
+R202,8.2 Ω,"5 %, 25 W, on a heat sink",Ohmite,HS258R2J,HS258R2J-ND,yes,,550,yes,yes,yes,yes,wall,lab,"DO NOT FIT. In the housing's wall, on wires","Bolted to the housing wall, wires to J209. Its case is insulated from its wire"
+Q1,IRL540N,"100 V, N, logic level",Infineon,IRL540NPBF,IRL540NPBF-ND,yes,lamp-driver:TO-220-3_Lying_TabDown,100,yes,yes,yes,yes,board,lab,"DO NOT FIT. The lab does: tab down on the housing's wall, legs bent up through the board",On the housing wall through an insulating pad. Its metal tab is LIVE: DRAIN. Gate: 16 V at most
+Q201,IRL540N,"100 V, N, logic level",Infineon,IRL540NPBF,IRL540NPBF-ND,yes,lamp-driver:TO-220-3_Lying_TabDown,100,yes,yes,yes,yes,board,lab,"DO NOT FIT. The lab does: tab down on the housing's wall, legs bent up through the board",On the housing wall through an insulating pad. Its metal tab is LIVE: DRAIN. Gate: 16 V at most
+R3,0.33 Ω,"1 %, 2 W",Bourns,CRM2512-FX-R330ELF,118-CRM2512-FX-R330ELFCT-ND,yes,Resistor_SMD:R_2512_6332Metric,300,yes,yes,yes,yes,board,house,,
+R203,0.33 Ω,"1 %, 2 W",Bourns,CRM2512-FX-R330ELF,118-CRM2512-FX-R330ELFCT-ND,yes,Resistor_SMD:R_2512_6332Metric,300,yes,yes,yes,yes,board,house,,
+U2,TLV9302,"two amplifiers, 40 V",Texas Instruments,TLV9302IDR,296-53513-1-ND,yes,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,40,yes,yes,yes,yes,board,house,,
+U202,TLV9302,"two amplifiers, 40 V",Texas Instruments,TLV9302IDR,296-53513-1-ND,yes,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,40,yes,yes,yes,yes,board,house,,
+U4,TPS3808G01,"supervisor, 7 V",Texas Instruments,TPS3808G01QDRVRQ1,296-27676-1-ND,yes,Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm,7,yes,yes,yes,yes,board,house,,"Stands 7 V only. Its supply is the 5 V rail, its SENSE sits behind R17"
+R6,39 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF3902V,P39.0KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R7,26.1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF2612V,P26.1KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R8,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R16,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R216,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R9,14.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1432V,P14.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R10,560 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF5603V,P560KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R90,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,no,yes,no,board,house,,"ONLY WITHOUT MARKS: beside the fitted marks it bridges them, any unit lights unchecked, and nothing on the board sees it (marks: Q7 to Q10)"
+R290,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,no,yes,no,board,house,,"ONLY WITHOUT MARKS: beside the fitted marks it bridges them, any unit lights unchecked, and nothing on the board sees it (marks: Q207 to Q210)"
+R11,14.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1432V,P14.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R211,14.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1432V,P14.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R12,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R212,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R13,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R213,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R14,330 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF3303V,P330KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R214,330 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF3303V,P330KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R15,100 Ω,"1 %, 0.1 W",Panasonic,ERJ-3EKF1000V,P100HCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R215,100 Ω,"1 %, 0.1 W",Panasonic,ERJ-3EKF1000V,P100HCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R17,430 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF4303V,P430KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+R18,10 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1002V,P10.0KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+C4,100 pF,"C0G, 5 %, 50 V",Murata,GCM1885C1H101JA16D,490-4767-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,house,,
+C6,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,house,,
+C5,2.2 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H222JA01D,490-1459-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,house,,
+C205,2.2 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H222JA01D,490-1459-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,house,,
+C7,10 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H103JA01D,490-9666-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,house,,
+C207,10 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H103JA01D,490-9666-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,house,,
+R20,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,house,,
+TP1,N2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP2,N3A,"wire loop, white, 4.6 mm high",Keystone,5002,36-5002-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,house,,
+TP3,N3B,"wire loop, white, 4.6 mm high",Keystone,5002,36-5002-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,house,,
+TP4,VC,"wire loop, red, 4.6 mm high",Keystone,5000,36-5000-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,house,,"The store; a clip from here to TP1, TP2 or TP3 bridges limit 2 or half of it"
+TP5,V5,"wire loop, orange, 4.6 mm high",Keystone,5003,36-5003-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,house,,
+TP6,LG,"wire loop, black, 4.6 mm high",Keystone,5001,36-5001-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,house,,Stands near TP4
+TP7,LG,"wire loop, black, 4.6 mm high",Keystone,5001,36-5001-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,house,,Stands near TP5 and the marks
+TP8,P3,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP9,EN,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP10,REF,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,house,,"Loop only where the marks are fitted, else an empty hole"
+TP33,REF2,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,house,,"Loop only where the marks are fitted, else an empty hole"
+TP11,SRC1,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP12,SRC2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP34,LD1,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy. For the insulation test"
+TP35,LD2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy. For the insulation test"
+TP13,S1_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP14,S1_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP15,S2_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP16,S2_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP17,S3_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP18,S3_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP19,S4_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP20,S4_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP21,S5_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP22,S5_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP23,S6_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP24,S6_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,,,"A pad of the board, no part to buy"
+TP25,GQ7,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,house,,"Loop only where the marks are fitted, else an empty hole"
+TP26,GQ9,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,house,,"Loop only where the marks are fitted, else an empty hole"
+TP27,GQ8,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,house,,"Loop only where the marks are fitted, else an empty hole"
+TP28,GQ10,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,house,,"Loop only where the marks are fitted, else an empty hole"
+TP29,GQ207,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,house,,"Loop only where the marks are fitted, else an empty hole"
+TP30,GQ209,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,house,,"Loop only where the marks are fitted, else an empty hole"
+TP31,GQ208,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,house,,"Loop only where the marks are fitted, else an empty hole"
+TP32,GQ210,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,house,,"Loop only where the marks are fitted, else an empty hole"
+U7,TLV7042,"two comparators, open drain, 7 V",Texas Instruments,TLV7042DGKR,296-TLV7042DGKRCT-ND,yes,Package_SO:VSSOP-8_3x3mm_P0.65mm,7,no,yes,no,yes,board,house,,"Row 1, way 1: says ""good"" or nothing. Stands 7 V only"
+C14,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,yes,no,yes,board,house,,At U7
+C9,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,yes,no,yes,board,house,,
+D7,BAS116,"75 V, low leakage",onsemi,BAS116LT1G,BAS116LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,75,no,yes,no,yes,board,house,,From the input to the row's 5 V. Pin 2 is not joined inside
+Q7,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,yes,no,yes,board,house,,One of four in series ahead of the row's level. Gate: 20 V at most
+Q9,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,yes,no,yes,board,house,,One of four in series ahead of the row's level. Gate: 20 V at most
+U8,TLV7042,"two comparators, open drain, 7 V",Texas Instruments,TLV7042DGKR,296-TLV7042DGKRCT-ND,yes,Package_SO:VSSOP-8_3x3mm_P0.65mm,7,no,yes,no,yes,board,house,,"Row 1, way 2: says ""good"" or nothing. Stands 7 V only"
+C15,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,yes,no,yes,board,house,,At U8
+C11,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,yes,no,yes,board,house,,
+D8,BAS116,"75 V, low leakage",onsemi,BAS116LT1G,BAS116LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,75,no,yes,no,yes,board,house,,From the input to the row's 5 V. Pin 2 is not joined inside
+Q8,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,yes,no,yes,board,house,,One of four in series ahead of the row's level. Gate: 20 V at most
+Q10,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,yes,no,yes,board,house,,One of four in series ahead of the row's level. Gate: 20 V at most
+R80,10 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1002V,P10.0KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R81,2.49 kΩ,"1 %, 0.25 W",Vishay,CRCW12062K49FKEA,541-2.49KFCT-ND,yes,Resistor_SMD:R_1206_3216Metric,200,no,yes,no,yes,board,house,,1206: a pinched lead heats it
+R82,1 kΩ,"1 %, 0.25 W",Vishay,CRCW12061K00FKEA,541-1.00KFCT-ND,yes,Resistor_SMD:R_1206_3216Metric,200,no,yes,no,yes,board,house,,1206: a pinched lead heats it
+R83,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R84,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R85,13.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1332V,P13.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R86,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R87,9.76 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF9761V,P9.76KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R88,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R89,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R91,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,Joins the marks in series only when the marks are used
+R92,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,Joins the marks in series only when the marks are used
+R93,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,Joins the marks in series only when the marks are used
+R94,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R95,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R96,13.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1332V,P13.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R97,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R98,9.76 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF9761V,P9.76KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R99,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R100,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R101,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R102,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R103,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+R104,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,yes,no,yes,board,house,,
+U207,TLV7042,"two comparators, open drain, 7 V",Texas Instruments,TLV7042DGKR,296-TLV7042DGKRCT-ND,yes,Package_SO:VSSOP-8_3x3mm_P0.65mm,7,no,no,no,yes,board,house,,"Row 2, way 1: says ""good"" or nothing. Stands 7 V only"
+C214,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,no,no,yes,board,house,,At U207
+C209,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,no,no,yes,board,house,,
+D207,BAS116,"75 V, low leakage",onsemi,BAS116LT1G,BAS116LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,75,no,no,no,yes,board,house,,From the input to the row's 5 V. Pin 2 is not joined inside
+Q207,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,no,no,yes,board,house,,One of four in series ahead of the row's level. Gate: 20 V at most
+Q209,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,no,no,yes,board,house,,One of four in series ahead of the row's level. Gate: 20 V at most
+U208,TLV7042,"two comparators, open drain, 7 V",Texas Instruments,TLV7042DGKR,296-TLV7042DGKRCT-ND,yes,Package_SO:VSSOP-8_3x3mm_P0.65mm,7,no,no,no,yes,board,house,,"Row 2, way 2: says ""good"" or nothing. Stands 7 V only"
+C215,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,no,no,yes,board,house,,At U208
+C211,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,no,no,yes,board,house,,
+D208,BAS116,"75 V, low leakage",onsemi,BAS116LT1G,BAS116LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,75,no,no,no,yes,board,house,,From the input to the row's 5 V. Pin 2 is not joined inside
+Q208,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,no,no,yes,board,house,,One of four in series ahead of the row's level. Gate: 20 V at most
+Q210,BSS84,"50 V, P, 10 ohm at 5 V",onsemi,BSS84LT1G,BSS84LT1GOSCT-ND,yes,Package_TO_SOT_SMD:SOT-23,50,no,no,no,yes,board,house,,One of four in series ahead of the row's level. Gate: 20 V at most
+R280,10 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1002V,P10.0KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R281,2.49 kΩ,"1 %, 0.25 W",Vishay,CRCW12062K49FKEA,541-2.49KFCT-ND,yes,Resistor_SMD:R_1206_3216Metric,200,no,no,no,yes,board,house,,1206: a pinched lead heats it
+R282,1 kΩ,"1 %, 0.25 W",Vishay,CRCW12061K00FKEA,541-1.00KFCT-ND,yes,Resistor_SMD:R_1206_3216Metric,200,no,no,no,yes,board,house,,1206: a pinched lead heats it
+R283,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R284,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R285,13.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1332V,P13.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R286,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R287,9.76 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF9761V,P9.76KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R288,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R289,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R291,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R292,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R293,0 Ω,"link, 1 A",Panasonic,ERJ-3GEY0R00V,P0.0GCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R294,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R295,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R296,13.3 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1332V,P13.3KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R297,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R298,9.76 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF9761V,P9.76KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R299,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R300,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R301,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R302,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R303,1 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1001V,P1.00KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+R304,1 MΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1004V,P1.00MHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,no,no,no,yes,board,house,,
+H1,housing to LG,"M3, plated pad",,,,,MountingHole:MountingHole_3.2mm_M3_Pad,,yes,yes,yes,yes,board,,,"PROPOSED. The one joint of the lamp's ground and the housing: a hole of the board, one screw, no part to buy"
+H2,no copper,"M3, bare hole",,,,,MountingHole:MountingHole_3.2mm_M3,,yes,yes,yes,yes,board,,,"A hole of the board without copper, on no net"
+H3,no copper,"M3, bare hole",,,,,MountingHole:MountingHole_3.2mm_M3,,yes,yes,yes,yes,board,,,"A hole of the board without copper, on no net"
+H4,no copper,"M3, bare hole",,,,,MountingHole:MountingHole_3.2mm_M3,,yes,yes,yes,yes,board,,,"A hole of the board without copper, on no net"

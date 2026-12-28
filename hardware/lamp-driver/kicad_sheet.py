@@ -18,7 +18,7 @@ G = 2.54  # mm, the grid
 SIZE = 1.27  # mm, the ordinary text
 CHAR = 0.93  # a letter's width over its height, on the wide side for KiCad's own font
 # the parts table's columns that go into each symbol as hidden fields
-FIELDS = {"Manufacturer": "maker", "Manufacturer Part Number": "mpn", "DigiKey Part Number": "digikey", "DigiKey Number Read There": "digikey_read", "Rating": "rating", "Stands V": "stands_V", "Fitted In": "fitted_in"}
+FIELDS = {"Manufacturer": "maker", "Manufacturer Part Number": "mpn", "DigiKey Part Number": "digikey", "DigiKey Number Read There": "digikey_read", "Rating": "rating", "Stands V": "stands_V", "Fitted In": "fitted_in", "Fitted By": "fitted_by", "Assembly Note": "assembly"}
 
 
 def uid(*names) -> str:
@@ -177,7 +177,7 @@ class Page:
         value_at = value_at or ((0, b[3] + 0.6) if lying else (b[2] + 0.5, 0.5))
         just = just or ("" if lying else "left")
         me = uid(self.file, ref, unit)
-        o = [f'(symbol (lib_id "{self.lib}:{symbol}") (at {mm(x)} {mm(y)} 0) (unit {unit}) (body_style 1) (exclude_from_sim no) (in_bom {"no" if s.power or row.get("maker") == "" else "yes"}) (on_board {off}) (dnp {dnp})',
+        o = [f'(symbol (lib_id "{self.lib}:{symbol}") (at {mm(x)} {mm(y)} 0) (unit {unit}) (body_style 1) (exclude_from_sim no) (in_bom {"no" if s.power or row.get("maker") == "" else "yes"}) (on_board {off}) (in_pos_files {"no" if row.get("fitted_by") == "lab" else "yes"}) (dnp {dnp})',
              f'(uuid "{me}")']
         hide_ref = s.power
         o.append(f'(property "Reference" "{ref}" (at {mm(x + ref_at[0])} {mm(y + ref_at[1])} 0) {font(just=just, hide=hide_ref)})')

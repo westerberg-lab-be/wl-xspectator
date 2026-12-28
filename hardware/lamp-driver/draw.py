@@ -615,7 +615,7 @@ def page_root(p: Page, pages: list[Page]) -> None:
     p.block("Text for the silkscreen", 8, 71, 84, 97)
     p.text("At J8:  24 V, BEHAVIOR LAMP", 11, 76, 1.8, bold=True)
     p.text("At J11 to J16:  BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX", 11, 79.5, 1.8, bold=True)
-    p.text("At R90:  R90: NO MARKS ONLY. MARKS: TAKE OUT        At R290:  R290: NO MARKS ONLY. MARKS: TAKE OUT\nAt R21, R22:  3.3 OHM        At R3, R203:  0.33 OHM\nAt H1:  HOUSING TO LG, THIS SCREW ONLY\nAt JP2:  1-2 ROW 2 ON    2-3 ROW 2 OFF\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test point:  its net's name", 11, 83.5, 1.5)
+    p.text("At R90:  R90: NO MARKS ONLY. MARKS: TAKE OUT        At R290:  R290: NO MARKS ONLY. MARKS: TAKE OUT\nAt R21, R22:  3.3 OHM        At R3, R203:  0.33 OHM\nAt H1:  HOUSING TO LG, THIS SCREW ONLY\nAt JP2:  1-2 ROW 2 ON    2-3 ROW 2 OFF\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE    (TAB DOWN, TO WALL and the 1 are in their footprint)\nAt R19:  BODY 5 mm ABOVE BOARD\nAt each test point:  its net's name", 11, 83.5, 1.5)
     p.block("Test points", 87, 71, 158, 97)
     p.table(89, 76, [17, 50], [
         ["Point", "What it shows"],
@@ -666,7 +666,7 @@ def draw(parts: dict[str, dict[str, str]] | None = None) -> tuple[dict[str, str]
     files[f"{PROJECT}.kicad_sym"] = library(known)
     files["sym-lib-table"] = f'(sym_lib_table\n  (version 7)\n  (lib (name "{PROJECT}") (type "KiCad") (uri "${{KIPRJMOD}}/{PROJECT}.kicad_sym") (options "") (descr "This board\'s own symbols, written by draw.py"))\n)\n'
     libs = sorted({row["footprint"].split(":")[0] for row in parts.values() if row["footprint"]})
-    files["fp-lib-table"] = "(fp_lib_table\n  (version 7)\n" + "".join(f'  (lib (name "{n}") (type "KiCad") (uri "${{KICAD10_FOOTPRINT_DIR}}/{n}.pretty") (options "") (descr "KiCad\'s own"))\n' for n in libs) + ")\n"
+    files["fp-lib-table"] = "(fp_lib_table\n  (version 7)\n" + "".join(f'  (lib (name "{n}") (type "KiCad") (uri "${{{'KIPRJMOD' if n == PROJECT else 'KICAD10_FOOTPRINT_DIR'}}}/{n}.pretty") (options "") (descr "{"This board" if n == PROJECT else "KiCad"}\'s own"))\n' for n in libs) + ")\n"
     files[f"{PROJECT}.kicad_pro"] = json.dumps({"meta": {"filename": f"{PROJECT}.kicad_pro", "version": 3}, "sheets": [[root if k == 0 else uid("sheet", p.file), "Root" if k == 0 else p.title] for k, p in enumerate(pages)]}, indent=2) + "\n"
     assert all(len(c) < 86 for c in HEAD["comments"]), "a comment is wider than the title block"
     drawn = {r for p in pages for r in p.refs if not r.startswith("#")}
