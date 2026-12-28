@@ -262,9 +262,17 @@ From the box the current stays small and L1 is whole.
 
 **A bench supply for the lamp therefore has a current limit and no large capacitor behind it,** or the box is used: the spike at the plug is the one figure that a contact opening fast can still drive over a rating.
 
-**The clamps' figures.** Two are in circulation, for two test pulses. Littelfuse's sheet "5.0SMDJ Series" (revised 08/26/20, electrical table, a distributor's copy, read 2026-12-28) gives for the plain 5.0SMDJ36CA: standoff 36 V, breakdown 40.0 to 44.2 V at 1 mA, 58.1 V at 86.1 A (10/1000 µs) and 75.1 V at 645.8 A (8/20 µs).
-For the 5.0SMDJ36CAS that is chosen here the maker's sheet could not be opened: 58.1 V is DigiKey's listing, and a search extract of the sheet has 58.1 V at 77.5 A and 75.1 V at 430.5 A. **UNVERIFIED: open the S type's sheet before the order.** The simulation carries the slow pulse's slope straight on (115 V at 395 A in each), so it is above both.
-If 75.1 V belonged to 77.5 A, U1 would see 25.5 V instead of 24.8, and 31.6 instead of 28.7 at twice the current (C1 aged), still 15 % under 40; the plug would see 127 V, over F1's 125. The plain CA fits the same pads and is the replacement, stronger at short pulses.
+**The clamps' two figures belong to two test pulses:**
+
+| | Standoff | Breakdown at 1 mA | Slow pulse, 10/1000 µs | Short pulse, 8/20 µs | Source |
+|---|---|---|---|---|---|
+| 5.0SMDJ36CA, the replacement | 36 V | 40.0 to 44.2 V | 58.1 V at 86.1 A | 75.1 V at 645.8 A | Littelfuse, "5.0SMDJ Series", revised 08/26/20, electrical table; a distributor's copy, read 2026-12-28 |
+| **5.0SMDJ36CAS, chosen** | 36 V | 40.0 to 44.2 V | 58.1 V at 77.5 A | 75.1 V at 430.5 A | the maker's sheet could not be opened: a search extract of it, and DigiKey's listing (58.1 V). **UNVERIFIED** |
+
+- The simulation carries the slow pulse's slope straight on: 115 V at 395 A in each. So it is on the safe side of both.
+- At twice the current each clamp gets 612 A for microseconds, more than the S type's 430: whether it stands that is not known. The CA is the stronger one there.
+- If 75.1 V belonged to 77.5 A (the worst reading), U1 would see 25.5 V instead of 24.8, and 31.6 instead of 28.7 at twice the current (C1 aged), still 15 % under its 40. The plug would see 127 V.
+- **F1's 125 V would not be passed even then:** it counts only for what F1 breaks when it opens, and whole it has 32 V at 791 A in 0.04 Ω across itself. It can blow only in the case of twice the current: 0.91 A²s by simulation against 0.53 to melt (distributors' listings; 0.16 at the assumed current). Then the lamp goes dark, which is the safe way. What stands across F1 while it opens in that microsecond is not simulated; afterward it has the supply's 28.3 V.
 
 **Track lengths, for the layout** (0.8 nH a millimeter, ASSUMED): 100 nF within **5 mm** of its chip's supply pin; C1 within 10 mm of where U1A's and U1B's legs meet the board, and those legs with their tracks at most **30 mm**. L1 stands between the clamps and C1, so these last two do not decide any more: with four times the lengths U1 sees the same.
 The plug J7 sits in the housing's wall and is wired to J8 on the board: **F1, D2 and D5 at J8, D2's and D5's own way from J8's track to ground at most 20 mm, and the wires from J7 as short as they can be,** twisted. These wires are not in the clamps' way to ground but ahead of it, like more lead.
@@ -571,7 +579,7 @@ DigiKey, read 2026-12-27, one piece, US dollars, before tax and shipping. **Not 
 | U3, U9, U210 | TI LM4040D50IDBZR | 296-20905-1-ND | 2,619 | 1.28 | M (TI's is encrypted) |
 | U4 | TI TPS3808G01QDRVRQ1 | 296-27676-1-ND | 2,219 | 2.74 | D (the plain TPS3808's was read; that one has no stock until January 2027), M |
 | D1 | Diodes B2100-13-F | B2100-FDICT-ND | 88,512 | 0.76 | M |
-| D2, D5 | Littelfuse 5.0SMDJ36CAS, 5 kW | 5.0SMDJ36CASCT-ND | 123 | 2.38 | D (figures as DigiKey lists them), M |
+| D2, D5 | Littelfuse 5.0SMDJ36CAS, 5 kW. **Replacement for the same place: 5.0SMDJ36CA** ($2.52, 1 in stock on 2026-12-28) | 5.0SMDJ36CASCT-ND | 123 | 2.38 | D (figures as DigiKey lists them), M |
 | R19 | Vishay AC05000002008JAC00, 2 Ω 5 % 5 W wirewound | 749-AC05000002008JAC00CT-ND | 1,042 | 1.41 | D |
 | L1 | Bourns SRR1260-100M, 10 µH, 5.5 A, 20 mΩ | SRR1260-100MCT-ND | 10,343 | 1.05 | D (figures as DigiKey lists them), no voltage stated |
 | D3 | Littelfuse SMBJ36CA | SMBJ36CALFCT-ND | 125,694 | 0.61 | D (Bourns' sheet of the same type was read), M |
@@ -597,6 +605,10 @@ DigiKey, read 2026-12-27, one piece, US dollars, before tax and shipping. **Not 
 
 **Every part on the 24 V side stands 36 V steady.** The tightest is U1's 40 V between in and out (its input can be at 36 V while the store is empty). Not on that side, and kept off it: U4 (7 V), U7 and U8 (7 V) hang on the 5 V rail; the gates of Q1 and Q201 (16 V) are driven from it;
 R19 stands 3 V steady by its 5 W.
+
+**Before an order:**
+
+- Open the maker's sheet of the S type (Littelfuse, 5.0SMDJxxS) in a browser and compare the row of 5.0SMDJ36CAS with §5a: 36 V standoff, 58.1 V at 77.5 A (10/1000 µs), 75.1 V at 430.5 A (8/20 µs). If it differs, take the 5.0SMDJ36CA.
 
 ## 10a. For the layout
 
