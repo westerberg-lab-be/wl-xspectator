@@ -16,9 +16,11 @@ Where the drawing could not go on without an answer it has one, marked "drawn". 
 **5. What goes with the board** is in `hardware/lamp-driver/fittings.csv` now; §10 does not count it, nor the wire loops, in its cost. For §6a, §7 and §10a, all PROPOSED (the README, "On the housing's wall", has the distances and where they come from):
 
 - **Clips instead of insulated screws:** Fujicon F9052H-3.2, on the plastic. Over Q1's and Q201's tabs 3.3 mm of air are left, 2.5 mm with all sizes at their worst, so §6a's 3 mm holds beside the tab but not surely above it.
-- **The pad:** Wakefield CD-02-05-247-N, no hole, 3.8 mm or more beyond the body on every side, about 0.7 K/W. It has to be warmed once to 65 to 70 °C.
+- **The pad:** Wakefield CD-02-05-247-N, no hole, 3 mm beyond the tab's end, 4.2 mm at the sides, 4.6 mm on the legs' side, about 0.7 K/W. It has to be warmed once to 65 to 70 °C.
 - **Correction: the Sil-Pad K-10 named here before is not 0.8 K/W.** That came from 0.2 °C in²/W, a figure whose pressure its sheet does not give. The maker's older sheet has 0.41 at 50 psi, and 2.01 K/W with a TO-220: twice what §7 and §11 count on.
 - **The legs** stand 2.1 mm above the wall where they leave the body, less than 3 mm, over the pad.
+- **The height:** §7 has a housing of about 45 mm. C2 (up to 37.5 mm), the board, standoffs of 8 mm and 2 mm of air need 49.1 mm **inside**: 50 or more.
+- **Standoffs of 8 mm, not 10:** the shortest leg of the LM317BTG and the IRL540NPBF is 12.7 mm, and it may be bent only 4.1 mm from the body.
 
 **6. The fault table** of this circuit is not in yet.
 
