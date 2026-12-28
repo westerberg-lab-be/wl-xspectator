@@ -29,7 +29,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 from places import BARE, DATE, FIDUCIALS, H, HOLES, PLACE, REV, W  # noqa: E402
 import silk  # noqa: E402
-from gaps import CHAIN, FEED, LEDS, REGULATED, SOURCES, need  # noqa: E402
+from gaps import CHAIN, FEED, LEDS, MARKS, REGULATED, SOURCES, need  # noqa: E402
 
 CLI = shutil.which("kicad-cli")
 X0, Y0 = 60.0, 60.0  # the board's upper left corner on the sheet
@@ -77,7 +77,7 @@ class Layout:
             self.nets[short(n.get("name"))] = item
             for node in n.iter("node"):
                 self.pad_net[node.get("ref"), node.get("pin")] = item
-        named = FEED | LEDS | REGULATED | SOURCES | set(CHAIN[0]) | set(CHAIN[1])
+        named = FEED | LEDS | REGULATED | SOURCES | MARKS | set(CHAIN[0]) | set(CHAIN[1])
         assert named <= set(self.nets), f"gaps.py speaks of nets that are not there: {sorted(named - set(self.nets))}"
 
     # ---- parts
@@ -225,6 +225,12 @@ class Layout:
                 self.track(net, F, w, (x, y0), (west + 0.4, y0), (west, y0 - 0.4), (west, y1 + 0.4), (west + 0.4, y1), (x, y1))
         self.track("LD1", B, w, p("Q1", "2"), (60.8, 8.6), (24.8, 8.6), (24.8, 15.4), (22.2, 18.0), p("J13", "2"))
         self.track("LD2", B, w, p("Q201", "2"), (40.8, 5.8), (11.4, 5.8), (10.0, 7.2), (10.0, 17.4), (9.4, 18.0), p("J16", "2"))
+        # row 1's line of marks from J13 to R91 and R82, round TP33 (REF2): joined there it would light row 2 past its marks
+        self.track("S3_4", F, 0.25, (20.9, 12.9), (25.0, 12.9))
+        self.track("S3_4", F, 0.25, (26.0, 13.1), (33.7, 20.8))
+        self.via("S3_4", (33.7, 20.8), (33.7, 53.2))
+        self.track("S3_4", B, 0.25, (33.7, 20.8), (33.7, 25.8), (34.6, 26.7), (34.6, 32.1), (33.7, 33.0), (33.7, 53.2))
+        self.track("S3_4", F, 0.25, (33.7, 53.2), (30.5, 56.4))
         for s, q, r in (("SRC1", "Q1", "R3"), ("SRC2", "Q201", "R203")):
             (x, y), (u, v) = p(q, "3"), p(r, "1")
             self.zone(s, (F,), (x - 0.7, y - 0.9), (x + 0.7, y - 0.9), (u + 1.7, v - 0.8), (u + 1.7, v - 0.05), (u - 1.7, v - 0.05), (x - 0.7, y + 1.4))  # the pad's inner side stays free: the sense line leaves there

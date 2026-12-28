@@ -56,6 +56,10 @@
 (rule "row 2 apart from row 1's end"
   (condition "(A.NetName == 'Net-(Q207-D)' || A.NetName == 'Net-(Q208-S)' || A.NetName == 'Net-(Q208-D)' || A.NetName == 'ON2' || A.NetName == 'REF2') && (B.NetName == 'Net-(Q10-S)' || B.NetName == 'ON1' || B.NetName == 'REF')")
   (constraint clearance (min 1mm)))
+# The marks' own line, too: S1_4 to S6_4 and what is divided from it carry volts. On REF of either row they light it, unasked, at a part of the current.
+(rule "the marks' line apart from both rows' ends"
+  (condition "(A.NetName == 'S1_4' || A.NetName == 'S2_4' || A.NetName == 'S3_4' || A.NetName == 'S4_4' || A.NetName == 'S5_4' || A.NetName == 'S6_4' || A.NetName == '*/MT1' || A.NetName == '*/MIT1' || A.NetName == '*/MIR1' || A.NetName == 'MHT1' || A.NetName == 'MLT1' || A.NetName == 'MHR1' || A.NetName == 'MLR1' || A.NetName == '*/MT2' || A.NetName == '*/MIT2' || A.NetName == '*/MIR2' || A.NetName == 'MHT2' || A.NetName == 'MLT2' || A.NetName == 'MHR2' || A.NetName == 'MLR2') && (B.NetName == 'Net-(Q10-S)' || B.NetName == 'ON1' || B.NetName == 'REF' || B.NetName == 'Net-(Q208-D)' || B.NetName == 'ON2' || B.NetName == 'REF2')")
+  (constraint clearance (min 1mm)))
 # R90 and R290 stand between EN and ON on purpose: 0.8 mm between their own pads.
 (rule "the pads of R90 and of R290"
   (condition "A.Type == 'Pad' && B.Type == 'Pad' && ((A.memberOfFootprint('R90') && B.memberOfFootprint('R90')) || (A.memberOfFootprint('R290') && B.memberOfFootprint('R290')))")
