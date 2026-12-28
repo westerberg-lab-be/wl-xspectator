@@ -644,8 +644,8 @@ class Run:
             "Q201": np.maximum(0, (d["v(ld2)"] - d["v(s2)"]) * s2),
             "R3": (d["v(s1)"] - d["v(lg)"]) * s1,
             "R203": (d["v(s2)"] - d["v(lg)"]) * s2,
-            "R4": (d["v(n2)"] - d["v(v9)"]) ** 2 / 1300,
-            "R24": (d["v(v9)"] - d["v(v5)"]) ** 2 / 1300,
+            "R4": (d["v(n2)"] - d["v(v9)"]) ** 2 / r.r4,
+            "R24": (d["v(v9)"] - d["v(v5)"]) ** 2 / r.r4,
             "LEDs": (d["v(la1)"] - d["v(ld1)"]) * i1 + (d["v(la2)"] - d["v(ld2)"]) * i2,
         }
 
@@ -1002,6 +1002,27 @@ def section_low(run) -> str:
     rows = [[*jobs[k][0].split(" | "), f"{res[k].average:.3f}", f"{res[k + 1].average:.3f}", f"{res[k + 2].peak:.3f}"] for k in range(0, len(jobs), 3)]
     return (table(["At the plug, V", "R2, ohm", "Rows", "A unit at 0.75 A, V", "Steady, limit 2 nominal, A", "Steady, limit 2 at its highest, A", "Flash at the driver's lowest, peak, A"], rows)
             + f"\n\nWith Q1 shorted at {BRICK_FAILED:g} V a unit gets {peaks[0].peak:.2f} A with {Lamp().r2:g} ohm, and {peaks[1].peak:.2f} A with 5.6.")
+
+
+READ_FAIL, READ_ERROR = 0.82, 0.018  # A as read, more is a failed check before a session; and the most a calibrated box may read wrong (the eye box's side, 2026-12-28)
+LOST = {"24 V behind D1 onto the store": "tie:N2:VC", "U1A in to out": "short:U1A.in.out", "R1A short": "short:R1A", "U1A adj open": "open:U1A.adj"}  # the ways to lose limit 2
+
+
+def lost_reading(way: str | None, rows: int, volts: float, dv: float) -> Lamp:
+    """The lamp held on at `volts` at its plug, limit 2 lost in one way (None: in order), with every tolerance that keeps the current low."""
+    p = limit2_min(Lamp(rows=rows, supply=volts, cable_m=0.02, limit1_kind="none", driver=-1.0, led_dv=dv, r2=Lamp().r2 * 1.05, trigger="on", end=0.3, step=5e-5))
+    return replace(p, faults=(LOST[way],), fault_at=1e-3) if way else p
+
+
+def section_lost(run) -> str:
+    volts = (20.1, 21.1, 22.0, 23.0, 24.0)
+    cases = [(rows, un, dv, way) for rows in (1, 2) for un, dv in (("typical", 0.0), ("highest voltage, warm", LED.dv_high), ("highest voltage, cold", LED.dv_high + LED.dv_cold)) for way in (None, *LOST)]
+    res = run([("", lost_reading(way, rows, v, dv)) for rows, _, dv, way in cases for v in volts])
+    out = []
+    for k, (rows, un, _, way) in enumerate(cases):
+        amps = [x.run.mean(x.run["i(v1)"], 0.2, 0.3) for x in res[k * len(volts):(k + 1) * len(volts)]]
+        out.append([str(rows), un, way or "none, in order", *(f"{a:.3f}" + (" **missed**" if way and a * (1 - READ_ERROR) <= READ_FAIL else "") for a in amps)])
+    return table(["Rows", "Units", "Limit 2 lost by", *(f"{v:g} V at the plug, A" for v in volts)], out)
 
 
 def section_reading(run) -> str:
@@ -1653,9 +1674,9 @@ def write_tables(run, keep) -> str:
     if w1 > worst:
         worst, worst_name = w1, n1 + " (one row)"
     make = {"housing": section_housing, "strands": section_strands, "common": section_common, "marks": section_marks, "steps": section_steps, "surge": section_surge, "below": section_below, "short": section_short, "hot": section_hot,
-            "pinch": section_pinch, "half": section_half, "rail": section_rail, "pair": section_pair, "back": section_back, "low": section_low, "reading": section_reading}
+            "pinch": section_pinch, "half": section_half, "rail": section_rail, "pair": section_pair, "back": section_back, "low": section_low, "reading": section_reading, "lost": section_lost}
     first = {n: keep(n, lambda g=g: g(run)) for n, g in make.items()}
-    housing, strands, common, marks, steps, surge, below, short, hot, pinch, half, rail, pair, back, low = first.values()
+    housing, strands, common, marks, steps, surge, below, short, hot, pinch, half, rail, pair, back, low, reading, lost = first.values()
     check = keep("check", lambda: section_check(run))
     normal = keep("normal", lambda: section_normal(run))
     drawn = keep("drawn", lambda: section_drawn(run))
@@ -1735,6 +1756,10 @@ the tables above it does not see a low supply. Here it does.
 The trigger goes high with the store full, and stays. "Right" is every lamp in order; the lowest voltages are at the plug, behind 5 m of warm lead. Means of 10 ms, counted from the trigger.
 
 {reading}
+
+Limit 2 lost in each of its four ways, every tolerance that keeps the current low (R2 +5 %, the driver and what is left of limit 2 at their lowest), from the lowest supply up. "Missed": the box, {100 * READ_ERROR:g} % off, could read {READ_FAIL:g} A or less and pass it.
+
+{lost}
 
 **The step.** These are averages over 40 ms and more of a current that loops of 100 kHz and slower hold; nanoseconds carry no charge that counts. Shown on two faults:
 

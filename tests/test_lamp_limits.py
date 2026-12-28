@@ -135,3 +135,29 @@ def test_the_choke_keeps_a_surge_off_u1():
     across = lambda p: float((lambda r: r["v(n2u)"] - r["v(n3a)"])(sim.simulate(p)).max())
     allowed = sim.U1_MOST * (1 - sim.SURGE_MARGIN)
     assert across(replace(case, opening=2e-7)) < allowed < across(replace(case, opening=2e-7, l1=1e-3))
+
+
+def drawn(way: str | None, rows: int, volts: float, dv: float) -> float:
+    r = sim.simulate(sim.lost_reading(way, rows, volts, dv))
+    return r.mean(r["i(v1)"], 0.2, 0.3)
+
+
+@needs_ngspice
+@pytest.mark.parametrize("way", list(sim.LOST))
+def test_the_check_before_a_session_finds_a_lost_limit_2_with_two_rows(way):
+    # the lowest supply and units of the highest voltage, cold: the least a lamp without limit 2 can draw
+    assert drawn(way, 2, sim.PLUG_DIP, sim.LED.dv_high + sim.LED.dv_cold) * (1 - sim.READ_ERROR) > sim.READ_FAIL
+
+
+@needs_ngspice
+def test_with_one_row_only_the_test_at_24_v_finds_every_way():
+    worst, dv = "U1A adj open", sim.LED.dv_high + sim.LED.dv_cold
+    assert drawn(worst, 1, 24.0, dv) * (1 - sim.READ_ERROR) > sim.READ_FAIL
+    assert drawn(worst, 1, 21.1, dv) < sim.READ_FAIL  # the gap that the circuit document states
+
+
+@needs_ngspice
+def test_a_sound_lamp_at_its_highest_passes_the_check():
+    p = sim.limit2_max(sim.Lamp(rows=2, supply=sim.BRICK_FAILED, driver=1.0, led_dv=sim.LED.dv_low, trigger="on", end=0.3, step=5e-5))
+    r = sim.simulate(p)
+    assert r.mean(r["i(v1)"], 0.2, 0.3) * (1 + sim.READ_ERROR) < sim.READ_FAIL

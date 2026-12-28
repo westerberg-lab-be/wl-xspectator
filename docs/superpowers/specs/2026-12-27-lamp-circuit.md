@@ -300,16 +300,41 @@ Still open: the inductances are ASSUMED (0.7 µH/m of lead, 10 µH a row). The s
 
 | When | Test | Passes | Fails |
 |---|---|---|---|
-| **before each session** (PROPOSED) | the box holds the trigger on for 1 s and reads the lamp's current from 0.1 s to the end, in pieces of 10 to 50 ms | **every piece 0.64 to 0.83 A as read;** 0.64 to 0.72 with a note | any piece at 0.85 A or more: limit 2 is lost, or 24 V reaches the LEDs past it. Under 0.64: half of limit 2 (0.39 A), a loose unit, or a lamp that blinks. **A piece from 0.83 to 0.85:** the box repeats the whole check once; if any piece lies there again, limit 2 counts as lost |
+| **before each session** (PROPOSED) | the box holds the trigger on for 1 s, no other lamp and no motor on, and reads the lamp's current from 0.1 s to the end, in pieces of 10 to 50 ms | the table under "The rule" | the same |
 | **once a month to begin with** (PROPOSED) | **limit 1:** the lamp unplugged, a test plug of 15 Ω, 50 W, wire-wound, between pins 1 and 4 of the lead; read for 0.1 s, then off; 10 s between tests (the eye box's side, calculated) | 0.85 to 1.01 A as read | 1.2 A and more. Anything else is no result, and the lamp stays dark |
-| at each of these too | limit 2 on a bench supply, below | 0.72 to 0.81 A | |
+| at each of these too | **limit 2 by hand** on a bench supply **of 24.0 V or more at the lamp's plug,** below | 0.72 to 0.81 A | 0.85 A and more |
 | **after any short, surge or repair** | both limits; after 24 V on a row's string also that row's units replaced, since a spike runs through them (§9), and the light measured again | as above | |
 | once a year, and after any work on the lamp | the list below | | |
 
-- **Why 0.1 s, and why in pieces** (simulated, tables §2c): the current is within 1 % of its end 15 ms after the trigger, 22 with limit 2 lost. But two rows without limit 2 pull their own supply down at 24 V: 0.81 to 0.87 A for 20 ms, then dark at 0.01 A, about three times a second. One late reading would miss that.
-- **What a right lamp draws:** 0.73 to 0.80 A. One row of units with the highest voltage (3.3 V, ASSUMED) runs out of voltage on a low supply: 0.71 A warm and 0.69 cold at 20.6 V at the plug, 0.68 and 0.66 at 20.1. So 0.64 to 0.72 as read is safe but dim.
-- **The reading has to be good to 2.5 % at the very worst,** which is what the box's side is building (2026-12-28; it is 8 % today). Then the highest right lamp reads 0.82 A, and a lost limit 2 0.85 or more, when limit 1 is at its lowest. The lost one can so fall into 0.83 to 0.85, where the check is repeated and then counts as failed; the right one cannot. The rule is the same in the eye box's document (its side, 2026-12-28).
-- **Limit 2 on the bench:** 24 V from a supply set to 1.5 A, not from the box, the trigger at 5 V. It must draw 0.72 to 0.81 A (5 to 10 mA of it are the 5 V rail's). If limit 2 has failed, one row draws 0.90 to 0.99 A (its driver stops there), two rows up to the supply's limit. A meter good to 2 %.
+
+**The rule for the check before a session,** for any lamp, at any voltage, nothing stored (PROPOSED; as read, so the box's error is in it):
+
+| A piece reads | A box calibrated at 0.8 A within a year (1.8 % off at the most) | A box not calibrated (2.5 %) |
+|---|---|---|
+| under 0.62 A | fails | fails |
+| 0.62 to 0.72 A | passes with a note: low supply, or units of high voltage | the same |
+| 0.72 to 0.82 A | passes | passes |
+| 0.82 to 0.83 A | the whole check is repeated once; there again: fails | passes |
+| 0.83 to 0.85 A | fails | repeated once; there again: fails |
+| 0.85 A and more | fails | fails |
+
+- **With two rows it finds every way of losing limit 2 at every supply** down to 20.1 V at the plug (simulated, tables §2c): a sound lamp draws 0.80 A at the most, a lost limit 2 asks for 0.94 A at the least, and limit 1 lets 0.87 through at the least. Two rows are the only lamp that can pass 90 W/m² when limit 1 fails as well (94 to 100).
+- **With one row it can miss it on a low supply.** The lamp then has no voltage left to draw more, sound or not, so no line over the voltage and no stored reading can tell the two apart: with units of the highest voltage, cold, 21.1 V at the plug, a sound lamp draws 0.71 A and one with U1A's ADJ open 0.71 as well.
+
+| One row, limit 2 lost by | Found from, at the lamp's plug: typical units | units of the highest voltage (3.3 V, ASSUMED), warm / cold |
+|---|---|---|
+| 24 V onto the store | any | any |
+| U1A shorted | any | 22 / 22 V |
+| R1A shorted | any | 22 / 22 V |
+| U1A's ADJ open | 21.1 V | 23 / 24 V |
+
+- **What that gap weighs, in light at 60 cm:** in the very state that is missed at most 0.84 A, 80 W/m². Later at the highest supply 82.4, held by limit 1. **And with limit 1 lost as well 82.6, held by the row's own driver** (0.99 A at the most). So with one row 90 needs a third fault. That is why the gap is accepted here, and why the test by hand is done at 24.0 V or more: there every way shows with any units (0.895 A at the least).
+- **Not taken: a line over the voltage, and the lamp's own first reading.** Neither closes the gap, the second is wrong when a lamp has been exchanged, and both need more to go right.
+- **Why from 0.1 s, and in pieces** (simulated): the current is within 1 % of its end 15 ms after the trigger, 22 with limit 2 lost. But two rows without limit 2 pull their own supply down at 24 V: 0.81 to 0.87 A for 20 ms, then dark at 0.01 A, about three times a second. One late reading would miss that.
+- **What a sound lamp draws:** 0.73 to 0.80 A. One row of units with the highest voltage runs out of voltage: 0.71 A warm and 0.69 cold at 20.6 V at the plug, 0.68 and 0.64 at 20.1, with R2 5 % high.
+- **The box's reading is good to 8 % today** (its side, 2026-12-28); until it has the figures above, the check cannot be done by the box.
+
+- **Limit 2 on the bench:** 24.0 V or more at the lamp's plug, from a supply set to 1.5 A, not from the box, the trigger at 5 V. It must draw 0.72 to 0.81 A (5 to 10 mA of it are the 5 V rail's). If limit 2 has failed, one row draws 0.90 to 0.99 A (its driver stops there), two rows up to the supply's limit. A meter good to 2 %.
 - **Hold-off:** trigger high first, then the 24 V: dark for at least 0.2 s, then on once.
 - **The 5 V rail:** 4.95 to 5.05 V at its test point, and the same with U3 and with U9 lifted when the board is built. A lost one shows nowhere else, and does no harm while the other works.
 - **In use** a failed limit 2 shows only in steady: over 0.81 A. **Without limit 2 one row may light at 0.97 A, and two rows blink about three times a second** (§2b of the tables): the lamp pulls its supply low and the hold-off darkens it for 0.3 s.
@@ -385,7 +410,7 @@ a break in the lead's ground wire no longer shows. So:
 | Between | Voltage | Passes | Why |
 |---|---|---|---|
 | housing and LG | 50 V for 10 s, the meter limiting to 1 mA | over 1 MΩ | a sound pad has far more than 100 MΩ; 1 MΩ passes at most 28 µA at 28.3 V, which neither lights nor heats anything, and it stands out from dirt or a whisker. 50 V is nearly twice the 28.3 V that can ever stand there |
-| housing and pin 2 of each row's third socket | the same | over 1 MΩ | that pin is LD1 or LD2. A bad pad under Q1 or Q201 would not show against LG, since the transistor itself holds off 100 V. LD1 and LD2 each have a flat test pad on the board. **Row 2 without its sockets** (J6 not fitted, but Q201 is): at LD2's pad, the housing open, at build and after a repair. The monthly test needs it only when J6 is fitted: without units nothing leads from the store to LD2, so a failed pad there makes no light and draws no current. The pads of R202 show against LG in any case |
+| housing and pin 2 of each row's third socket | the same | over 1 MΩ | that pin is LD1 or LD2. A bad pad under Q1 or Q201 would not show against LG, since the transistor itself holds off 100 V. On the board LD1 is TP34 and LD2 is TP35, flat pads. **Row 2 without its sockets** (J6 not fitted, but Q201 is): at TP35, the housing open, at build and after a repair. The monthly test needs it only when J6 is fitted: without units nothing leads from the store to LD2, so a failed pad there makes no light and draws no current. The pads of R202 show against LG in any case |
 | housing and the rig, the lamp mounted | the same | over 1 MΩ | no way home through the rig |
 | H1's screw in again: housing and LG | a meter's ohm range | under 0.1 Ω | the joint is there |
 
@@ -393,7 +418,7 @@ a break in the lead's ground wire no longer shows. So:
 - **What it can do to the parts:** as long as the pads are sound, the 50 V stand across them and not across the circuit. If one is bad, the meter's current comes onto the circuit: that is why it must be limited to 1 mA. R5 then holds the store at 10 V at most, under every part's limit, and the plus pole on the housing keeps C1 and C2 from being charged backward.
   The units are unplugged because their LEDs' backward limit is not stated.
 - **Never between LG and a tab, and never 250 or 500 V.** U1 and U2 stand 40 V, U4 and the marks' chips 5.5 to 7 V. A higher voltage, to test the pads by themselves, only before the board is soldered to the parts.
-- **Held by clips (PROPOSED):** U1A, U1B, Q1 and Q201 are pressed on by spring clips on their plastic bodies; no screw goes through a tab, so no bushing is needed. The insulating pads stand out 3 mm or more round each tab: **3 mm through air and along the pad from every live metal to the housing, the clip included.** How many plain mounting holes there are, the layout settles.
+- **Held by clips (PROPOSED):** U1A, U1B, Q1 and Q201 are pressed on by spring clips on their plastic bodies; no screw goes through a tab, so no bushing is needed. The insulating pads stand out 3 mm or more round each tab: **2 mm at the worst through air from every live metal to the housing, the clip included** (2.5 above Q1 and Q201, 2.1 under the legs, by the drawing's sums), at 28.3 V at the most. Our choice, PROPOSED; no standard was read for it. The clips and pads are in the drawing's README, "On the housing's wall". How many plain mounting holes there are, the layout settles.
 
 ## 7. Heat, and one housing
 
@@ -406,6 +431,9 @@ U1B together, 1.1 in R19, 1 in R1A and R1B, 0.4 in D1. Two rows: 12.0 W. At 28.3
 | **linear with R2 in each row (proposed)** | the same 12 W, but 4.6 of it in a wire resistor that stands 200 °C | the input limit, directly; R2 for the peak |
 | a lower rail from the box, 18 V | about 7 W | the input limit, directly. But it is no longer Basler's 24 V input |
 | a buck driver | about 2 W | **nothing direct.** It takes power: 0.80 A at 24 V can become about 2.3 A in a row (90 % efficient, COMPUTED), 65 + 41 W/m². Its own control would be the only guard |
+
+**The tabs' pads** are counted with 1.0 K/W. At 28.3 V, one row, all tolerances high, housing at 55 °C: U1A and U1B 4.4 W each through 5 K/W of their own and the pad's 1, so 81 °C of 125. Q1 has 10 W at the worst, limit 2 gone (the review), through 1.1 and 1.0 K/W: 21 K over a housing of about 45 °C, of 150 °C.
+**If the pads' one warming to 65 to 70 °C is forgotten,** the compound does not wet and the pad is worse; by how much its sheet does not say. The bound from our side: U1 stays under 125 °C with a pad of up to 10 K/W, Q1 under 150 °C at its worst fault with up to 9. A dry pad of 2 or 3 K/W, as the old kind had, is far from that. U1 beyond it switches itself off: dark or flickering, never more light. The bench's hour at 28.3 V shows it.
 
 **Recommended: linear with R2.** 12 W is the price of a limit that cannot be fooled.
 
@@ -589,7 +617,7 @@ From the independent review of 2026-12-27/28, taken over.
 - **A contact that lets go:** taken to open within 1 µs, evenly on a log scale; 0.2 and 0.05 µs are shown too. U1 does not depend on it with L1; the spike at the plug does (tables, §6a).
 - **U1's return after overheating:** three rates ASSUMED.
 - **Below 4.5 V on its rail U2 is outside its sheet.** A glint at power-up is not excluded until it is seen on the bench.
-- **Air of 30 °C, the housing's 1.5 K/W, pads of 1 K/W.**
+- **Air of 30 °C, the housing's 1.5 K/W, pads of 1 K/W.** The pad chosen (Wakefield CD-02-05-247-N) has 0.7 K/W by its sheet at 100 psi and no figure at the clip's 12 to 39; a similar pad has 0.90 to 0.95 there.
 - **Radio noise** from the lead at the flashes' edges, near the recordings, is not looked at.
 
 ## 12. Questions for the PI
