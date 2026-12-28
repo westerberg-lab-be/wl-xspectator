@@ -20,13 +20,13 @@ measured light stay the PI's, before any animal.
 ```
  M8 plug, male, 4 pins: 1 = +24 V, 2 = open, 3 = trigger, 4 = ground (LG)
 
- pin 1 --F1--+--D1-->|--ND--R19--N2--+-- U1A in   out -- R1A --+
-             |                   |   |      adj ---------------+
-          D2, D5                C1   |                         |
-             |                   |   +-- U1B in   out -- R1B --+
-            LG                  LG          adj ---------------+
-                                                               |
-                                                           +---+
+ pin 1 --F1--+--D1-->|--ND--L1--R19--N2--+-- U1A in   out -- R1A --+
+             |                       |   |      adj ---------------+
+          D2, D5                    C1   |                         |
+             |                       |   +-- U1B in   out -- R1B --+
+            LG                      LG          adj ---------------+
+                                                                   |
+                                                           +-------+
                                                            |
    limit 2 = U1A + R1A beside U1B + R1B                    +-- VC, the store: C2, R5 (bleed)
                                                            |
@@ -46,7 +46,7 @@ measured light stay the PI's, before any animal.
                                 LG                                               LG
 
  5 V rail:   N2 --R4--R24-- V5, held by U3 beside U9 (two shunts, 5.0 V), C3
- row 2:      JP2, three pins: V52 to V5 (row 2 in use) or V52 to LG (not in use); U210 (5.0 V shunt) and R220 from V52 to LG, always
+ row 2:      JP2: 1 = V5, 2 = V52, 3 = LG. 1-2: row 2 in use, 2-3: not. U210 (5.0 V shunt) and R220 from V52 to LG, always fitted
  trigger:    pin 3 --+-- D4 -->|-- R6 --+-- T2 --> U2A (+)      U2A (-) = V5 divided by R8, R9 = 0.626 V
                      |                  |                       R10: hysteresis from EN to T2
                     D3 (to LG)         R7, C4 (to LG)           U2A out = EN
@@ -137,6 +137,16 @@ Two rows, the worst corner, both lamps counted as having the fault. All of them,
 (being simulated)
 
 - **What the peaks mean:** "a unit gets 1.9 A of 1" is a risk for the LED, for some milliseconds or for each flash, not for the average light. Its light against the retina's limit is in §9.
+- **Two lost resistors of the marks' check,** one in each way, the LEDs in place (tables, §7):
+
+| Lost, open | A missing mark | A shorted mark | What the test at fitting reads when only one of them is lost |
+|---|---|---|---|
+| **R85 and R96** (upper edges) | **lit** | dark | R85: Q7's gate stays low in step 2. R96: Q8's does |
+| **R86 and R97** (lower edges) | dark | **lit** | R86: Q9's gate stays low in step 3. R97: Q10's does |
+| R85 or R86 with the other way's other one | dark | dark | as above |
+| R83 or R94 with any of them | dark in the simulation, **not proven:** an input left open drifts, and may stop where it reads good | the same | R83: Q7's or Q9's gate does not follow the marks in steps 1 to 3. R94: Q8's or Q10's |
+
+  Lit means at most what limit 2 allows, 0.80 A, on a light that is not ours (§8). The test finds each of the six by itself, so that the second does not meet a first.
 - **Two faults:** (being simulated) So each limit is tested alone, when built and at set times after (§6).
 
 **Two common causes, two rows, the worst corner** (tables, §2d). On the 5 V hang the drivers' amplifiers and their level, the trigger's comparator, the hold-off and both ways of the marks. **Limit 2 and limit 1 use neither the 5 V nor the trigger,** so they are what is left:
@@ -219,8 +229,18 @@ So the rule holds with the bench supply too. The highest are with C1 aged; new o
 
 **A bench supply for the lamp has a current limit and no large capacitor behind it,** or the box is used: the spike at the plug is the one figure that a contact opening fast can still drive over a rating.
 
-**Track lengths, for the layout** (0.8 nH a millimeter, ASSUMED; the first two are the lengths the eye box's reviewer works with): 100 nF within **5 mm** of its chip's supply pin; D2 and D5 within **20 mm** of the plug, F1 between them counted; C1 within 10 mm of where U1A's and U1B's legs meet the board, and those legs with their
-tracks at most **30 mm**. L1 stands between the clamps and C1, so the last two do not decide any more: with four times these lengths U1 sees the same.
+**Track lengths, for the layout** (0.8 nH a millimeter, ASSUMED): 100 nF within **5 mm** of its chip's supply pin; C1 within 10 mm of where U1A's and U1B's legs meet the board, and those legs with their tracks at most **30 mm**. L1 stands between the clamps and C1, so these last two do not decide any more: with four times the lengths U1 sees the same.
+The plug J7 sits in the housing's wall and is wired to J8 on the board: **F1, D2 and D5 at J8, D2's and D5's own way from J8's track to ground at most 20 mm, and the wires from J7 as short as they can be,** twisted. These wires are not in the clamps' way to ground but ahead of it, like more lead.
+
+| Bench, 300 A let go within 1 µs, wires J7 to J8 | At the clamps and on the board | At J7's pins | Across U1 |
+|---|---|---|---|
+| none | 115 V | 121 V | 21.6 V |
+| 50 mm | 109 V | 259 V | 21.6 V |
+| 100 mm | 104 V | 373 V | 21.6 V |
+| 200 mm | 98 V | 557 V | 21.6 V |
+
+(1 nH a millimeter, ASSUMED; for less than a microsecond.) **The wires take from the board and add at the plug,** where the contact that opens draws an arc instead: an ideal contact has none, so the last figures are not to be believed as volts, only as a direction. F1's 125 V is what it can break when it blows; whole, it has only what 300 A make in its 0.04 Ω, 11 V, across itself, and with wires its
+own place on the board sees 109 V or less. If the current is twice as high it is 151 V there, and faster contacts give more: hence the rule for bench supplies above. L1 has up to 90 V across it for that moment; its sheet states no voltage that it stands (UNVERIFIED).
 
 **Below ground at the plug.** Their side saw −3.8 V at a dead short before its cure. With −3.8 and −7.6 V for 0.1 ms on the 24 V, on the trigger, or on both: D2, D5 and D3 are symmetrical and do not conduct, D1 and D4 block. ND, U4's SENSE, U2A's input, U1 and the 5 V rail stay above ground (simulated; the most negative is 0.00 V). Over all surges the only chip pin that goes below is U2B's (-) input behind R13: −0.7 V for 2 µs, less than 1 mA of the 10 its sheet allows.
 
@@ -319,9 +339,10 @@ A short M8 piece, socket to plug, straight through on all four pins, with **1 k�
 
 **Each row has its own**, numbered + 200, and its own R211, R212, C207 and REF2. A wrong unit darkens its row and not the other. Row 2's divider, U207 and U208 hang on V52, their gates' pull-ups on V5.
 
-**"Marks not used" is one part a row: R90 (R290), 0 Ω, soldered.** The board without marks has it and none of the others; with marks it is taken out. Both missing is dark. **Left in beside the marks it bridges them,** and nothing in the circuit can see that; the first step of the test does (pull a unit: the lamp stays lit).
+**"Marks not used" is one part a row: R90 (R290), 0 Ω, soldered.** The board without marks has it and none of the others; with marks it is taken out. Both missing is dark. **Left in beside the marks it bridges them,** and nothing in the circuit can see that. The light does not show it either while a unit is pulled, since the row is in series and dark anyway; REF does, in steps 2 to 4 of the test.
+**With marks on row 1 only, R290 is left out as well:** row 2 then has no level and stays dark, whatever JP2 says.
 
-**JP2 has three pins:** V52 to 5 V, or to ground. Without a shunt, U210 and R220 hold V52: at rest at 0 V, and in a lasting pinch of 26 V onto pin 4 at 5.0 V, with row 2 dark throughout (simulated, tables §9a; with U210 lost as well it is 5.8 V, and the chips' inputs 6.6 of 7).
+**JP2 has three pins:** 1 = 5 V, 2 = V52, 3 = ground, so that no shunt can join 5 V to ground. Without a shunt, U210 and R220 hold V52: at rest at 0 V, and in a lasting pinch of 26 V onto pin 4 at 5.0 V, with row 2 dark throughout (simulated, tables §9a; with U210 lost as well it is 5.8 V, and the chips' inputs 6.6 of 7).
 
 - **Three right marks read 0.499 V.** The window lets through 2.4 to 4.3 kΩ in all, so one mark may be 0.4 to 2.3 kΩ beside two right ones. All tolerances, with the comparators' 8 mV of offset and 25 of hysteresis, take 38 mV of the 54 down to the lower edge and of the 88 up to the upper (COMPUTED). Open, missing or 47 kΩ reads 0.94 V or more; one shorted 0.40 V, 45 mV under the lower edge.
   D7 and D8 are BAS116LT1G: at most 5 nA at 75 V, 80 nA at 150 °C (sheet), so at most 8 mV through 100 kΩ, and only upward, where 88 are free. MMSD4148T1G lets up to 25 nA through at 20 V and room temperature and far more when warm; its sheet gives no figure for our case.
@@ -332,11 +353,12 @@ A short M8 piece, socket to plug, straight through on all four pins, with **1 k�
 - **When:** all the time, by a current of its own that does not touch the LEDs. No flash waits, no light is made, and warmth does not matter. A mark that opens while the lamp is lit: dark 0.1 ms later (simulated).
 - **What it misses:** a mark whose glue let go and that stayed on the socket, with the eye lamp plugged into it: **the eye lamp in our row, lit.** A wrong unit that somebody gave a mark. A lens on one of ours. One mark shorted and another of 2 kΩ, which are two faults. A resistor of 2.2 kΩ in one place passes too; the eye box's reading resistor has that value, but it sits in the box and not on a lamp.
 - **Its own parts, each missing, shorted and opened alone** (§9a of the tables): **no single one lets a wrong mark light the row.** Most mean dark with the right marks too, so they show themselves. The first try did have such a fault: with 100 kΩ from the gates to V5, Q8 or Q10 shorted from gate to drain fed REF through that resistor, and a row with a missing mark glowed at 0.08 A. With 1 MΩ it is dark (simulated).
-- **The test at fitting,** after any work on the lamp, and once a year. It finds every missing or dead part of each way by itself, because it looks at the four gates (TP25 to TP28; row 2: TP29 to TP32) and not only at the light:
-  1. three right marks: all four gates under 0.5 V, lamp lit in steady;
-  2. one unit pulled, in each place: **the lamp dark,** and the gates of Q7 **and** Q8 over 4 V;
-  3. a plug with a short between pins 3 and 4, in each place: the lamp dark, and the gates of Q9 **and** Q10 over 4 V; a plug with 47 kΩ: as in 2;
-  4. right marks again, and each gate touched to 5 V by itself: the lamp dark, four times. That shows each switch.
+- **The test at fitting,** after any work on the lamp, and once a year. It finds every missing or dead part of each way by itself, because it looks at the four gates (TP25 to TP28; row 2: TP29 to TP32) and at REF, not at the light alone:
+  Voltages against the lamp's ground, the trigger held on, with a meter of **10 MΩ or more**: the gates hang on 1 MΩ, and one of 1 MΩ would show 2.5 V in place of 5.
+  1. three right marks: all four gates under 0.5 V, REF (TP10; row 2: REF2, TP33) at 0.33 V, lamp lit;
+  2. one unit pulled, in each place, and again with a plug of 47 kΩ between pins 3 and 4: the gates of Q7 **and** Q8 over 4 V, and **REF at 0 V.** 0.33 V there means that R90 is still in. That the lamp is dark says nothing here: the row is open;
+  3. a plug with a short between pins 3 and 4, in each place: the gates of Q9 **and** Q10 over 4 V, REF at 0 V;
+  4. right marks again, and each gate touched to 5 V by itself: the lamp dark, four times. That shows each switch, and R90 once more.
   **What it does not find** (simulated, part by part): R83, R94, R88, R99, R101 or R103 shorted, C9, C11, D7 or D8 open. None of these weakens the refusal of a wrong mark; without D7 or D8 a pinch onto pin 4 could destroy that way's chip, and the other way remains.
 - **Cost:** about 8 dollars a row on the board (two TLV7042DGKR, four BSS84LT1G, two BAS116LT1G and small parts), and one short M8 piece a unit, whose price was not found. A piece with a resistor inside is not known here, so it is made or altered by hand.
 - **It needs** a glue that cannot be undone without breaking the piece, a pull test of it, and the unit's number on it.
@@ -383,7 +405,7 @@ DigiKey, read 2026-12-27, one piece, US dollars, before tax and shipping. **Not 
 | D1 | Diodes B2100-13-F | B2100-FDICT-ND | 88,512 | 0.76 | M |
 | D2, D5 | Littelfuse 5.0SMDJ36CAS, 5 kW | 5.0SMDJ36CASCT-ND | 123 | 2.38 | D (figures as DigiKey lists them), M |
 | R19 | Vishay AC05000002008JAC00, 2 Ω 5 % 5 W wirewound | 749-AC05000002008JAC00CT-ND | 1,042 | 1.41 | D |
-| L1 | Bourns SRR1260-100M, 10 µH, 5.5 A, 20 mΩ | SRR1260-100MCT-ND | 10,343 | 1.05 | D (figures as DigiKey lists them) |
+| L1 | Bourns SRR1260-100M, 10 µH, 5.5 A, 20 mΩ | SRR1260-100MCT-ND | 10,343 | 1.05 | D (figures as DigiKey lists them), no voltage stated |
 | D3 | Littelfuse SMBJ36CA | SMBJ36CALFCT-ND | 125,694 | 0.61 | D (Bourns' sheet of the same type was read), M |
 | D4 | onsemi MMSD4148T1G | MMSD4148T1GOSCT-ND | 89,691 | 0.15 | M |
 | F1 | Littelfuse 0451002.MRL, 2 A, 125 V | F2581CT-ND | 10,411 | 2.47 | D |
@@ -461,9 +483,21 @@ To `2026-12-27-lamp-schematic-notes.md`, point by point.
 | 5. R81, R281 | 1206, 0.25 W; R82, R282 too |
 | 6. "Lost or shorted the rail stays" | Corrected above: R4 or R24 shorted, or U3 or U9 open, the rail stays; R4 or R24 open, or U3 or U9 shorted, there is no 5 V and the lamp is dark |
 | 7. Names of the 100 nF | The drawing's are taken, C12 to C15, C212, C214, C215; row 2's from V52 |
-| 8. Names of the test points | The drawing's, TP25 to TP32, **but they are now the gates** of Q7, Q9, Q8, Q10 and of Q207, Q209, Q208, Q210, in this order. Only fitted boards have something on them |
+| 8. Names of the test points | The drawing's, TP25 to TP32, and TP33 on REF2, **but the first eight are now the gates** of Q7, Q9, Q8, Q10 and of Q207, Q209, Q208, Q210, in this order. Only fitted boards have something on them |
 | 9. What the two ways share | §8b says it now |
 | 10. Left from the old circuit | Corrected; R4 and R24 are 541-1.30KAFCT-ND |
 | 11. Tables | in, but see their date |
 
 **Also changed, not in the notes: L1, 10 µH, between ND and R19** (§5a). U4's MR goes to V5 and has no other part on it; T2 has only U4 on it again.
+
+### The third set, on 75fb0c3
+
+| Point | Answer |
+|---|---|
+| 1. The test does not find R90 left in | **Right, and corrected.** The row is in series, so a pulled unit is dark either way. The drawing's cure is taken: REF is read in steps 1 to 3 |
+| 2. R290 with marks on row 1 only | Left out too, as drawn |
+| 3. Two lost resistors | In §4, simulated, with the reading that finds each |
+| 4. 20 mm from a plug in the wall | Counted from J8 now; the wires' share is in §5a |
+| 5. to 7. Diagram, JP2's pins, meter | Taken |
+| 8. L1's voltage | Not in its sheet; §5a and §10 say so |
+| 9. The table | runs |
