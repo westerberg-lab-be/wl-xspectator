@@ -32,6 +32,50 @@
   (condition "(A.NetName == 'P1' || A.NetName == '*/N1' || A.NetName == 'ND' || A.NetName == 'Net-(L1-Pad2)' || A.NetName == 'N2' || A.NetName == 'VC' || A.NetName == 'LA1' || A.NetName == 'LA2' || A.NetName == 'LB11' || A.NetName == 'LB12' || A.NetName == 'LB21' || A.NetName == 'LB22' || A.NetName == 'LD1' || A.NetName == 'LD2' || A.NetName == '*/N3A' || A.NetName == '*/N3B')")
   (constraint clearance (min 0.6mm)))
 
+# ---- what one flaw must not do to the marks (the circuit's section 8b), to a row's driver, or to half of limit 2. Ours: 1 mm and 0.9 mm
+#
+# Four switches in series let a row light: EN --Q7--Q9--Q8--Q10-- ON1 --R11-- REF, row 2 + 200. Q7 and Q8 refuse a missing or strange mark,
+# Q9 and Q10 a shorted one. So a short is dangerous when it skips both of a kind: whatever can drive the level (the 24 V side, 5 V, EN, the
+# trigger) onto QC, ON or REF; QA onto ON or REF; or any of one row's chain onto the end of the other's.
+# QA, QB, QC are the nets between the switches; KiCad names them after a pin: Net-(Q7-D), Net-(Q8-S), Net-(Q10-S), Net-(Q207-D), Net-(Q208-S), Net-(Q208-D).
+(rule "a level's sources apart from row 1's end"
+  (condition "(A.NetName == 'P1' || A.NetName == '*/N1' || A.NetName == 'ND' || A.NetName == 'Net-(L1-Pad2)' || A.NetName == 'N2' || A.NetName == 'EN' || A.NetName == 'V5' || A.NetName == 'V52' || A.NetName == '*/T1' || A.NetName == 'T2' || A.NetName == 'P3' || A.NetName == '*/N24') && (B.NetName == 'Net-(Q10-S)' || B.NetName == 'ON1' || B.NetName == 'REF')")
+  (constraint clearance (min 1mm)))
+(rule "a level's sources apart from row 2's end"
+  (condition "(A.NetName == 'P1' || A.NetName == '*/N1' || A.NetName == 'ND' || A.NetName == 'Net-(L1-Pad2)' || A.NetName == 'N2' || A.NetName == 'EN' || A.NetName == 'V5' || A.NetName == 'V52' || A.NetName == '*/T1' || A.NetName == 'T2' || A.NetName == 'P3' || A.NetName == '*/N24') && (B.NetName == 'Net-(Q208-D)' || B.NetName == 'ON2' || B.NetName == 'REF2')")
+  (constraint clearance (min 1mm)))
+(rule "row 1's first switch apart from its end"
+  (condition "(A.NetName == 'Net-(Q7-D)') && (B.NetName == 'ON1' || B.NetName == 'REF')")
+  (constraint clearance (min 1mm)))
+(rule "row 2's first switch apart from its end"
+  (condition "(A.NetName == 'Net-(Q207-D)') && (B.NetName == 'ON2' || B.NetName == 'REF2')")
+  (constraint clearance (min 1mm)))
+(rule "row 1 apart from row 2's end"
+  (condition "(A.NetName == 'Net-(Q7-D)' || A.NetName == 'Net-(Q8-S)' || A.NetName == 'Net-(Q10-S)' || A.NetName == 'ON1' || A.NetName == 'REF') && (B.NetName == 'Net-(Q208-D)' || B.NetName == 'ON2' || B.NetName == 'REF2')")
+  (constraint clearance (min 1mm)))
+(rule "row 2 apart from row 1's end"
+  (condition "(A.NetName == 'Net-(Q207-D)' || A.NetName == 'Net-(Q208-S)' || A.NetName == 'Net-(Q208-D)' || A.NetName == 'ON2' || A.NetName == 'REF2') && (B.NetName == 'Net-(Q10-S)' || B.NetName == 'ON1' || B.NetName == 'REF')")
+  (constraint clearance (min 1mm)))
+# R90 and R290 stand between EN and ON on purpose: 0.8 mm between their own pads.
+(rule "the pads of R90 and of R290"
+  (condition "A.Type == 'Pad' && B.Type == 'Pad' && ((A.memberOfFootprint('R90') && B.memberOfFootprint('R90')) || (A.memberOfFootprint('R290') && B.memberOfFootprint('R290')))")
+  (constraint clearance (min 0.7mm)))
+
+# A source onto a transistor's gate lights its row past the marks as well; U2's pins leave 0.67 mm.
+(rule "a level's sources apart from the gates"
+  (condition "(A.NetName == 'P1' || A.NetName == '*/N1' || A.NetName == 'ND' || A.NetName == 'Net-(L1-Pad2)' || A.NetName == 'N2' || A.NetName == 'EN' || A.NetName == 'V5' || A.NetName == 'V52' || A.NetName == '*/T1' || A.NetName == 'T2' || A.NetName == 'P3' || A.NetName == '*/N24') && (B.NetName == '*/G1' || B.NetName == '*/G2' || B.NetName == '*/GO1' || B.NetName == '*/GO2')")
+  (constraint clearance (min 0.6mm)))
+
+# The lower end of a unit on ground, or on the source, lights the row for good, past its driver. Between pads the legs decide.
+(rule "the LEDs' lower ends apart from ground"
+  (condition "(A.NetName == 'LB11' || A.NetName == 'LB12' || A.NetName == 'LB21' || A.NetName == 'LB22' || A.NetName == 'LD1' || A.NetName == 'LD2') && (B.NetName == 'LG' || B.NetName == '*/SRC1' || B.NetName == '*/SRC2') && !(A.Type == 'Pad' && B.Type == 'Pad')")
+  (constraint clearance (min 0.9mm)))
+
+# VC onto N3A or N3B shorts R21 or R22: half of limit 2.
+(rule "the store apart from the regulators' outputs"
+  (condition "(A.NetName == 'VC') && (B.NetName == '*/N3A' || B.NetName == '*/N3B') && !(A.Type == 'Pad' && B.Type == 'Pad')")
+  (constraint clearance (min 0.9mm)))
+
 # U11 and U12: IN and OUT are neighboring legs. KiCad's pads leave 0.63 mm; ours leave 0.94.
 (rule "a regulator's IN beside its OUT"
   (condition "A.NetName == 'N2' && (B.NetName == '*/N3A' || B.NetName == '*/N3B')")

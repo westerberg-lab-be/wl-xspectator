@@ -4,7 +4,7 @@ A text goes to the first free place of a list: on no pad, no other text, no othe
 
 import pcbnew
 
-from places import H, PLACE, W
+from places import DATE, H, PLACE, REV, W
 
 mm, um = pcbnew.FromMM, pcbnew.ToMM
 SMALL, NORMAL, LARGE = (0.8, 0.15), (1.0, 0.15), (1.4, 0.2)
@@ -18,7 +18,7 @@ TEXTS = [  # text, middle x, y, size, turn
     (ONLY.format("R90"), 99.2, 59.4, NORMAL, 0), (ONLY.format("R290"), 99.2, 76.8, NORMAL, 0),
     ("ROW 1 MARKS FITTED [ ]", 79.0, 45.2, NORMAL, 0), ("ROW 2 MARKS FITTED [ ]", 79.0, 62.7, NORMAL, 0),
     ("+24 V", 126.2, 28.5, NORMAL, 0), ("LG", 121.5, 12.1, NORMAL, 0),
-    ("BEHAVIOR LAMP DRIVER\nREV A   NOT FINAL", 11.4, 64.6, NORMAL, 0), ("WELFARE:\nREAD THE README", 16.0, 72.2, SMALL, 0), ("LIVE: TABS, LOOPS.\nC2 STAYS CHARGED", 16.0, 76.2, SMALL, 0),
+    (f"BEHAVIOR LAMP DRIVER\nREV {REV}  {DATE}  NOT FINAL", 14.2, 64.6, NORMAL, 0), ("WELFARE:\nREAD THE README", 16.0, 72.2, SMALL, 0), ("LIVE: TABS, LOOPS.\nC2 STAYS CHARGED", 16.0, 76.2, SMALL, 0),
     ("24 V SIDE, AHEAD OF LIMIT 2", 118.6, 57.9, SMALL, 0),
 ]
 

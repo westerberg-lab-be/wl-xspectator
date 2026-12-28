@@ -5,7 +5,7 @@
 //
 // Input, one item a line, millimeters:
 //   size W H step
-//   group NET G              a net's group; gap G1 G2 mm: the least gap between two groups; default group 0
+//   gap NET1 NET2 mm         the least gap between two nets, where it is not 0.2
 //   poly NET LAYERS KIND n x y ...   copper: LAYERS 1 front, 2 back, 3 both; KIND pad|smd|wide|zone; NET -1: nothing may come here
 //   line NET LAYERS w x1 y1 x2 y2    a track laid by hand
 //   hole x y d               a drilled hole
@@ -30,7 +30,7 @@ struct Job { int net; double w; int a, b; int fails = 0; bool done = false; };
 struct Hole { double x, y, d; int job; };
 static const double VIA = 0.6, DRILL = 0.3, EDGE = 1.0, SAFE = 0.006;
 double W, H, S; int nx, ny, N;
-vector<Shape> shapes; vector<Hole> holes; vector<Job> jobs; map<int, int> group_; map<pair<int, int>, double> gaps;
+vector<Shape> shapes; vector<Hole> holes; vector<Job> jobs; map<pair<int, int>, double> gaps;
 vector<int> padShape;
 
 double segd(P p, P a, P b) {
@@ -49,8 +49,7 @@ double dist(const Shape& s, P p) {
   return in ? 0 : d;
 }
 double gap(int a, int b) {
-  int g = group_.count(a) ? group_[a] : 0, h = group_.count(b) ? group_[b] : 0;
-  auto it = gaps.find({min(g, h), max(g, h)}); return it == gaps.end() ? 0.2 : it->second;
+  auto it = gaps.find({min(a, b), max(a, b)}); return it == gaps.end() ? 0.2 : it->second;
 }
 template <class F> void around(const Shape& s, double r, F f) {
   double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -224,7 +223,6 @@ int main() {
   while (getline(cin, ln)) {
     istringstream f(ln); string t; f >> t;
     if (t == "size") { f >> W >> H >> S; nx = (int)round(W / S) + 1; ny = (int)round(H / S) + 1; N = nx * ny; }
-    else if (t == "group") { int n, g; f >> n >> g; group_[n] = g; }
     else if (t == "gap") { int a, b; double g; f >> a >> b >> g; gaps[{min(a, b), max(a, b)}] = g; }
     else if (t == "poly") { Shape s; int n; f >> s.net >> s.layers >> s.kind >> n; s.v.resize(n); for (auto& p : s.v) f >> p.x >> p.y; s.r = 0; s.job = -1; s.pad = -1; if (s.kind == "pad" || s.kind == "smd") { s.pad = padShape.size(); padShape.push_back(shapes.size()); } shapes.push_back(s); }
     else if (t == "line") { Shape s; double w; s.v.resize(2); f >> s.net >> s.layers >> w >> s.v[0].x >> s.v[0].y >> s.v[1].x >> s.v[1].y; s.r = w / 2; s.kind = "wide"; s.job = -1; s.pad = -1; shapes.push_back(s); }

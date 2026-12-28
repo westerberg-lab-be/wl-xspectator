@@ -4,6 +4,8 @@ Seen from above: the four parts on the housing's wall at the top edge, the 24 V 
 The reasons are in the README, "How the board is laid out"."""
 
 W, H = 130.0, 80.0
+REV, DATE = "A", "2026-12-28"  # printed on the board, and in the gerbers' job file
+FIDUCIALS = {"FID1": (3.0, 68.2), "FID2": (126.2, 66.5), "FID3": (28.5, 3.0)}
 
 # The legs of the four parts on the wall: where pin 2 stands, 3 mm behind the edge. Pins 1, 2, 3 from left to right.
 LEGS_Y = 3.0
@@ -15,7 +17,7 @@ BARE = 4.0  # no copper this far round the middle of H2 to H4
 PLACE = {
     # ---- the 24 V side: in at J8, down through F1, past the clamps, D1, L1, and up through R19 to the regulators
     "J8": (121.5, 24, 90), "F1": (121.5, 31.1, 270), "D2": (118.1, 40.4, 180), "D5": (118.1, 47.4, 180), "D1": (119.35, 53.4, 0),
-    "L1": (106.5, 48.5, 90), "R19": (114, 35.36, 90), "C1": (92.94, 5.7, 201.6), "TP1": (113.3, 8.9, 0),
+    "L1": (106.5, 48.5, 90), "R19": (114, 35.36, 90), "C1": (92.8, 9.9, 180), "TP1": (113.3, 8.9, 0),
     # limit 2 and the store
     "R21": (100.2, 12, 270), "R22": (80.8, 12, 270), "C2": (90, 22.6, 270), "R5": (79.6, 26.2, 270),
     "TP2": (100.2, 22.4, 0), "TP3": (74.8, 22, 0), "TP4": (84.5, 39.5, 0), "TP6": (91.5, 39.5, 0),

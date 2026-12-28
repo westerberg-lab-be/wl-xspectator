@@ -27,14 +27,13 @@ except ImportError:
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
-from places import BARE, H, HOLES, PLACE, W, WALL  # noqa: E402
+from places import BARE, DATE, FIDUCIALS, H, HOLES, PLACE, REV, W, WALL  # noqa: E402
 import silk  # noqa: E402
+from gaps import CHAIN, FEED, LEDS, REGULATED, SOURCES, need  # noqa: E402
 
 CLI = shutil.which("kicad-cli")
 X0, Y0 = 60.0, 60.0  # the board's upper left corner on the sheet
 F, B, IN1, IN2 = pcbnew.F_Cu, pcbnew.B_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu
-FEED = ["P1", "N1", "ND", "NL", "N2"]
-LEDS = ["VC", "LA1", "LA2", "LB11", "LB12", "LB21", "LB22", "LD1", "LD2"]
 mm = pcbnew.FromMM
 
 
@@ -46,8 +45,12 @@ def back(p) -> tuple[float, float]:
     return pcbnew.ToMM(p.x) - X0, pcbnew.ToMM(p.y) - Y0
 
 
+# nets without a name in the drawing, as KiCad calls them: L1's far end, and what lies between the marks' switches
+AUTO = {"Net-(L1-Pad2)": "NL", "Net-(Q7-D)": "QA1", "Net-(Q8-S)": "QB1", "Net-(Q10-S)": "QC1", "Net-(Q207-D)": "QA2", "Net-(Q208-S)": "QB2", "Net-(Q208-D)": "QC2"}
+
+
 def short(net: str) -> str:
-    return {"Net-(L1-Pad2)": "NL"}.get(net, net.rsplit("/", 1)[-1])
+    return AUTO.get(net, net.rsplit("/", 1)[-1])
 
 
 class Layout:
@@ -64,6 +67,8 @@ class Layout:
         ds.m_SolderMaskExpansion = 0
         ds.m_SolderMaskMinWidth = mm(0.1)
         ds.SetAuxOrigin(at(0, H))
+        block = self.b.GetTitleBlock()
+        block.SetTitle("Behavior lamp driver, NOT FINAL"), block.SetRevision(REV), block.SetDate(DATE)
         self.nets, self.parts, self.wide, self.zones = {}, {}, [], []
         self.pad_net = {}
         for n in self.tree.iter("net"):
@@ -72,6 +77,8 @@ class Layout:
             self.nets[short(n.get("name"))] = item
             for node in n.iter("node"):
                 self.pad_net[node.get("ref"), node.get("pin")] = item
+        named = FEED | LEDS | REGULATED | SOURCES | set(CHAIN[0]) | set(CHAIN[1])
+        assert named <= set(self.nets), f"gaps.py speaks of nets that are not there: {sorted(named - set(self.nets))}"
 
     # ---- parts
     def place(self) -> None:
@@ -130,6 +137,17 @@ class Layout:
         m = fp.Models()[0]
         m.m_Filename = m.m_Filename.replace("TO-220-3_Vertical", "TO-220-3_Horizontal_TabUp")
         m.m_Rotation.x, m.m_Offset.z = 180.0, -1.6
+
+    def fiducials(self) -> None:
+        """Three points for the machine that places the parts: on the board alone, not in the schematic."""
+        lib = Path(os.environ.get("KICAD10_FOOTPRINT_DIR") or Path(CLI).resolve().parents[1] / "SharedSupport/footprints")
+        for ref, (x, y) in FIDUCIALS.items():
+            fp = pcbnew.FootprintLoad(str(lib / "Fiducial.pretty"), "Fiducial_1mm_Mask2mm")
+            fp.SetFPID(pcbnew.LIB_ID("Fiducial", "Fiducial_1mm_Mask2mm"))
+            fp.SetReference(ref), fp.SetBoardOnly(True), fp.SetExcludedFromBOM(True)
+            fp.Reference().SetVisible(False), fp.Value().SetVisible(False)
+            self.b.Add(fp)
+            fp.SetPosition(at(x, y))
 
     def pad(self, ref: str, number: str) -> tuple[float, float]:
         return back(self.parts[ref].FindPadByNumber(number).GetPosition())
@@ -202,10 +220,9 @@ class Layout:
         self.zone("ND", (F,), (103.6, 52.0), (118.6, 52.0), (118.6, 56.4), (103.6, 56.4))
         self.zone("NL", (F,), (103.8, 42.2), (108.4, 42.2), (110.4, 40.2), (110.9, 35.4), (112.3, 33.9), (115.5, 33.9), (115.5, 37.0), (112.4, 37.6), (112.2, 41.8), (109.0, 45.1), (103.8, 45.1))
         self.zone("N2", (F,), (101.9, 1.7), (113.4, 1.7), (115.6, 10.6), (115.6, 14.0), (112.4, 14.0), (108.6, 12.4), (105.3, 12.4), (105.3, 8.0), (102.9, 4.3), (101.9, 4.3))
-        self.track("N2", B, 2.0, p("C1", "1"), (94.1, 8.5), (101.3, 8.5), (102.7, 7.1))
+        self.track("N2", B, 2.0, p("C1", "1"), (94.2, 8.5), (101.3, 8.5), (102.7, 7.1))
         self.track("N2", B, 1.6, (102.7, 7.1), p("U11", "3"))
-        self.track("N2", B, 2.0, p("C1", "1"), (88.0, 3.0))
-        self.track("N2", B, 1.6, (88.0, 3.0), p("U12", "3"))
+        self.track("N2", B, 1.6, p("C1", "1"), (85.9, 3.0), p("U12", "3"))
         # the clamps' own way to the planes
         self.zone("LG", (F,), (113.0, 39.1), (116.4, 39.1), (116.4, 48.7), (113.0, 48.7), name="LG at the clamps")
         self.via("LG", *[(x, y) for x in (113.7, 114.9, 116.0) for y in (42.6, 43.9, 45.2)])
@@ -215,8 +232,8 @@ class Layout:
         # limit 2 and the store
         self.zone("N3A", (F,), (99.3, 2.2), (100.7, 2.2), (101.9, 7.4), (101.9, 8.9), (98.6, 8.9), (98.6, 7.4))
         self.zone("N3B", (F,), (80.1, 2.2), (81.5, 2.2), (82.4, 7.4), (82.4, 8.9), (79.2, 8.9), (79.2, 7.4))
-        self.track("VC", F, 0.4, p("U11", "1"), (97.65, 4.6), (97.65, 13.4), (98.9, 14.6))
-        self.track("VC", F, 0.4, p("U12", "1"), (78.26, 13.4), (79.5, 14.6))
+        self.track("VC", F, 0.4, p("U11", "1"), (97.3, 4.6), (97.3, 13.0), (98.9, 14.6))
+        self.track("VC", F, 0.4, p("U12", "1"), (77.9, 4.6), (77.9, 13.0), (79.5, 14.6))
         self.zone("VC", (F,), (74.5, 15.0), (101.8, 15.0), (101.8, 18.4), (94.5, 18.4), (92.0, 23.8), (88.0, 23.8), (85.5, 19.4), (74.5, 19.4))
         self.via("VC", *[(x, y) for x in (75.4, 76.7, 78.0) for y in (15.7, 17.0, 18.3)])
         self.track("VC", B, 2.5, (78.0, 17.0), (27.5, 17.0), (27.5, 43.5), (24.6, 46.4), (24.6, 56.4))
@@ -245,10 +262,7 @@ class Layout:
     def route(self) -> int:
         number = {n: k for k, n in enumerate(sorted(self.nets))}
         o = [f"size {W} {H} 0.1"]
-        for n, k in number.items():
-            g = 1 if n in FEED else 2 if n in LEDS else 3 if n in ("N3A", "N3B") else 0
-            o.append(f"group {k} {g}")
-        o += ["gap 0 1 0.6", "gap 0 2 0.6", "gap 0 3 0.6", "gap 1 1 0.6", "gap 2 2 0.6", "gap 3 3 0.6", "gap 1 2 3.0", "gap 1 3 0.9", "gap 2 3 0.6"]
+        o += [f"gap {j} {k} {need(m, n)}" for m, j in number.items() for n, k in number.items() if j < k and need(m, n) > 0.2]
         index, down = {}, []
         for ref, fp in self.parts.items():
             for p in fp.Pads():
@@ -277,6 +291,9 @@ class Layout:
         for h in ("H2", "H3", "H4"):
             o.append(f"poly -1 3 pad {len(CIRCLE)} " + " ".join(f"{HOLES[h][0] + BARE * 1.02 * x:.4f} {HOLES[h][1] + BARE * 1.02 * y:.4f}" for x, y in CIRCLE))
             index["bare", h] = len(index)
+        for ref, (cx, cy) in FIDUCIALS.items():  # nothing on the front in the opening of its mask
+            o.append(f"poly -1 1 pad {len(CIRCLE)} " + " ".join(f"{cx + 1.25 * x:.4f} {cy + 1.25 * y:.4f}" for x, y in CIRCLE))
+            index["fiducial", ref] = len(index)
         jobs = []
         for a, i, b, j, w in self.SENSE:
             net = short(self.parts[a].FindPadByNumber(i).GetNetname())
@@ -299,7 +316,7 @@ class Layout:
         rest = [n for n in self.nets if n not in done and sum(1 for k in self.pad_net.values() if short(k.GetNetname()) == n) > 1]
         for n in sorted(rest, key=lambda n: (n in ("V5", "V52"), spread(n), n)):
             fine = any((r, i) in small for (r, i), k in self.pad_net.items() if short(k.GetNetname()) == n)
-            jobs.append((n, f"job {number[n]} {0.4 if n in FEED + LEDS + ['N3A', 'N3B'] else 0.3 if fine and n in self.THIN else self.THIN.get(n, 0.25)} -1 -1"))
+            jobs.append((n, f"job {number[n]} {0.4 if n in FEED | LEDS | REGULATED else 0.3 if fine and n in self.THIN else self.THIN.get(n, 0.25)} -1 -1"))
         (self.tmp / "in.txt").write_text("\n".join(o + [j for _, j in jobs]) + "\n")
         subprocess.run([os.environ.get("CXX", "c++"), "-std=c++20", "-O2", "-o", str(self.tmp / "route"), str(HERE / "route.cpp")], check=True)
         r = subprocess.run([str(self.tmp / "route")], stdin=open(self.tmp / "in.txt"), capture_output=True, text=True)
@@ -333,6 +350,7 @@ def main() -> int:
         tmp = Path(t)
         lay = Layout(tmp)
         lay.place()
+        lay.fiducials()
         lay.frame()
         lay.copper()
         bad = 0 if placed else lay.route()
