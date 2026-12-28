@@ -7,14 +7,18 @@ Where the drawing could not go on without an answer it has one, marked "drawn". 
 
 **1. §10a and §5a do not agree about J7's wires.** §10a counts them in the 20 mm; §5a, the later word, says that they are ahead of the clamps' way, not in it, and counts from J8. Drawn and written here: §5a.
 
-**2. Steps without a test point.** Wire loops are drawn where §6, §6a and §8b clip something (the README lists them point by point). TP1 stays flat although the yearly ripple test uses it: it is ahead of limit 2. No point exists for U2B's and U202A's (-) input at rest, for the gates of Q1 and Q201, for 24 V on LA1, or for pin 2 of the third socket. None was added.
+**2. Steps without a test point.** Wire loops are drawn where §6, §6a and §8b clip something (the README lists them point by point). TP1 stays flat although the yearly ripple test uses it: it is ahead of limit 2. No point exists for U2B's and U202A's (-) input at rest, for the gates of Q1 and Q201, or for 24 V on LA1. None was added.
 
-**3. The insulation test at pin 2 of row 2's third socket (§6a):** J6 is not fitted in `default` and `marks`, while Q201 and its tab are. The pin is then J16's on the board, so the housing does not stay closed.
+**3. The insulation test at pin 2 of row 2's third socket (§6a):** J6 is not fitted in `default` and `marks`, while Q201 and its tab are. Answered in the drawing: flat pads TP34 (LD1) and TP35 (LD2). §6a can name them; for row 2 the housing is opened.
 
 **4. §6a gives U2 with the chips of 5.5 to 7 V.** The TLV9302 stands 40 V. The rule (never over 50 V) stays right; U4 and the marks' chips are reason enough.
 
-**5. What goes with the board** is in `hardware/lamp-driver/fittings.csv` now; §10 does not count it, nor the wire loops, in its cost. Two things in it need a decision:
-the insulating pad that was found (Sil-Pad K-10) is about 0.8 K/W, near the 1 K/W that §7 and §11 count on, but stands out only about 1 mm beside the tab, while §6a wants 3; and no bushing was found that takes an M3 screw in a TO-220's hole, so either the screw is a #4 or the tabs are held by clips.
+**5. What goes with the board** is in `hardware/lamp-driver/fittings.csv` now; §10 does not count it, nor the wire loops, in its cost. For §6a, §7 and §10a, all PROPOSED (the README, "On the housing's wall", has the distances and where they come from):
+
+- **Clips instead of insulated screws:** Fujicon F9052H-3.2, on the plastic. Over Q1's and Q201's tabs 3.3 mm of air are left, 2.5 mm with all sizes at their worst, so §6a's 3 mm holds beside the tab but not surely above it.
+- **The pad:** Wakefield CD-02-05-247-N, no hole, 3.8 mm or more beyond the body on every side, about 0.7 K/W. It has to be warmed once to 65 to 70 °C.
+- **Correction: the Sil-Pad K-10 named here before is not 0.8 K/W.** That came from 0.2 °C in²/W, a figure whose pressure its sheet does not give. The maker's older sheet has 0.41 at 50 psi, and 2.01 K/W with a TO-220: twice what §7 and §11 count on.
+- **The legs** stand 2.1 mm above the wall where they leave the body, less than 3 mm, over the pad.
 
 **6. The fault table** of this circuit is not in yet.
 

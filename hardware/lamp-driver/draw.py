@@ -151,7 +151,7 @@ def page_input(p: Page) -> None:
     p.text("J7 is on the housing's wall, three wires go to J8.\nPin 2 of J7 stays without a wire, for good.\n1 = +24 V, 2 = open, 3 = trigger, 4 = ground.\n\nThe lead's shield: cut back, insulated at the\nlamp's end, not on the nut nor on pin 4\n(section 6a).", 40, 13)
 
     p.block("For the layout and the wiring (sections 6a and 10a): what could bypass limit 2", 69, 8, 158, 27)
-    p.text("24 V on the LED string, or N2 on VC, puts limit 2 out of action, and a flashing lamp does not show it. So:\n- P1, N1, ND, N2 and the wires of J7 on one side, apart from VC and both rows' LA, LB and LD. All wires tied down.\n- J8 not beside J9, J209 or J11 to J16.\n- TP1 (N2) well away from TP4 (VC): one slipped probe joins them.\n- U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, solder mask between them.\n- R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.\n- R21, R22 and R3, R203 are all of size 2512: print the value beside each.\n- 3 mm or more round each live tab, its screw and its pad (U11, U12, Q1, Q201); insulated screws or bushings.\n- Wire loops (double ring in the drawing): none on P1, N1, ND, N2; all of them out of a clip's reach of these nets.\n- TP2, TP3, TP4, TP5 so far apart that two clips cannot touch. TP2 or TP3 on TP4 bridges half of limit 2. TP6 near TP4.\n- Loops are live, 4.6 mm over the board: the lid 8 mm or more over it. Their legs reach 1.4 mm out below a 1.6 mm board.\n- H1's screw within reach, it comes out for the insulation test.", 72, 13, 1.4)
+    p.text("24 V on the LED string, or N2 on VC, puts limit 2 out of action, and a flashing lamp does not show it. So:\n- P1, N1, ND, N2 and the wires of J7 on one side, apart from VC and both rows' LA, LB and LD. All wires tied down.\n- J8 not beside J9, J209 or J11 to J16.\n- TP1 (N2) well away from TP4 (VC): one slipped probe joins them. TP34, TP35 on the LEDs' side, 3 mm or more from the housing and all screws.\n- U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, solder mask between them.\n- R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.\n- R21, R22 and R3, R203 are all of size 2512: print the value beside each.\n- 3 mm or more round each live tab (U11, U12, Q1, Q201). Spring clips, no screw through a tab: see the first page.\n- Wire loops (double ring in the drawing): none on P1, N1, ND, N2; all of them out of a clip's reach of these nets.\n- TP2, TP3, TP4, TP5 so far apart that two clips cannot touch. TP2 or TP3 on TP4 bridges half of limit 2. TP6 near TP4.\n- Loops are live, 4.6 mm over the board: the lid 8 mm or more over it. Their legs reach 1.4 mm out below a 1.6 mm board.\n- H1: copper straight to J8's pin 3, good for 1 A, not through the small signals' ground (R3, R12, U2). Its screw within reach.", 72, 13, 1.4)
 
     p.block("Limit 2: two current sources side by side", 7, 30, 82, 82)
     p.port("P1", 11, 50, "l")
@@ -373,6 +373,8 @@ def chain(p: Page, row: int) -> None:
     for k in range(3):
         for pin, dy in ((4, -1), (3, 1)):
             p.port(f"S{u + k}_{pin}", x + 4.5, 25 + 10 * k + dy)
+    p.wire((x, 53), (x + 7, 53))
+    p.put(f"TP{33 + row}", test_point(p, f"TP{33 + row}"), x + 7, 53)
     p.put(f"Q{r(1)}", "NMOS_TO220", x, 56)
     p.wire((x, 58), (x, 62))
     p.name(f"SRC{row}", x + 1, 60)
@@ -609,7 +611,7 @@ def page_root(p: Page, pages: list[Page]) -> None:
         ["R2, R202", "two wires each to J9, J209", "case not joined to its wire"],
         ["J7, plug", "three wires to J8 (1, 3, 4)", "shell on the housing, no wire to LG"],
         ["J1 to J6, sockets", "four wires each to J11 to J16", "shells on the housing, no wire to LG"]], 1.3)
-    p.text("Four live tabs, four different nets: each has its own pad and an insulated screw.\nR2 and R202 stand apart from the four others, since they may be hotter.", 89, 60.5, 1.3)
+    p.text("PROPOSED: each tab on its own pad, 24 x 19 mm, no hole, held by a spring clip on the PLASTIC.\nNo screw through a tab. The clip's screw: 9.5 mm beyond the tab's end, 3 mm free all round.\nFlat on the wall under the board, legs bent up; screws reached from the open lid.\nIn a row: Q201, Q1, U12, U11, with U11 toward J8. R2, R202 apart, they may be hotter.", 89, 60.5, 1.3)
     p.block("Text for the silkscreen", 8, 71, 84, 97)
     p.text("At J8:  24 V, BEHAVIOR LAMP", 11, 76, 1.8, bold=True)
     p.text("At J11 to J16:  BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX", 11, 79.5, 1.8, bold=True)
@@ -624,6 +626,7 @@ def page_root(p: Page, pages: list[Page]) -> None:
         ["TP25 to TP32", "LOOPS, with the marks only. Gates of Q7, Q9, Q8, Q10, Q207, Q209, Q208, Q210"],
         ["TP1", "flat, on purpose. 24 V behind D1 and R19, ahead of limit 2: hold a probe, never clip"],
         ["TP8, TP9, TP11, TP12", "flat. Trigger as it comes, EN, each row's current (0.33 V at 1 A)"],
+        ["TP34, TP35", "flat. LD1, LD2, tabs of Q1, Q201: insulation test, lamp unplugged"],
         ["TP13 to TP24", "flat. Pins 3 and 4 of each socket"]], 1.3)
 
 

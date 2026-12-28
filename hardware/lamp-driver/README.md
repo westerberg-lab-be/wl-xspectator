@@ -11,13 +11,13 @@ Open `lamp-driver.kicad_pro` in KiCad 10. The files are written by a script, so 
 | File | What it is |
 |---|---|
 | `parts.csv` | every part: value, maker, numbers, footprint, volts it stands, fitted or not in each variant. The only place for a value |
-| `fittings.csv` | what has to be bought and has no place in the drawing: mating plugs and contacts, JP2's shunt, pads, bushings, screws, standoffs, how many for each variant. "Not looked up" where no number was confirmed |
+| `fittings.csv` | what has to be bought and has no place in the drawing: mating plugs and contacts, JP2's shunt, pads, clips, screws, standoffs, how many for each variant. "Not looked up" where no number was confirmed |
 | `draw.py`, `kicad_sheet.py` | the drawing, and the writer it uses. `python hardware/lamp-driver/draw.py` writes all KiCad files here |
 | `../../tests/lamp_driver/connections.txt`, `pins.txt` | the circuit's connections and pin numbers, written by hand from the circuit and the makers' sheets |
 | `../../tests/test_lamp_schematic.py` | compares the two through KiCad, runs its rule check, and shows that it names a cut wire, a wrong joint, a bridged part, a part left out, a gate on the wrong comparator, swapped pins, a wrong value, a wrong part number or size, a second hole on the ground, and R90 fitted beside the marks |
 
-A change of the circuit goes into `connections.txt` **by hand first**, then into the drawing. A change of a part goes into the test's `BOUGHT_LIST` by hand as well:
-the board is bought by part number, and R22 with the number of a 0.33 Ω part would remove limit 2. The test compares each number with that list, with the value beside it and with its place on the board.
+A change of the circuit goes into `connections.txt` **by hand first**, then into the drawing. A change of a part goes into the test's `BOUGHT_LIST` by hand as well, and with DigiKey's number into its `SOLD_LIST`:
+the board is bought by part number, and R22 with the number of a 0.33 Ω part would remove limit 2. The test compares the maker's and the seller's number with those lists, and the maker's with the value beside it and with its place on the board.
 
 ## States of the board
 
@@ -66,9 +66,10 @@ After any work on the lamp, and once a year, with the marks fitted; the steps st
 | TP8, TP9 | trigger as it comes, EN | no step | flat |
 | TP11, TP12 | each row's current | no step | flat |
 | TP13 to TP24 | pins 3 and 4 of the sockets | no step | flat |
+| TP34, TP35 | LD1, LD2: the tabs of Q1 and Q201 | 6a: the insulation test, lamp unplugged | flat, for a probe |
 
-**Steps that have no test point:** the (-) input of U2B and U202A at rest (6, yearly: at R14's and R214's end), the gates of Q1 and Q201 (6, yearly: at their legs), D2 and D5 with the other one lifted, 24 V on LA1 (6, on the bench: at J9),
-and pin 2 of J3 or J16 (6a). A loop on the LEDs' lines would be a place for the very slip that section 4 warns of, so none was added.
+**Steps that have no test point:** the (-) input of U2B and U202A at rest (6, yearly: at R14's and R214's end), the gates of Q1 and Q201 (6, yearly: at their legs), D2 and D5 with the other one lifted, 24 V on LA1 (6, on the bench: at J9).
+A loop on the LEDs' lines would be a place for the very slip that section 4 warns of, so none was added; TP34 and TP35 are flat.
 
 ## The insulation test
 
@@ -79,11 +80,11 @@ and pin 2 of J3 or J16 (6a). A loop on the LEDs' lines would be a place for the 
 1. Unplug the lamp and the units. Wait until the store is empty: TP4 under 0.5 V. Take **H1's screw out.**
 2. Meter at **50 V, limited to 1 mA, its plus pole on the housing.** Each of these over **1 MΩ for 10 s:**
    - housing to LG;
-   - housing to pin 2 of each row's third socket: J3, and J6 (where J6 is not fitted: pin 2 of J16 on the board);
+   - housing to LD1 and to LD2: pin 2 of J3 with the housing closed, or TP34; **TP35 for row 2,** since J6 is not always fitted;
    - housing to the rig, with the lamp mounted.
 3. **H1's screw in again:** housing to LG under **0.1 Ω**, on the ohm range.
 
-No tab is probed by itself: the readings against LG and pin 2 show each of them.
+No tab is probed by itself: the readings against LG, LD1 and LD2 show each of them.
 
 ## The leads and the units
 
@@ -102,10 +103,11 @@ The circuit's section 10a, and what the drawing adds to it.
 
 - P1, N1, ND, N2 and the wires of J7 on one side, **apart from VC and from LA, LB and LD of both rows**; all wires in the housing tied down. **J8 not beside J9, J209 or J11 to J16.**
 - **TP1 (N2) well away from TP4 (VC):** one slipped probe joins them.
+- **TP34 and TP35 (LD1, LD2) on the LEDs' side,** within a probe's reach, 3 mm or more from the housing and every screw.
 - U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, with solder mask between them.
 - R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.
 - **R21, R22 (3.3 Ω) and R3, R203 (0.33 Ω) are all of size 2512:** print "3.3 OHM" and "0.33 OHM" beside them.
-- **3 mm or more round each live tab,** its screw and its pad (U11, U12, Q1, Q201); insulated screws or bushings.
+- **3 mm or more round each live tab** (U11, U12, Q1, Q201), held by clips: "On the housing's wall" below.
 - **Wire loops:** a clip can slip, so all loops stand out of a clip's reach of P1, N1, ND and N2, which have none, and any loop added there later stays away from VC, LA and LB.
 - **TP2, TP3, TP4 and TP5 so far apart that two clips cannot touch.** TP2 or TP3 on TP4 bridges R21 or R22, half of limit 2; TP4 on TP5 puts the store on the 5 V chips. TP6 near TP4, TP7 near TP5 and the marks.
 - **The lid 8 mm or more above the board** at the loops: they are live and 4.6 mm high (the maker's sheet), and 3 mm stay free as round the tabs. Their legs reach 3 mm down, so 1.4 mm out below a board of 1.6 mm: the wall stays 3 mm from those too, 4.4 mm below the board.
@@ -119,6 +121,7 @@ The circuit's section 10a, and what the drawing adds to it.
 **Heat:** copper for D1 (15 K/W to its pads), R3, R203 and R19.
 
 **The housing and LG: PROPOSED, until the lab owner has seen it.** LG meets the housing at **H1 only**, a hole with a plated pad and one M3 screw that can be taken out for the insulation test, marked "HOUSING TO LG, THIS SCREW ONLY".
+**H1's copper runs straight to J8's ground contact (pin 3), good for 1 A without end,** and not through the ground of the small signals (R3, R12, U2).
 H2 to H4 are bare holes on no net; keep all copper away from under their screws' heads and standoffs. The tabs stand on insulating pads, the shells of J1 to J7 are on the housing and on no net.
 That there are three bare holes, one for each other corner, is the drawing's guess: the layout may need another number.
 
@@ -144,14 +147,29 @@ On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The oth
 
 ## On the housing's wall
 
-U11, U12, Q1 and Q201 are soldered by their legs at the board's edge and screwed to the wall. **All four metal tabs are live, each on another net** (N3A, N3B, LD1, LD2): a pad
-and an insulated screw for each. R2 and R202 are bolted to the wall on two wires each, to J9 and J209; their cases are not joined to the wire. J1 to J7 are in the wall, wired to J11 to J16 and
+U11, U12, Q1 and Q201 are soldered by their legs at the board's edge and pressed on the wall. **All four metal tabs are live, each on another net** (N3A, N3B, LD1, LD2).
+
+**PROPOSED, until the lab owner has seen it: a pad without a hole and a spring clip on the plastic for each, no screw through a tab.** Distances are calculated from the makers' drawings (Fujicon F9052H; onsemi case 221AB; Infineon PG-TO220-3-U05), not measured.
+
+- **The clip** (F9052H-3.2) is steel and on the housing. Its screw stands **9.5 mm beyond the tab's end**, not the 7 mm or so of the maker's picture: then its foot is 5.5 mm from the tab and its rising part 4.5 mm, its tip rests 10.5 mm from the tab's end, on the plastic, and 3.7 mm short of the legs' side.
+  Over the tab it passes with **3.3 mm of air at Q1 and Q201, 4.1 mm at U11 and U12; 2.5 mm if every size is at its worst limit.** Its lug goes into a hole of 2 mm, 4.1 mm behind the screw and 3.25 mm beside it, and keeps it from turning onto the tab.
+- **Its force** is 17.3 to 23.5 N on a body of 4.5 mm, about 13 to 26 N over the bodies' limits: 0.08 to 0.27 N/mm² (12 to 39 psi) on the pad.
+- **The pad** (CD-02-05-247-N) stands out 3.8 mm or more at the ends and 4.2 mm at the sides of the largest body. Its sheet gives 9200 V, and 0.107 °C in²/W at 100 psi: 0.7 K/W for the smallest metal back, 96 mm². At our lower pressure its sheet says nothing;
+  a pad of the same kind (Bergquist THF 1600P) hardly changes from 10 to 200 psi, 0.95 to 0.90 K/W with a TO-220.
+- **Warm it once under its clip to 65 to 70 °C at the pad, then let it cool.** Its compound wets the metal only from 60 °C on, and in use the housing may never get there. Then tighten nothing, and do the insulation test.
+- **The legs:** straight out of the body they are only **2.1 mm above the wall** (2.03 mm in the drawings, and the pad). So bend them up, away from the wall, while they are still over the pad; no copper, solder or cut leg within 3 mm of the wall. Beside the pad's edge about 2.4 mm to the bare wall are left at the bend.
+  How near the body a leg may be bent is not in either sheet: UNVERIFIED.
+- **Where:** flat on the wall that lies under the board, beyond its edge, 33 mm deep from the bend to the clip's back. The four screws are then reached straight from the open lid; keep tall parts and wires from above them. Upright on a side wall the stack would be about 46 mm, more than the 45 mm of the circuit's housing.
+- **In a row,** seen from above with the legs toward the board: **Q201, Q1, U12, U11,** the end with U11 toward J8. IN (N2) is then each regulator's far leg, over 20 mm from LD1. The other way round N2 would come nearer to it. This fits the separation list.
+- **What is tight:** C1 within 10 mm of both regulators' legs, and pads that do not overlap, leave a pitch of **19.1 to 20 mm** between U11 and U12, with C1's plus pad between their IN legs. The row is about 79 mm long. R21 and R22 stand near warm legs there, not on them.
+
+R2 and R202 are bolted to the wall on two wires each, to J9 and J209; their cases are not joined to the wire. J1 to J7 are in the wall, wired to J11 to J16 and
 J8, pin to pin. These nine (J1 to J7, R2, R202) have no footprint on purpose, so KiCad's "Update PCB" names them.
 
 ## Not verified
 
-- DigiKey: all numbers were read there (column `digikey_read`). Every part's status was read again on 2026-12-28: all are active. For ERJ-3EKF1002V, C5 and C7 no stock figure came back.
+- DigiKey: all numbers were read there (column `digikey_read`), and on 2026-12-28 each was asked for again and named the part it stands beside. Every part's status was read again on 2026-12-28: all are active. For ERJ-3EKF1002V, C5 and C7 no stock figure came back.
 - L1's sheet and that of the wire loops state no voltage that they stand, so their fields are empty.
 - R19's size (7.5 × 18 mm) is the seller's, not read in the maker's sheet, nor was the pulse it stands. The M8 parts' voltage is the seller's.
-- `fittings.csv`: only the DigiKey numbers were read, no sheet but the insulating pad's and the ceramic pads'. That the plugs mate is by their series' names (MC 1,5/3 at 3.81 mm, XH), not tried.
+- `fittings.csv`: only the DigiKey numbers were read, and the sheets of the insulating pad and of the clip. No clip was tried on a part. That the plugs mate is by their series' names (MC 1,5/3 at 3.81 mm, XH), not tried.
 - That it works. This compares a drawing with a list; it does not judge the circuit.

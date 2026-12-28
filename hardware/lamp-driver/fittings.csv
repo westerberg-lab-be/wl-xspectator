@@ -4,9 +4,9 @@ item,for,maker,mpn,digikey,default,marks,row2,both,note
 "housing, 4 poles, JST XH","J11 to J13; row 2: J14 to J16",JST,XHP-4,455-2267-ND,3,3,6,6,
 "crimp contact for JST XH, 22 to 28 AWG",the two rows above,JST,SXH-001T-P0.6,455-1135-500-ND,16,16,28,28,"Sold from 500 up, needs a crimp tool. Ready leads with a contact at both ends come singly: ASXHSXH22K305, 455-3241-ND"
 "shunt, 2.54 mm",JP2,Sullins,SPC02SYAN,S9001-ND,1,1,1,1,
-"insulating pad, TO-220","U11, U12, Q1, Q201",Bergquist,SPK10-0.006-00-58,BER113-ND,4,4,4,4,"PROPOSED. About 0.8 K/W under the tab, CALCULATED from the sheet's 0.2 °C in²/W and a tab of 10 x 16 mm; the circuit counts on 1. At 12.7 x 19 mm it stands out about 1 mm beside the tab, not the 3 of section 6a"
-"insulating bushing or screw, TO-220","U11, U12, Q1, Q201",,,not looked up,4,4,4,4,"None found that fits an M3 screw and a tab's hole. Boyd 7721-7PPSG (HS418-ND) is made for a #4 screw: its hole is 2.95 mm"
-"screw for the tabs","U11, U12, Q1, Q201",,,not looked up,4,4,4,4,"Its thread follows the bushing, its length the wall"
+"insulating pad, 24.13 x 19.05 mm, no hole","U11, U12, Q1, Q201",Wakefield,CD-02-05-247-N,345-1688-ND,4,4,4,4,"PROPOSED. Polyimide with a compound that melts at 60 °C: warm it once under its clip. 9200 V, 0.107 °C in²/W at 100 psi, both from the sheet: about 0.7 K/W under a tab, CALCULATED"
+"spring clip for TO-220, hole 3.2 mm","U11, U12, Q1, Q201",Fujicon,F9052H-3.2,5945-F9052H-3.2-ND,4,4,4,4,"PROPOSED. Presses on the plastic with 17.3 to 23.5 N (the sheet, body 4.5 mm). Sold from 100 up"
+"screw M3 for the clip","U11, U12, Q1, Q201",,,not looked up,4,4,4,4,"Metal, plain; 0.5 to 0.6 Nm (the clip's sheet). Its length follows the wall"
 "screws and heat paste","R2, R202",,,not looked up,4,4,4,4,"Two screws each, UNVERIFIED: the maker's drawing was not read"
 "screw M3 with a toothed washer: housing to LG",H1,,,not looked up,1,1,1,1,"Metal, bare: it is the joint. Another one if the standoff is screwed from the wall too"
 "standoff M3, metal, 10 mm",H1,Keystone,24433,36-24433-ND,1,1,1,1,"Carries the joint. The height is PROPOSED, the layout settles it"

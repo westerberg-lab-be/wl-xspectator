@@ -91,6 +91,8 @@ TP10,REF,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint
 TP33,REF2,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
 TP11,SRC1,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
 TP12,SRC2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
+TP34,LD1,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy. For the insulation test"
+TP35,LD2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy. For the insulation test"
 TP13,S1_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
 TP14,S1_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
 TP15,S2_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"

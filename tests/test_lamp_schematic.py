@@ -36,6 +36,7 @@ R88 R99 R101 R103 R288 R299 R301 R303 1 kΩ | R89 R100 R102 R104 R289 R300 R302 
 R91 R92 R93 R291 R292 R293 0 Ω | C9 C11 C209 C211 1 nF | C14 C15 C214 C215 100 nF | U7 U8 U207 U208 TLV7042
 """
 # What is bought: every part that any variant fits, both halves, both rows. By hand; the values above say what each number has to be.
+LIVE_TABS = {"U11", "U12", "Q1", "Q201"}  # pressed on the housing's wall, each metal tab on another net
 BOUGHT_LIST = """
 0451002.MRL F1 | B2100-13-F D1 | 5.0SMDJ36CAS D2 D5 | SMBJ36CA D3 | MMSD4148T1G D4 | SRR1260-100M L1 | UHE1J331MHD C1 | UHE1J102MHD C2 | AC05000002008JAC00 R19
 LM317BTG U1A U1B | ERJ-1TRQF3R3U R1A R1B | HS258R2J R2 R202 | CRM2512-FX-R330ELF R3 R203 | IRL540NPBF Q1 Q201 | TLV9302IDR U2 U202
@@ -49,8 +50,23 @@ TLV7042DGKR U7 U8 U207 U208 | BSS84LT1G Q7 Q8 Q9 Q10 Q207 Q208 Q209 Q210 | BAS11
 5000 TP4 | 5001 TP6 TP7 | 5002 TP2 TP3 | 5003 TP5 | 5004 TP10 TP25 TP26 TP27 TP28 TP33 TP29 TP30 TP31 TP32
 219A-04MAF J7 | 219A-04FAR J1 J2 J3 J4 J5 J6 | 1803280 J8 | B2B-XH-A J9 J209 | B4B-XH-A J11 J12 J13 J14 J15 J16 | PREC003SAAN-RC JP2
 """
+# The number at the seller, DigiKey, of each part and fitting. Whoever fills a cart by it buys by it, so it is by hand too: each was asked for there on 2026-12-28 and named this part.
+SOLD_LIST = """
+F2581CT-ND 0451002.MRL | B2100-FDICT-ND B2100-13-F | 5.0SMDJ36CASCT-ND 5.0SMDJ36CAS | SMBJ36CALFCT-ND SMBJ36CA | MMSD4148T1GOSCT-ND MMSD4148T1G | SRR1260-100MCT-ND SRR1260-100M
+493-1644-ND UHE1J331MHD | 493-1654-ND UHE1J102MHD | 749-AC05000002008JAC00CT-ND AC05000002008JAC00 | LM317BTGOS-ND LM317BTG | PT3.3YCT-ND ERJ-1TRQF3R3U | HS258R2J-ND HS258R2J
+118-CRM2512-FX-R330ELFCT-ND CRM2512-FX-R330ELF | IRL540NPBF-ND IRL540NPBF | 296-53513-1-ND TLV9302IDR | 541-1.50KAFCT-ND CRCW25121K50FKEG | 296-20905-1-ND LM4040D50IDBZR
+296-27676-1-ND TPS3808G01QDRVRQ1 | 541-10.0KFCT-ND CRCW120610K0FKEA | 541-2.49KFCT-ND CRCW12062K49FKEA | 541-1.00KFCT-ND CRCW12061K00FKEA
+P39.0KHCT-ND ERJ-3EKF3902V | P26.1KHCT-ND ERJ-3EKF2612V | P14.3KHCT-ND ERJ-3EKF1432V | P560KHCT-ND ERJ-3EKF5603V | P330KHCT-ND ERJ-3EKF3303V | P100HCT-ND ERJ-3EKF1000V | P430KHCT-ND ERJ-3EKF4303V
+P1.00KHCT-ND ERJ-3EKF1001V | P10.0KHCT-ND ERJ-3EKF1002V | P13.3KHCT-ND ERJ-3EKF1332V | P9.76KHCT-ND ERJ-3EKF9761V | P100KHCT-ND ERJ-3EKF1003V | P1.00MHCT-ND ERJ-3EKF1004V | P0.0GCT-ND ERJ-3GEY0R00V
+399-7969-1-ND C0603X104K5RACTU | 490-4767-1-ND GCM1885C1H101JA16D | 490-1451-1-ND GRM1885C1H102JA01D | 490-1459-1-ND GRM1885C1H222JA01D | 490-9666-1-ND GRM1885C1H103JA01D
+296-TLV7042DGKRCT-ND TLV7042DGKR | BSS84LT1GOSCT-ND BSS84LT1G | BAS116LT1GOSCT-ND BAS116LT1G | 36-5000-ND 5000 | 36-5001-ND 5001 | 36-5002-ND 5002 | 36-5003-ND 5003 | 36-5004-ND 5004
+4827-219A-04MAF-ND 219A-04MAF | 4827-219A-04FAR-ND 219A-04FAR | 277-1207-ND 1803280 | 455-B2B-XH-A-ND B2B-XH-A | 455-B4B-XH-A-ND B4B-XH-A | 35-PREC003SAAN-RC-ND PREC003SAAN-RC
+277-1162-ND 1803581 | 455-2266-ND XHP-2 | 455-2267-ND XHP-4 | 455-1135-500-ND SXH-001T-P0.6 | S9001-ND SPC02SYAN | 345-1688-ND CD-02-05-247-N | 5945-F9052H-3.2-ND F9052H-3.2 | 36-24433-ND 24433 | 36-25510-ND 25510
+"""
+SOLD_PAIRS = [item.split() for item in re.split(r"[|\n]", SOLD_LIST) if item.strip()]
+SOLD = {number: seller for seller, number in SOLD_PAIRS}
 # Test points: a wire loop where a step of the circuit's sections 6, 6a or 8b clips something, else a flat pad. By hand; the README says which step.
-FLAT = {"TP1", "TP8", "TP9", "TP11", "TP12", *(f"TP{n}" for n in range(13, 25))}
+FLAT = {"TP1", "TP8", "TP9", "TP11", "TP12", *(f"TP{n}" for n in range(13, 25)), "TP34", "TP35"}
 LOOPS_ROW1, LOOPS_ROW2 = {"TP10", "TP25", "TP26", "TP27", "TP28"}, {"TP33", "TP29", "TP30", "TP31", "TP32"}  # only where that row's marks are fitted
 LOOPS = {"TP2", "TP3", "TP4", "TP5", "TP6", "TP7"} | LOOPS_ROW1 | LOOPS_ROW2
 SUPPLY_SIDE = {"P1", "N1", "ND", "N2"}  # ahead of limit 2: a clip that slips from here to VC or the LEDs takes limit 2 away
@@ -317,7 +333,6 @@ def bought_wrong(parts: dict[str, dict]) -> list[str]:
     """WELFARE: who builds the board buys by the part number. Each against the hand's list, against the value written beside it, and against its place on the board."""
     want = {NAMES.get(r, r): n for r, n in BOUGHT.items()}
     out = [f"{r}: in the hand's list of what is bought, not in the drawing" for r in sorted(set(want) - set(parts))]
-    seller: dict[str, set[str]] = {}
     for ref, p in sorted(parts.items()):
         if ref in FLAT or ref in HOLES:
             continue
@@ -337,10 +352,13 @@ def bought_wrong(parts: dict[str, dict]) -> list[str]:
             out.append(f"{ref}: nobody wrote down which place {number} needs")
         elif p["footprint"].rsplit(":", 1)[-1] != (places[0] or ""):
             out.append(f"{ref}: {number} needs {places[0]}, its place is {p['footprint'] or 'none'}")
-        seller.setdefault(number, set()).add(p["DigiKey Part Number"])
-    out += [f"{n}: more than one DigiKey number: {', '.join(sorted(d))}" for n, d in seller.items() if len(d) > 1]
-    numbers = [d for ds in seller.values() for d in ds]
-    return out + [f"{d}: one DigiKey number for two parts" for d in sorted(set(numbers)) if numbers.count(d) > 1]
+        if ref in want and p["DigiKey Part Number"] != SOLD.get(want[ref]):
+            out.append(f"{ref}: {p['DigiKey Part Number']} at DigiKey, the hand's list has {SOLD.get(want[ref])}")
+    return out
+
+
+def test_each_part_has_one_number_at_the_seller_and_shares_it_with_no_other():
+    assert len(SOLD_PAIRS) == len(SOLD) == len(set(SOLD.values()))
 
 
 @needs_kicad
@@ -432,7 +450,7 @@ def points_wrong(nets: dict[str, set[str]], parts: dict[str, dict]) -> list[str]
 
 @needs_kicad
 def test_loops_stand_where_a_step_clips_and_none_ahead_of_limit_2(drawing):
-    assert not LOOPS & FLAT and len(LOOPS | FLAT) == 33
+    assert not LOOPS & FLAT and len(LOOPS | FLAT) == 35
     assert points_wrong(drawing[0], drawing[1]) == []
 
 
@@ -453,13 +471,36 @@ def test_what_goes_with_the_board_is_counted_after_its_parts():
         fittings = list(csv.DictReader(f))
     count = {row["mpn"]: row for row in fittings if row["mpn"]}
     assert all((row["mpn"] == "") == (row["digikey"] in ("not looked up", "not chosen")) for row in fittings)
+    assert {m: row["digikey"] for m, row in count.items()} == {m: SOLD.get(m) for m in count}
     rows = table()
     for v in LEFT_OUT:
         here = {r for r, row in rows.items() if row[v] == "yes"}
         fours = len(here & {f"J{k}" for k in range(1, 7)})  # a board plug without its socket in the wall gets no wires
         twos = len(here & {"R2", "R202"})
-        want = {"1803581": 1, "XHP-2": twos, "XHP-4": fours, "SXH-001T-P0.6": 2 * twos + 4 * fours, "SPC02SYAN": 1, "SPK10-0.006-00-58": len(here & {"U11", "U12", "Q1", "Q201"}), "24433": 1, "25510": len(HOLES) - 1}
+        want = {"1803581": 1, "XHP-2": twos, "XHP-4": fours, "SXH-001T-P0.6": 2 * twos + 4 * fours, "SPC02SYAN": 1, "CD-02-05-247-N": len(here & LIVE_TABS), "F9052H-3.2": len(here & LIVE_TABS), "24433": 1, "25510": len(HOLES) - 1}
         assert {m: int(row[v]) for m, row in count.items()} == want, v
+
+
+def short_pads(rows: list[dict]) -> list[str]:
+    """Pads for a live tab that stand out less than 3 mm (the circuit's section 6a), or that have a hole. The largest body, by hand: 16.51 x 10.67 mm (Infineon PG-TO220-3-U05; onsemi 221AB is smaller)."""
+    out = []
+    for row in rows:
+        if m := re.match(r"insulating pad, ([\d.]+) x ([\d.]+) mm(, no hole)?", row["item"]):
+            least = min((float(m[1]) - 16.51) / 2, (float(m[2]) - 10.67) / 2)
+            out += [f"{row['mpn']}: stands out {least:.1f} mm"] * (least < 3) + [f"{row['mpn']}: has a hole"] * (not m[3])
+        elif "pad" in row["item"]:
+            out.append(f"{row['mpn']}: no size")
+    return out
+
+
+def test_the_pads_stand_out_3_mm_round_the_tabs():
+    with (BOARD / "fittings.csv").open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert [set(re.findall(r"\w+", row["for"])) for row in rows if "pad" in row["item"]] == [LIVE_TABS]
+    assert short_pads(rows) == []
+    for row in rows:
+        row["item"] = row["item"].replace("24.13 x 19.05 mm, no hole", "19.05 x 12.7 mm")  # the pad named here before
+    assert short_pads(rows) == ["CD-02-05-247-N: stands out 1.0 mm", "CD-02-05-247-N: has a hole"]
 
 
 def housing_wrong(nets: dict[str, set[str]], parts: dict[str, dict]) -> list[str]:
@@ -731,29 +772,32 @@ def test_copper_in_a_bare_hole_is_named(draw, tmp_path):
     assert housing_wrong(nets, parts) == ["H2: its place is MountingHole:MountingHole_3.2mm_M3_Pad, not MountingHole:MountingHole_3.2mm_M3"]
 
 
-WRONG_PARTS = {  # the review's five, which the tests let through before: what is changed in the parts' table, and what has to be said
+WRONG_PARTS = {  # the reviews', which the tests let through before: what is changed in the parts' table, and what has to be said
     "R22 is a part of 0.33 ohm": ("R22", {"mpn": "CRM2512-FX-R330ELF"}, ["R22: CRM2512-FX-R330ELF is bought, the hand's list has ERJ-1TRQF3R3U", "R22: CRM2512-FX-R330ELF is 0.33, the drawing says 3.3 Ω"]),
     "U12 is the small LM317L": ("U12", {"mpn": "LM317LBZ"}, ["U12: LM317LBZ is bought, the hand's list has LM317BTG", "U12: nobody wrote down which place LM317LBZ needs"]),
     "U202 is the 5 V amplifier": ("U202", {"mpn": "TLV9002IDR"}, ["U202: TLV9002IDR is bought, the hand's list has TLV9302IDR", "U202: nobody wrote down which place TLV9002IDR needs"]),
     "R12 is a part of 10 kohm": ("R12", {"mpn": "ERJ-3EKF1002V"}, ["R12: ERJ-3EKF1002V is bought, the hand's list has ERJ-3EKF1001V", "R12: ERJ-3EKF1002V is 10000, the drawing says 1 kΩ"]),
     "R21 has a place of 0603": ("R21", {"footprint": "Resistor_SMD:R_0603_1608Metric"}, ["R21: ERJ-1TRQF3R3U needs R_2512_6332Metric, its place is Resistor_SMD:R_0603_1608Metric"]),
-    "R22 has R3's number at the seller": ("R22", {"digikey": "118-CRM2512-FX-R330ELFCT-ND"}, ["ERJ-1TRQF3R3U: more than one DigiKey number: 118-CRM2512-FX-R330ELFCT-ND, PT3.3YCT-ND", "118-CRM2512-FX-R330ELFCT-ND: one DigiKey number for two parts"]),
+    "R22 has R3's number at the seller": ("R22", {"digikey": "118-CRM2512-FX-R330ELFCT-ND"}, ["R22: 118-CRM2512-FX-R330ELFCT-ND at DigiKey, the hand's list has PT3.3YCT-ND"]),
+    # the re-check's two: on both parts that share the number
+    "R21 and R22 have a wrong number at the seller": ("R21 R22", {"digikey": "P.33AJCT-ND"}, [f"{r}: P.33AJCT-ND at DigiKey, the hand's list has PT3.3YCT-ND" for r in ("R21", "R22")]),
+    "U11 and U12 have the small LM317L's number at the seller": ("U11 U12", {"digikey": "LM317LBZGOS-ND"}, [f"{r}: LM317LBZGOS-ND at DigiKey, the hand's list has LM317BTGOS-ND" for r in ("U11", "U12")]),
 }
 
 
 @needs_kicad
 @pytest.mark.parametrize("what", WRONG_PARTS)
 def test_a_wrong_part_is_named(what, draw, tmp_path):
-    ref, change, said = WRONG_PARTS[what]
+    refs, change, said = WRONG_PARTS[what]
     rows = {r: dict(row) for r, row in table().items()}
-    assert all(rows[ref][k] != v for k, v in change.items())
-    rows[ref] |= change
+    for ref in refs.split():
+        assert all(rows[ref][k] != v for k, v in change.items())
+        rows[ref] |= change
     files, _ = draw.draw(rows)
     for name, text in files.items():
         (tmp_path / name).write_text(text)
     found = bought_wrong(export(tmp_path, tmp_path)[1])
-    assert [f for f in said if f not in found] == [], found
-    assert all(f in said or "one DigiKey number" in f or "more than one" in f for f in found), found  # and nothing else is
+    assert sorted(found) == sorted(said)  # this, and nothing else
 
 
 def test_the_hands_list_counts_each_pin_once():
