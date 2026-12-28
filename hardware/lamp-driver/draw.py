@@ -68,6 +68,13 @@ def nmos(name, gate, drain, source, what):
     return Symbol(name, "Q", {1: (g, [Pin(gate, "G", -3, 0, "l", "input"), Pin(drain, "D", 0, -2, "t"), Pin(source, "S", 0, 2, "b")], (-1, -1, 0.3, 1))}, what)
 
 
+def pmos_lying(name, what):
+    """A P-channel switch in a line that runs to the right: source left, drain right, gate below."""
+    g = [line((-0.8, 1), (0.8, 1), w=0.3), line((-0.9, 0.7), (-0.4, 0.7), w=0.3), line((-0.25, 0.7), (0.25, 0.7), w=0.3), line((0.4, 0.7), (0.9, 0.7), w=0.3),
+         line((-0.65, 0.7), (-0.65, 0), (-1, 0)), line((0.65, 0.7), (0.65, 0), (1, 0)), line((0, 0.7), (0, 0), (-0.65, 0)), shape((0, 0.1), (-0.18, 0.45), (0.18, 0.45), (0, 0.1))]
+    return Symbol(name, "Q", {1: (g, [Pin("1", "G", 0, 3, "b", "input"), Pin("2", "S", -2, 0, "l"), Pin("3", "D", 2, 0, "r")], (-1, 0, 1, 1))}, what)
+
+
 def rail(name, up=True):
     g = [line((0, 0), (0, -0.5)), shape((-0.35, -0.5), (0.35, -0.5), (0, -0.95), (-0.35, -0.5))] if up else [line((0, 0), (0, 0.4)), line((-0.6, 0.4), (0.6, 0.4), w=0.3), line((-0.4, 0.62), (0.4, 0.62)), line((-0.2, 0.84), (0.2, 0.84))]
     b = (-0.35, -0.95, 0.35, 0) if up else (-0.6, 0, 0.6, 0.9)
@@ -86,9 +93,11 @@ def symbols() -> dict[str, Symbol]:
         two("C_V", "C", "Capacitor, standing", True, [line((-0.8, -0.25), (0.8, -0.25), w=0.4), line((-0.8, 0.25), (0.8, 0.25), w=0.4)], (-0.8, -0.25, 0.8, 0.25)),
         two("C_H", "C", "Capacitor, lying", False, [line((-0.25, -0.8), (-0.25, 0.8), w=0.4), line((0.25, -0.8), (0.25, 0.8), w=0.4)], (-0.25, -0.8, 0.25, 0.8)),
         two("CP_V", "C", "Capacitor with a plus side, pin 1, above", True, [box(-0.8, -0.4, 0.8, -0.15), line((-0.8, 0.25), (0.8, 0.25), w=0.4), line((-1.2, -0.9), (-0.7, -0.9)), line((-0.95, -1.15), (-0.95, -0.65))], (-0.8, -0.4, 0.8, 0.25)),
+        two("L_H", "L", "Choke, lying", False, [box(-1, -0.35, 1, 0.35), line((-1, -0.55), (1, -0.55), w=0.3)], (-1, -0.6, 1, 0.4)),
         two("F_H", "F", "Fuse, lying", False, [box(-1, -0.4, 1, 0.4), line((-1, 0), (1, 0))], (-1, -0.4, 1, 0.4)),
         two("D_H", "D", "Diode, lying: 2 is the anode, 1 the cathode (the ring)", False, [line((-0.6, 0), (0.6, 0)), *tip(0, 0)], (-0.6, -0.5, 0.6, 0.5), "2", "1", True),
-        two("D_V", "D", "Diode, standing: 1, the cathode (the ring), above", True, [line((0, -0.6), (0, 0.6)), shape((-0.45, 0.45), (0.45, 0.45), (0, -0.45), (-0.45, 0.45)), line((-0.45, -0.45), (0.45, -0.45))], (-0.5, -0.6, 0.5, 0.6), "1", "2", True),
+        Symbol("D_SOT23", "D", {1: ([line((0, -1), (0, 1)), shape((-0.45, 0.45), (0.45, 0.45), (0, -0.45), (-0.45, 0.45)), line((-0.45, -0.45), (0.45, -0.45))],
+                                    [Pin("3", "K", 0, -2, "t"), Pin("1", "A", 0, 2, "b"), Pin("2", "NC", -2, 0, "l", "no_connect")], (-0.5, -1, 0.5, 1))}, "Diode, SOT-23: 1 anode, 3 cathode, 2 not joined"),
         two("DS_H", "D", "Schottky diode, lying: 2 is the anode, 1 the cathode (the ring)", False, [line((-0.6, 0), (0.6, 0)), *tip(0, 0), line((0.45, -0.45), (0.65, -0.45), (0.65, -0.25)), line((0.45, 0.45), (0.25, 0.45), (0.25, 0.25))], (-0.6, -0.5, 0.65, 0.5), "2", "1", True),
         two("TVS_V", "D", "Clamp, both ways", True, [line((0, -1), (0, 1)), shape((-0.45, -0.85), (0.45, -0.85), (0, 0), (-0.45, -0.85)), shape((-0.45, 0.85), (0.45, 0.85), (0, 0), (-0.45, 0.85)), line((-0.6, 0.15), (-0.45, 0), (0.45, 0), (0.6, -0.15))], (-0.6, -1, 0.6, 1)),
         Symbol("LM317_TO220", "U", {1: ([box(-2.5, -1.5, 2.5, 1.5)], [Pin("3", "IN", -4, 0, "l", "power_in"), Pin("2", "OUT", 4, 0, "r", "power_out"), Pin("1", "ADJ", 0, 3, "b", "input")], (-2.5, -1.5, 2.5, 1.5))}, "Adjustable regulator, TO-220; the metal tab is OUT", names=True),
@@ -96,10 +105,10 @@ def symbols() -> dict[str, Symbol]:
                                          [Pin("1", "K", 0, -2, "t"), Pin("2", "A", 0, 2, "b"), Pin("3", "NC", -2, 0, "l")], (-0.7, -1, 0.7, 1))}, "Shunt reference; pin 3 floats or goes to the anode"),
         amplifier("TLV9302_U2", "Two amplifiers, SO-8; drawn with the minus input of unit A above", TLV9302, (True, False)),
         amplifier("TLV9302_U202", "Two amplifiers, SO-8; drawn with the minus input of unit B above", TLV9302, (False, True)),
-        amplifier("TLV7042", "Two comparators with open drains, VSSOP-8; drawn with the minus input of unit A above", TLV7042, (True, False)),
-        # MR is "passive": its sheet lets it stand open, held high by a resistor inside, and the rule check would call an input undriven.
-        Symbol("TPS3808_WSON6", "U", {1: ([box(-4, -4, 4, 4)], [Pin("1", "VDD", 0, -6, "t", "power_in"), Pin("2", "SENSE", -6, -2, "l", "input"), Pin("3", "CT", -6, 2, "l", "input"), Pin("4", "~{MR}", 6, 2, "r", "passive"),
+        amplifier("TLV7042", "Two comparators with open drains, VSSOP-8; drawn with the minus input of unit B above", TLV7042, (False, True)),
+        Symbol("TPS3808_WSON6", "U", {1: ([box(-4, -4, 4, 4)], [Pin("1", "VDD", 0, -6, "t", "power_in"), Pin("2", "SENSE", -6, -2, "l", "input"), Pin("3", "CT", -6, 2, "l", "input"), Pin("4", "~{MR}", 6, 2, "r", "input"),
                                                                 Pin("6", "~{RESET}", 6, -2, "r", "open_collector"), Pin("5", "GND", -1, 6, "b", "power_in"), Pin("7", "PAD", 1, 6, "b", "passive")], (-4, -4, 4, 4))}, "Supervisor with a delay, 2 x 2 mm WSON-6; not the SOT-23's pins", names=True),
+        pmos_lying("PMOS_SOT23", "P-channel switch, SOT-23: 1 gate, 2 source, 3 drain"),
         nmos("NMOS_TO220", "1", "2", "3", "N-channel transistor, TO-220; the metal tab is the drain"),
         plug("M8_PLUG", "J", M8, [("1", "1", -3), ("2", "2", -1), ("3", "3", 1), ("4", "4", 3)], (-3, -4, 1, 4)),
         Symbol("M8_UNIT", "J", {1: ([box(-3, -2, 3, 2), *[shape((-0.6 + dx, -0.6), (0.6 + dx, -0.6), (dx, 0.5), (-0.6 + dx, -0.6)) for dx in (-1.6,)], line((-2.2, 0.5), (-1, 0.5)), line((-1.6, -0.6), (-1.6, -1.3), (0, -1.3), (0, -2)), line((-1.6, 0.5), (-1.6, 1.3), (0, 1.3), (0, 2))],
@@ -107,7 +116,7 @@ def symbols() -> dict[str, Symbol]:
         plug("WIRES_2", "J", "Board plug for 2 wires", [("1", "1", -1), ("2", "2", 1)], (-1.5, -2, 1, 2)),
         plug("WIRES_3", "J", "Board plug for 3 wires", [("1", "1", -2), ("2", "2", 0), ("3", "3", 2)], (-1.5, -3, 1, 3)),
         plug("WIRES_4", "J", "Board plug for 4 wires", [("1", "1", -3), ("2", "2", -1), ("3", "3", 1), ("4", "4", 3)], (-1.5, -4, 1, 4)),
-        plug("LINK_2", "JP", "Pin row, 2 poles: the shunt joins 1-2", [("1", "1", -1), ("2", "2", 1)], (-1, -2, 1.5, 2), "l"),
+        plug("LINK_3", "JP", "Pin row, 3 poles: the shunt joins 1-2 or 2-3", [("1", "1", -2), ("2", "2", 0), ("3", "3", 2)], (-1, -3, 1.5, 3), "l"),
         Symbol("PAD", "TP", {1: ([circle(0, -1, 0.35)], [Pin("1", "1", 0, 0, "b")], (-0.35, -1.35, 0.35, -0.65))}, "Test pad", numbers=False),
         Symbol("PAD_H", "TP", {1: ([circle(1, 0, 0.35)], [Pin("1", "1", 0, 0, "l")], (0.65, -0.35, 1.35, 0.35))}, "Test pad", numbers=False),
         rail("VC"), rail("V5"), rail("LG", up=False),
@@ -146,18 +155,20 @@ def page_input(p: Page) -> None:
     p.put("D1", "DS_H", 28, 50)
     p.wire((30, 50), (32, 50))
     p.port("ND", 31, 50, "u")
-    p.put("R19", "R_H", 34, 50)
-    p.wire((36, 50), (41, 50))
-    p.wire((37, 50), (37, 53))
-    p.put("C1", "CP_V", 37, 55, ref_at=(-1.3, -0.45), value_at=(-1.3, 0.5), just="right")
-    p.rail("LG", 37, 57)
-    p.put("TP1", "PAD", 37, 50, ref_at=(-0.6, -2.8), value_at=(-0.6, -1.9), just="right")
-    p.wire((39, 50), (39, 47))
-    p.flag(39, 47)
-    p.wire((41, 38), (41, 60))
-    p.port("N2", 41, 38, "u")
+    p.put("L1", "L_H", 34, 50)
+    p.wire((36, 50), (37, 50))
+    p.put("R19", "R_H", 39, 50)
+    p.wire((41, 50), (45, 50))
+    p.wire((42, 50), (42, 53))
+    p.put("C1", "CP_V", 42, 55, ref_at=(-1.3, -0.45), value_at=(-1.3, 0.5), just="right")
+    p.rail("LG", 42, 57)
+    p.put("TP1", "PAD", 42, 50, ref_at=(-0.6, -2.8), value_at=(-0.6, -1.9), just="right")
+    p.wire((43.5, 50), (43.5, 47))
+    p.flag(43.5, 47)
+    p.wire((45, 38), (45, 60))
+    p.port("N2", 45, 38, "u")
     for half, y in (("A", 40), ("B", 60)):
-        p.wire((41, y), (46, y))
+        p.wire((45, y), (46, y))
         p.put("U11" if half == "A" else "U12", "LM317_TO220", 50, y, ref_at=(-2.5, -3), value_at=(-2.5, -2.1), just="left")
         p.wire((54, y), (62, y))
         p.name(f"N3{half}", 54.6, y)
@@ -168,7 +179,7 @@ def page_input(p: Page) -> None:
         p.wire((50, y + 3), (50, y + 5), (72, y + 5))
     p.wire((72, 40), (72, 65))
     p.wire((72, 52), (104, 52))
-    p.text("U11 and R21 are the circuit document's U1A and R1A, U12 and R22 its U1B and R1B.\nEach half: 1.25 V over 3.3 ohm, 0.38 A. Both: 0.76 A.\nTo test one half alone: measure over its resistor, TP2 or TP3 against TP4.\nTheir metal tabs are LIVE and are two different nets, N3A and N3B.", 10, 73.5)
+    p.text("U11 and R21 are the circuit document's U1A and R1A, U12 and R22 its U1B and R1B.\nEach half: 1.25 V over 3.3 ohm, 0.38 A. Both: 0.76 A.\nTo test one half alone: measure over its resistor, TP2 or TP3 against TP4.\nTheir metal tabs are LIVE and are two different nets, N3A and N3B.\nL1 takes the first edge of a surge, R19 and C1 the rest (section 5a).", 10, 73.5)
 
     p.block("Store; 5 V, fed ahead of limit 2", 85, 30, 158, 82)
     p.wire((88, 52), (88, 50))
@@ -211,6 +222,8 @@ def page_input(p: Page) -> None:
         p.put(t, "PAD", x, 92)
     p.flag(28, 92)
     p.rail("LG", 32, 92)
+    p.block("For the layout (the circuit's section 5a)", 69, 85, 158, 98)
+    p.text("Each 100 nF within 5 mm of its chip's supply pin.\nD2 and D5 within 20 mm of the plug, F1 between them counted.\nC1 within 10 mm of where the legs of U11 and U12 meet the board; those legs and their tracks at most 30 mm.\nL1 stands between the clamps and C1.", 72, 90, 1.4)
     p.text("LG is the lamp's ground. It is not joined to the housing:\nkeep it off the housing and off the M8 shells.", 36, 89.5, 1.3)
 
 
@@ -244,25 +257,14 @@ def page_trigger(p: Page) -> None:
     p.wire((52, 16), (57, 16), (57, 22), (59, 22))
     p.name("TH", 53, 16)
     p.put("U2", "TLV9302_U2", 62, 23, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
-    p.wire((65, 23), (75, 23))
-    p.name("EN", 66, 23)
+    p.wire((65, 23), (76, 23))
+    p.port("EN", 76, 23)
     p.wire((70, 23), (70, 22))
     p.put("TP9", "PAD", 70, 22)
     p.wire((55, 24), (55, 32), (60, 32))
     p.put("R10", "R_H", 62, 32)
     p.wire((64, 32), (68, 32), (68, 23))
-    p.put("R11", "R_H", 77, 23)
-    p.wire((79, 23), (92, 23))
-    p.port("REF", 92, 23)
-    p.wire((82, 23), (82, 25))
-    p.put("R12", "R_V", 82, 27)
-    p.rail("LG", 82, 29)
-    p.wire((90, 23), (90, 25))
-    p.put("C7", "C_V", 90, 27, ref_at=(1.1, -0.45), value_at=(1.1, 0.5))
-    p.rail("LG", 90, 29)
-    p.wire((87, 23), (87, 22))
-    p.put("TP10", "PAD", 87, 22)
-    p.text("REF is 0.327 V with EN high: each row's current is REF over 0.33 ohm, 0.95 A nominal.\nR10 gives the hysteresis. D4 keeps lamp current from going home through the trigger line.", 10, 36.5)
+    p.text("EN is high when the lamp is to be lit; it is the source of both rows' levels.\nR10 gives the hysteresis. D4 keeps lamp current from going home through the trigger line.", 10, 36.5)
 
     p.block("Hold-off: dark until 24 V was there for 300 ms, 180 to 420", 7, 45, 98, 82)
     p.port("ND", 11, 57, "l")
@@ -289,17 +291,32 @@ def page_trigger(p: Page) -> None:
     p.rail("V5", 29, 69)
     p.wire((51, 57), (57, 57))
     p.port("T2", 57, 57)
-    p.wire((51, 61), (57, 61))
-    p.port("MR", 57, 61)
-    p.text("ND is ahead of R19. RESET holds T2, the trigger, low. CT needs R20 for the 300 ms. MR rests high by a resistor inside U4.\nU4 has the pins of the 2 x 2 mm package, which are not those of the SOT-23.", 10, 76.5)
+    p.wire((51, 61), (63, 61), (63, 60))
+    p.rail("V5", 63, 60)
+    p.text("ND is ahead of L1 and R19. RESET holds T2, the trigger, low; nothing else does. CT needs R20 for the 300 ms. MR is not used.\nU4 has the pins of the 2 x 2 mm package, which are not those of the SOT-23.", 10, 76.5)
 
-    p.block("What pulls the lamp dark", 101, 45, 158, 82)
-    p.table(103, 51, [10, 21, 21], [
-        ["Net", "By", "Then"],
-        ["T2", "U4: supply not yet up", "the trigger is held off"],
-        ["T2", "U7, U207: marks, if fitted", "dark at once"],
-        ["MR", "U8, U208: marks, if fitted", "dark, and 300 ms more, by U4"]], 1.25)
-    p.text("Without the marks T2 and MR are only U4's, and the lamp works fully.\nWhether the marks are fitted is the lab owner's to decide.", 103, 60, 1.3)
+    p.block("The level, one for each row", 101, 45, 158, 98)
+    for row, y in ((1, 57), (2, 79)):
+        o = 0 if row == 1 else 200
+        p.port("EN", 104, y, "l")
+        p.wire((104, y), (106, y))
+        p.put(f"R{90 + o}", "R_H", 108, y)
+        p.wire((110, y), (118, y))
+        p.wire((114, y), (114, y - 1))
+        p.port(f"ON{row}", 114, y - 1, "u")
+        p.put(f"R{11 + o}", "R_H", 120, y)
+        p.wire((122, y), (143, y))
+        p.port("REF" if row == 1 else "REF2", 143, y)
+        p.wire((126, y), (126, y + 2))
+        p.put(f"R{12 + o}", "R_V", 126, y + 4)
+        p.rail("LG", 126, y + 6)
+        p.wire((131, y), (131, y - 1))
+        p.put("TP10" if row == 1 else "TP33", "PAD", 131, y - 1)
+        p.wire((137, y), (137, y + 2))
+        p.put(f"C{7 + o}", "C_V", 137, y + 4)
+        p.rail("LG", 137, y + 6)
+        p.text(f"R{90 + o} ONLY WITHOUT MARKS.\nBeside Q{7 + o} to Q{10 + o} it bridges\nthem: any unit lights, unchecked.", 103, y + 4, 1.4, bold=True)
+    p.text("REF and REF2: 0.327 V with EN high. A row's current is that over 0.33 ohm, 0.95 A nominal.\nR90 out and no marks fitted: dark.", 103, 92, 1.3)
     p.block("Supplies of the amplifiers", 101, 8, 158, 42)
     p.put("U2", "TLV9302_U2", 107, 20, unit=3)
     p.rail("V5", 107, 17.5)
@@ -319,7 +336,7 @@ def page_trigger(p: Page) -> None:
     p.rail("LG", 140, 33)
     p.wire((147, 32), (149, 32), (149, 36.5), (137, 36.5), (137, 31), (141, 31))
     p.name("SPARE", 143, 36.5)
-    p.text("C12 stands at U2, C13 at U4, C212 at U202.\nU202 drives row 2 and hangs on V52, behind JP2.\nIts second half is not used.", 103, 31, 1.3)
+    p.text("C12 stands at U2, C13 at U4, C212 at U202.\nU202 drives row 2 and hangs on V52, from JP2.\nIts second half is not used.", 103, 31, 1.3)
 
 
 def chain(p: Page, row: int) -> None:
@@ -374,7 +391,7 @@ def chain(p: Page, row: int) -> None:
         p.port("V52", 12, 62, "u")
     p.put(f"R{r(14)}", "R_V", 12, 64)
     p.wire((12, 66), (12, 67), (19, 67))
-    p.port("REF", 19, 55, "l")
+    p.port("REF" if row == 1 else "REF2", 19, 55, "l")
     p.wire((19, 55), (22, 55))
     # plugs on the board
     p.block("Plugs on the board, for the wires to the housing's wall", 70, 8, 158, 34)
@@ -420,26 +437,37 @@ def page_row2(p: Page) -> None:
     p.block("Row 2: as row 1, its parts numbered + 200", 7, 8, 67, 76)
     chain(p, 2)
     p.text("J4 to J6 are fitted with the units of row 2.\nQ201 stands on the housing's wall. Its metal tab is LIVE: LD2.", 10, 79.5)
-    p.block("Link JP2: row 2 and its marks, on or off together", 70, 59, 158, 97)
-    p.put("JP2", "LINK_2", 82, 70, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
+    p.block("Link JP2: row 2 in use or not", 70, 59, 158, 97)
+    p.put("JP2", "LINK_3", 82, 71, ref_at=(-1, -4.4), value_at=(-1, -3.5), just="left")
     p.wire((79.5, 69), (77, 69), (77, 68))
     p.rail("V5", 77, 68)
-    p.wire((79.5, 71), (77, 71), (77, 74), (84, 74))
-    p.port("V52", 84, 74)
-    p.flag(81, 73)
-    p.wire((81, 73), (81, 74))
-    p.table(94, 65, [10, 46], [
+    p.wire((79.5, 73), (78, 73), (78, 74))
+    p.rail("LG", 78, 74)
+    p.wire((79.5, 71), (74, 71), (74, 79), (97, 79))
+    p.port("V52", 97, 79)
+    p.wire((78, 79), (78, 78.5))
+    p.flag(78, 78.5)
+    p.wire((84, 79), (84, 81))
+    p.put("U210", "LM4040_SOT23", 84, 83)
+    p.wire((82, 83), (81, 83), (81, 86), (84, 86), (84, 85))
+    p.rail("LG", 84, 86)
+    p.wire((94, 79), (94, 81))
+    p.put("R220", "R_V", 94, 83)
+    p.rail("LG", 94, 85)
+    p.table(104, 65, [15, 36], [
         ["Shunt", "What row 2 does"],
-        ["parked", "DEFAULT. U202 has no supply: row 2 is dark, its marks are not asked,\nrow 1 is not disturbed"],
-        ["on", "Row 2 lights with row 1. With the marks fitted, a wrong mark in\neither row makes both dark"]], 1.25)
-    p.text("NOT ALLOWED: JP2 on, marks fitted for row 1 only. Row 2 would light without a check.", 94, 78, 1.4, bold=True)
+        ["2-3, to LG", "DEFAULT. U202 has no supply: row 2 is dark"],
+        ["1-2, to V5", "Row 2 lights with row 1"],
+        ["none", "dark: U210 and R220 hold V52 between 0 and 5 V"]], 1.25)
+    p.text("Row 2's marks are asked only with the shunt on 1-2. A wrong\nmark darkens its own row, not the other.\nU210 and R220 are always fitted.", 104, 77, 1.3)
 
 
-def way(p: Page, y: float, row: int, n: int, first: int, title: str, out: str, letter: str) -> None:
-    """Section 8b: one way to dark: the marks' voltage against a window of its own, by the two comparators of one chip."""
+def way(p: Page, y: float, row: int, n: int, first: bool, title: str) -> None:
+    """Section 8b: one way: the marks' voltage against its own two levels, by the two comparators of one chip, each with its own switch."""
     o = 0 if row == 1 else 200
     r_in, cap, diode, chip, own = (83, 9, 7, 7, 14) if first else (94, 11, 8, 8, 15)
-    top = 84 if first else 95
+    top, switches = (84, ((7, 88, 89), (9, 101, 102))) if first else (95, ((8, 99, 100), (10, 103, 104)))
+    letter = "T" if first else "R"
     mi, mh, ml = f"MI{letter}{row}", f"MH{letter}{row}", f"ML{letter}{row}"
 
     def five(x, yy):
@@ -448,7 +476,7 @@ def way(p: Page, y: float, row: int, n: int, first: int, title: str, out: str, l
         else:
             p.port("V52", x, yy, "u")
 
-    p.block(title, 7, y - 11, 106, y + 21)
+    p.block(title, 7, y - 11, 114, y + 21)
     p.port(f"S{1 if row == 1 else 4}_4", 13, y, "l")
     p.put(f"R{r_in + o}", "R_H", 15, y)
     p.wire((17, y), (51, y))
@@ -457,43 +485,47 @@ def way(p: Page, y: float, row: int, n: int, first: int, title: str, out: str, l
     p.put(f"C{cap + o}", "C_V", 26, y + 4)
     p.rail("LG", 26, y + 6)
     p.wire((34, y), (34, y - 1))
-    p.put(f"D{diode + o}", "D_V", 34, y - 3)
+    p.put(f"D{diode + o}", "D_SOT23", 34, y - 3)
+    p.open(32, y - 3)
     five(34, y - 5)
     p.wire((44, y), (44, y + 12), (51, y + 12))
-    for unit, dy, net, side in ((1, 1, mh, 1), (2, 13, ml, 1)):
-        p.port(net, 50, y + dy + side, "l")
-        p.wire((50, y + dy + side), (51, y + dy + side))
-        p.put(f"U{chip + o}", "TLV7042", 54, y + dy, unit=unit, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
-        p.wire((57, y + dy), (63, y + dy))
-    p.wire((63, y + 1), (63, y + 13))
-    p.wire((63, y + 7), (65, y + 7))
-    p.port(out, 65, y + 7)
-    five(80, y - 5)
-    p.put(f"R{top + o}", "R_V", 80, y - 3)
-    p.wire((80, y - 1), (80, y))
-    p.wire((80, y), (80, y + 1))
-    p.put(f"R{top + 1 + o}", "R_V", 80, y + 3)
-    p.wire((80, y + 5), (80, y + 6))
-    p.wire((80, y + 6), (80, y + 7))
-    p.put(f"R{top + 2 + o}", "R_V", 80, y + 9)
-    p.rail("LG", 80, y + 11)
-    for yy, net, k in ((y, mh, 0), (y + 6, ml, 1)):
-        p.port(net, 78, yy, "l")
-        p.wire((78, yy), (80, yy), (82, yy))
-        p.put(f"TP{n + k}", "PAD_H", 82, yy, ref_at=(1.9, 0), value_at=(1.9, 0), just="left", value="")
-    p.put(f"U{chip + o}", "TLV7042", 91, y + 1, unit=3)
-    five(91, y - 1.5)
-    p.rail("LG", 91, y + 3.5)
-    p.put(f"C{own + o}", "C_V", 100, y + 1)
-    five(100, y - 1)
-    p.rail("LG", 100, y + 3)
+    for unit, dy, net, (q, r_out, r_up) in ((1, 1, mh, switches[0]), (2, 13, ml, switches[1])):
+        yy = y + dy
+        p.port(net, 50, yy + 1, "l")
+        p.wire((50, yy + 1), (51, yy + 1))
+        p.put(f"U{chip + o}", "TLV7042", 54, yy, unit=unit, ref_at=(-1, -3.4), value_at=(-1, -2.5), just="left")
+        p.wire((57, yy), (59, yy))
+        p.put(f"R{r_out + o}", "R_H", 61, yy)
+        p.wire((63, yy), (79, yy))
+        p.wire((67, yy), (67, yy - 1))
+        p.put(f"R{r_up + o}", "R_V", 67, yy - 3)
+        p.rail("V5", 67, yy - 5)
+        p.wire((74, yy), (74, yy - 1))
+        p.put(f"TP{n + unit - 1}", "PAD", 74, yy - 1, value="")
+        p.port(f"GQ{q + o}", 79, yy)
+    for x, a, net in ((92, top, mh), (104, top + 2, ml)):
+        five(x, y - 5)
+        p.put(f"R{a + o}", "R_V", x, y - 3)
+        p.wire((x, y - 1), (x, y))
+        p.wire((x, y), (x, y + 1))
+        p.port(net, x - 1, y, "l")
+        p.wire((x - 1, y), (x, y))
+        p.put(f"R{a + 1 + o}", "R_V", x, y + 3)
+        p.rail("LG", x, y + 5)
+    p.put(f"U{chip + o}", "TLV7042", 92, y + 14, unit=3)
+    five(92, y + 11.5)
+    p.rail("LG", 92, y + 16.5)
+    p.put(f"C{own + o}", "C_V", 104, y + 14)
+    five(104, y + 12)
+    p.rail("LG", 104, y + 16)
 
 
 def page_marks(p: Page, row: int) -> None:
-    o, sock, pads = (0, 1, 25) if row == 1 else (200, 4, 29)
-    way(p, 19, row, pads, True, f"Row {row}, first way: pulls T2 low, dark at once. NOT FITTED", "T2", "T")
-    way(p, 53, row, pads + 2, False, f"Row {row}, second way: pulls MR low, dark and 300 ms more. NOT FITTED", "MR", "R")
-    p.block(f"Row {row}: the current through its three marks. NOT FITTED", 7, 76, 106, 98)
+    o, sock, pads, ref = (0, 1, 25, "TP10") if row == 1 else (200, 4, 29, "TP33")
+    q7, q8, q9, q10, r90 = (f"{a}{n + o}" for a, n in (("Q", 7), ("Q", 8), ("Q", 9), ("Q", 10), ("R", 90)))
+    way(p, 19, row, pads, True, f"Row {row}, way 1. FITTED ONLY WITH THE MARKS")
+    way(p, 53, row, pads + 2, False, f"Row {row}, way 2. FITTED ONLY WITH THE MARKS")
+    p.block(f"Row {row}: the current through its three marks", 7, 76, 60, 98)
     if row == 1:
         p.rail("V5", 14, 84)
     else:
@@ -507,16 +539,29 @@ def page_marks(p: Page, row: int) -> None:
     p.put(f"R{82 + o}", "R_H", 22, 89)
     p.wire((24, 89), (27, 89))
     p.port(f"S{sock}_4", 27, 89)
-    p.text(f"From S{sock}_4 through mark 1, R{91 + o}, mark 2, R{92 + o}, mark 3 and R{93 + o} to LG (page \"Row {row}\").\nA mark is 1 kohm, 1 %, across pins 3 and 4, in a short M8 piece glued to the unit's own plug.", 38, 88, 1.3)
-    p.block("What the marks say", 109, 8, 158, 40)
-    p.table(111, 14, [22, 11, 12], [
-        [f"On row {row}'s sockets", "Marks", "Lamp"],
+    p.text(f"From S{sock}_4 through mark 1, R{91 + o}, mark 2,\nR{92 + o}, mark 3 and R{93 + o} to LG\n(page \"Row {row}\"). A mark is 1 kohm, 1 %, 0.6 W,\nacross pins 3 and 4, in a short M8 piece\nglued to the unit's own plug.", 34, 86, 1.25)
+    p.block(f"Four switches in series, in place of {r90}", 63, 76, 114, 98)
+    p.port("EN", 68, 85, "l")
+    p.wire((68, 85), (70, 85))
+    for k, q in enumerate((q7, q9, q8, q10)):
+        x = 72 + 10 * k
+        p.put(q, "PMOS_SOT23", x, 85, ref_at=(0, -2.9), value_at=(0, -2.0))
+        p.port(f"G{q}", x, 88, "d")
+        p.wire((x + 2, 85), (x + (8 if k < 3 else 4), 85))
+    p.port(f"ON{row}", 106, 85)
+    p.text(f"{r90} MUST BE OUT when these are fitted: it bridges all four.", 65, 95.5, 1.4, bold=True)
+    p.block("What the marks say", 117, 8, 158, 36)
+    p.table(119, 14, [18, 9, 10], [
+        [f"On row {row}'s sockets", "Marks", "Row"],
         ["three marks of 1 kohm", "0.50 V", "lit"],
-        ["a mark missing, open, 47 kohm", "0.94 V up", "dark"],
-        ["a mark shorted", "0.40 V", "dark"]], 1.25)
-    p.text(f"The window: 0.451 to 0.583 V, twice, each with its own resistors.\nThe two ways share only the marks, their current and 5 V.\nVoltages: the circuit's document, 8b.", 111, 23, 1.25)
-    p.block("A way that is dead does not show", 109, 42, 158, 98)
-    p.text(f"One lost part never silences both ways. But the lamp then\nlights as before, checked by one way only. So, when built\nand once a year, right marks in, lamp lit steadily:\n\n1. Measure TP{pads}, TP{pads + 2}: 0.58 V. TP{pads + 1}, TP{pads + 3}: 0.45 V.\n   (This finds an open R{85 + o} or R{96 + o}; step 2 does not.)\n2. Touch TP{pads}, then TP{pads + 2}, to LG: dark each time.\n   Touch TP{pads + 1}, then TP{pads + 3}, to 5 V: dark each time.\n3. A plug with a wrong mark in each place: dark.\n\nFit all parts of this page and R{91 + o} to R{93 + o}, or none.", 111, 49, 1.35)
+        ["one missing, open, 47 kohm", "0.94 V up", "dark"],
+        ["one shorted", "0.40 V", "dark"]], 1.25)
+    p.text(f"Each way asks: under 0.587 V? over 0.445 V?\nEach yes pulls the gate of its own switch low.\nA dead, missing or unfed part says nothing: dark.\n(The circuit's document, 8b)", 119, 24, 1.25)
+    p.block("The test at fitting", 117, 39, 158, 98)
+    use = "" if row == 1 else " JP2 on 1-2."
+    p.text(f"After any work on the lamp, and once a year. Meter of\n10 Mohm or more.{use} 24 V off for each change of a plug;\nthen 24 V on, trigger held on:\n\n1. Three right marks: TP{pads} to TP{pads + 3} under 0.5 V,\n    row lit.\n2. Each unit pulled in turn: TP{pads} AND TP{pads + 2} over\n    4 V, and {ref} at 0 V.\n3. In each place a plug with pins 3 and 4 shorted:\n    TP{pads + 1} AND TP{pads + 3} over 4 V, {ref} at 0 V.\n    A plug with 47 kohm there: as in 2.\n4. Right marks and units again, row lit. Touch each of\n    TP{pads} to TP{pads + 3} to 5 V, one by one: dark, four times.", 119, 45, 1.35)
+    p.text(f"{r90} LEFT IN shows here:\n{ref} at 0.33 V in step 2 or 3,\nor the row stays lit in step 4.", 119, 63, 1.5, bold=True)
+    p.text(f"Not by the light in steps 2 and 3: the units stand in\nseries, so with one pulled the row is dark anyway.\n\nFit all parts of this page and R{91 + o} to R{93 + o},\nor none. With none, {r90} is fitted.", 119, 69, 1.35)
 
 
 def page_marks1(p: Page) -> None:
@@ -532,16 +577,14 @@ def page_root(p: Page, pages: list[Page]) -> None:
         p.sheet(q, 10 + 25 * k, 13, 21, 7)
     p.text("The lamp's 24 V goes through limit 2 into a store. Two drivers let the store's current through up to two rows of three units, for as long as the trigger is on.\nEverything that lights the units has come through limit 2, so limit 2 bounds the average light. No page has a program or a setting from outside.", 10, 24.5, 1.5)
     p.block("What is fitted, and what the link does", 8, 31, 84, 68)
-    y = p.table(10, 36, [15, 14, 43], [
-        ["Marks' parts", "JP2, row 2", "The lamp"],
-        ["none (DEFAULT)", "parked (DEFAULT)", "row 1 works; nothing checks the units"],
-        ["none", "on", "both rows work; nothing checks the units"],
-        ["row 1, all", "parked", "row 1 lights only with its three right marks"],
-        ["both rows, all", "parked", "the same; row 2's marks are not asked"],
-        ["both rows, all", "on", "lights only with six right marks"],
-        ["row 1 only", "on", "NOT ALLOWED: row 2 lights without a check"],
-        ["some of a row's", "any", "NOT ALLOWED: U7 and U8 missing lights without a check"]], 1.25)
-    p.text("A row's marks: U7, U8, C9, C11, C14, C15, D7, D8, R80 to R86, R91 to R97; row 2: + 200.\nA half-fitted set does not always show by itself: README.md, \"States of the board\".\nWhether the marks are built, and row 2, is the lab owner's to decide.", 10, 50, 1.4)
+    p.table(10, 36, [11, 20, 17, 11, 13], [
+        ["Variant", "Marks' parts", "R90, R290", "JP2", "Lights"],
+        ["default", "none", "both in", "2-3", "row 1, not checked"],
+        ["marks", "row 1", "BOTH OUT", "2-3", "row 1, checked"],
+        ["row 2", "none", "both in", "1-2", "both, not checked"],
+        ["both", "rows 1 and 2", "BOTH OUT", "1-2", "both, checked"]], 1.25)
+    p.text("NEVER R90 WITH Q7 TO Q10, NEVER R290 WITH Q207 TO Q210:\nit bridges them, and any unit lights without a check.", 10, 48.5, 1.6, bold=True)
+    p.text("The variants are columns of parts.csv. This drawing crosses out what the default leaves out.\nA row's marks: U7, U8, Q7 to Q10, C9, C11, C14, C15, D7, D8, R80 to R89, R91 to R104; row 2: + 200.\nWhether the marks are built, and row 2, is the lab owner's to decide.", 10, 55, 1.4)
     p.block("On the housing's wall, not on the board", 87, 31, 158, 68)
     p.table(89, 36.5, [14, 27, 26], [
         ["Part", "How it is joined", "Metal"],
@@ -556,32 +599,46 @@ def page_root(p: Page, pages: list[Page]) -> None:
     p.block("Text for the silkscreen", 8, 71, 84, 97)
     p.text("At J8:  24 V, BEHAVIOR LAMP", 11, 76, 1.8, bold=True)
     p.text("At J11 to J16:  BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX", 11, 79.5, 1.8, bold=True)
-    p.text("At JP2:  open ROW 2 OFF    closed ROW 2 ON\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test pad:  its net's name", 11, 83.5, 1.5)
+    p.text("At R90:  R90: NO MARKS ONLY. MARKS: TAKE OUT        At R290:  R290: NO MARKS ONLY. MARKS: TAKE OUT\nAt JP2:  1-2 ROW 2 ON    2-3 ROW 2 OFF\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test pad:  its net's name", 11, 83.5, 1.5)
     p.block("Test pads", 87, 71, 158, 97)
     p.table(89, 76, [17, 50], [
         ["Pad", "What it shows"],
         ["TP2, TP3 to TP4", "1.25 V over R21, over R22: each half of limit 2 alone"],
         ["TP1, TP4, TP5", "24 V behind D1 and R19, the store VC, 5 V"],
         ["TP6, TP7", "LG, the lamp's ground"],
-        ["TP8, TP9, TP10", "trigger as it comes, EN, REF"],
+        ["TP8, TP9; TP10, TP33", "trigger as it comes, EN; REF and REF2, the rows' levels"],
         ["TP11, TP12", "each row's current: 0.33 V at 1 A"],
         ["TP13 to TP24", "pins 3 and 4 of each socket"],
-        ["TP25 to TP32", "the ends of the marks' windows: 0.58 and 0.45 V, if fitted"]], 1.3)
+        ["TP25 to TP32", "gates of Q7, Q9, Q8, Q10, Q207, Q209, Q208, Q210, if fitted"]], 1.3)
 
 
-PAGES = [("lamp-driver.kicad_sch", "Overview", None), ("input.kicad_sch", "Input, limit 2, store and 5 V", page_input), ("trigger.kicad_sch", "Trigger and hold-off", page_trigger),
+PAGES = [("lamp-driver.kicad_sch", "Overview", None), ("input.kicad_sch", "Input, limit 2, store and 5 V", page_input), ("trigger.kicad_sch", "Trigger, hold-off, levels", page_trigger),
          ("row1.kicad_sch", "Row 1", page_row1), ("row2.kicad_sch", "Row 2", page_row2), ("marks1.kicad_sch", "Marks, row 1", page_marks1),
          ("marks2.kicad_sch", "Marks, row 2", page_marks2)]
 
 
+VARIANTS = ("default", "marks", "row2", "both")  # columns of parts.csv: what is fitted in each
+LINKS = {"R90": ("Q7", "Q9", "Q8", "Q10"), "R290": ("Q207", "Q209", "Q208", "Q210")}
+
+
 def read_parts() -> dict[str, dict[str, str]]:
     with (HERE / "parts.csv").open(newline="") as f:
-        return {row["ref"]: row for row in csv.DictReader(f)}
+        parts = {row["ref"]: row for row in csv.DictReader(f)}
+    for row in parts.values():
+        row["fitted"] = row[VARIANTS[0]]
+        row["fitted_in"] = ", ".join(v for v in VARIANTS if row[v] == "yes")
+    return parts
+
+
+def bridged(parts: dict[str, dict[str, str]]) -> list[str]:
+    """WELFARE: R90 beside Q7 to Q10 (R290 beside Q207 to Q210) bridges the marks. No variant may fit both."""
+    return [f"variant {v}: {link} is fitted beside {q}: it bridges the marks" for v in VARIANTS for link, qs in LINKS.items() for q in qs if parts[link][v] == parts[q][v] == "yes"]
 
 
 def draw(parts: dict[str, dict[str, str]] | None = None) -> tuple[dict[str, str], list[str]]:
     """The project's files by name, and what overlaps or is missing in the drawing."""
     parts = read_parts() if parts is None else parts
+    assert not bridged(parts), "; ".join(bridged(parts))  # nothing is drawn from such a table
     known, root = symbols(), uid("root")
     pages = [Page(f, t, k, known, parts, PROJECT, root, PROJECT) for k, (f, t, _) in enumerate(PAGES, 1)]
     for page, (_, _, how) in zip(pages[1:], PAGES[1:]):

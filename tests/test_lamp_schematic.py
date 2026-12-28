@@ -28,22 +28,28 @@ needs_kicad = pytest.mark.skipif(KICAD is None, reason="kicad-cli is not install
 
 VALUES = """
 F1 2 A | D1 B2100 | D2 D5 5.0SMDJ36CAS | D3 SMBJ36CA | D4 MMSD4148 | C1 330 µF | C2 1000 µF | U1A U1B LM317B | R1A R1B 3.3 Ω
-R2 R202 8.2 Ω | R3 R203 0.33 Ω | R4 R24 1.3 kΩ | R5 10 kΩ | R6 39 kΩ | R7 26.1 kΩ | R8 100 kΩ | R9 14.3 kΩ | R10 560 kΩ | R11 14.3 kΩ | R12 1 kΩ
-R13 R213 1 kΩ | R14 R214 330 kΩ | R15 R215 100 Ω | R16 R216 100 kΩ | R17 430 kΩ | R18 10 kΩ | R19 2 Ω | R20 100 kΩ
-C3 C12 C13 C212 100 nF | C4 100 pF | C6 1 nF | C5 C205 2.2 nF | C7 10 nF | U2 U202 TLV9302 | U3 U9 LM4040, 5.0 V | U4 TPS3808G01 | Q1 Q201 IRL540N
-R80 R280 10 kΩ | R81 R281 2.49 kΩ | R82 R282 1 kΩ | R83 R94 R283 R294 100 kΩ | R84 R95 R284 R295 100 kΩ | R85 R96 R285 R296 3.01 kΩ | R86 R97 R286 R297 10.2 kΩ
+R2 R202 8.2 Ω | R3 R203 0.33 Ω | R4 R24 1.3 kΩ | R5 10 kΩ | R6 39 kΩ | R7 26.1 kΩ | R8 100 kΩ | R9 14.3 kΩ | R10 560 kΩ | R11 R211 14.3 kΩ | R12 R212 1 kΩ
+R13 R213 1 kΩ | R14 R214 330 kΩ | R15 R215 100 Ω | R16 R216 100 kΩ | R17 430 kΩ | R18 10 kΩ | R19 2 Ω | R20 100 kΩ | R90 R290 0 Ω | R220 10 kΩ | L1 10 µH
+C3 C12 C13 C212 100 nF | C4 100 pF | C6 1 nF | C5 C205 2.2 nF | C7 C207 10 nF | U2 U202 TLV9302 | U3 U9 U210 LM4040, 5.0 V | U4 TPS3808G01 | Q1 Q201 IRL540N
+R80 R280 10 kΩ | R81 R281 2.49 kΩ | R82 R282 1 kΩ | R83 R94 R283 R294 100 kΩ | R84 R86 R95 R97 R284 R286 R295 R297 100 kΩ | R85 R96 R285 R296 13.3 kΩ | R87 R98 R287 R298 9.76 kΩ
+R88 R99 R101 R103 R288 R299 R301 R303 1 kΩ | R89 R100 R102 R104 R289 R300 R302 R304 1 MΩ | Q7 Q8 Q9 Q10 Q207 Q208 Q209 Q210 BSS84 | D7 D8 D207 D208 BAS116
 R91 R92 R93 R291 R292 R293 0 Ω | C9 C11 C209 C211 1 nF | C14 C15 C214 C215 100 nF | U7 U8 U207 U208 TLV7042
 """
-# The document names no type for these; the notes say why this one.
-VALUES_ELSEWHERE = "D7 D8 D207 D208 MMSD4148"
 BOUGHT = {"U1A": "LM317BTG", "R1A": "ERJ-1TRQF3R3U", "R2": "HS258R2J", "R3": "CRM2512-FX-R330ELF", "Q1": "IRL540NPBF", "U2": "TLV9302IDR", "U3": "LM4040D50IDBZR", "U4": "TPS3808G01QDRVRQ1",
           "D1": "B2100-13-F", "D2": "5.0SMDJ36CAS", "D5": "5.0SMDJ36CAS", "R19": "AC05000002008JAC00", "D3": "SMBJ36CA", "D4": "MMSD4148T1G", "F1": "0451002.MRL", "C2": "UHE1J102MHD", "C1": "UHE1J331MHD", "R4": "CRCW25121K30FKEG", "R24": "CRCW25121K30FKEG", "U9": "LM4040D50IDBZR",
-          "J7": "219A-04MAF", "J1": "219A-04FAR", "U7": "TLV7042DGKR", "U8": "TLV7042DGKR", "U207": "TLV7042DGKR", "U208": "TLV7042DGKR"}
-UNDER_36_V = {"U3": "it makes the 5 V rail itself, behind R4 and R24 (2.6 kohm)", "U9": "as U3, beside it", "U4": "7 V at most: its supply is that rail, its SENSE is behind R17 (430 kohm)",
+          "J7": "219A-04MAF", "J1": "219A-04FAR", "U7": "TLV7042DGKR", "U8": "TLV7042DGKR", "U207": "TLV7042DGKR", "U208": "TLV7042DGKR",
+          "L1": "SRR1260-100M", "U210": "LM4040D50IDBZR", "R81": "CRCW12062K49FKEA", "R281": "CRCW12062K49FKEA", "R82": "CRCW12061K00FKEA", "R282": "CRCW12061K00FKEA",
+          **{f"Q{n + k}": "BSS84LT1G" for k in (0, 200) for n in (7, 8, 9, 10)}, **{f"D{n + k}": "BAS116LT1G" for k in (0, 200) for n in (7, 8)}}
+UNDER_36_V = {"U3": "it makes the 5 V rail itself, behind R4 and R24 (2.6 kohm)", "U9": "as U3, beside it", "U210": "as U3, on row 2's 5 V", "U4": "7 V at most: its supply is that rail, its SENSE is behind R17 (430 kohm)",
               **{u: "7 V at most: its supply is the 5 V rail, its input is behind 100 kohm with a diode to its supply" for u in ("U7", "U8", "U207", "U208")},
               "R19": "2 ohm in series: 0.9 A put 1.8 V over it; only a surge of under a millisecond puts more"}
+NO_VOLTS = {"L1"}  # its sheet states none; the README says so
 ON_THE_WALL = {"J1", "J2", "J3", "J4", "J5", "J6", "J7", "R2", "R202"}
-MARKS = {f"{r[0]}{int(r[1:]) + k}" for k in (0, 200) for r in "U7 U8 C9 C11 C14 C15 D7 D8 R80 R81 R82 R83 R84 R85 R86 R91 R92 R93 R94 R95 R96 R97".split()}
+MARKS1 = {"U7", "U8", "Q7", "Q8", "Q9", "Q10", "C9", "C11", "C14", "C15", "D7", "D8", *(f"R{n}" for n in range(80, 105) if n != 90)}
+MARKS2 = {f"{r[0]}{int(r[1:]) + 200}" for r in MARKS1}
+MARKS, ROW2_UNITS = MARKS1 | MARKS2, {"J4", "J5", "J6"}
+LINKS = {"R90": {"Q7", "Q8", "Q9", "Q10"}, "R290": {"Q207", "Q208", "Q209", "Q210"}}  # each link bridges these switches
+LEFT_OUT = {"default": MARKS | ROW2_UNITS, "marks": MARKS2 | ROW2_UNITS | {"R90", "R290"}, "row2": MARKS, "both": {"R90", "R290"}}  # by hand: what each variant does not fit
 WAIVED: dict[str, str] = {}  # the rule check's kinds that are let through, with the reason; none is
 
 
@@ -139,7 +145,7 @@ def export(folder: Path, out: Path) -> tuple[dict[str, set[str]], dict[str, dict
 def same_either_way(nets: dict[str, set[str]], said: dict[str, str]) -> dict[str, set[str]]:
     """A resistor, a plain capacitor, a fuse and a clamp may stand either way round: give each its ends as the list has them."""
     swap = {}
-    for ref in {p.split(".")[0] for p in said if re.match(r"(R|C|F1|D2|D3|D5)", p)} - {"C1", "C2"}:
+    for ref in {p.split(".")[0] for p in said if re.match(r"(R|C|L1|F1|D2|D3|D5)", p)} - {"C1", "C2"}:
         a, b = f"{ref}.1", f"{ref}.2"
         near = {p: pins - {a, b} for pins in nets.values() for p in pins & {a, b}}
         if len(near) == 2:
@@ -223,7 +229,7 @@ def test_pins_have_the_functions_of_their_sheets(drawing):
     for pin, f in FUNCTIONS.items():
         ref, number = pin.split(".")
         shown = re.sub(r"_\d+$", "", drawing[2][pin]).replace("~{", "").replace("}", "")
-        if ref in ("J8", "C1", "C2", "D1", "D4", "D7", "D8", "D207", "D208"):  # numbered pins: what the numbers mean is their symbol's shape, looked at by eye
+        if ref in ("J8", "C1", "C2", "D1", "D4"):  # numbered pins: what the numbers mean is their symbol's shape, looked at by eye
             assert shown == number and same.get(f, number) == number
         elif shown != f:
             wrong[pin] = (f, shown)
@@ -245,7 +251,7 @@ def test_what_stays_open_is_joined_to_nothing(drawing):
 @needs_kicad
 def test_every_value_is_the_documents(drawing):
     drawn = {r: p["value"] for r, p in drawing[1].items()}
-    want = {NAMES.get(r, r): v for r, v in (by_ref(VALUES) | by_ref(VALUES_ELSEWHERE)).items()}
+    want = {NAMES.get(r, r): v for r, v in by_ref(VALUES).items()}
     assert {r: (v, drawn.get(r)) for r, v in want.items() if drawn.get(r) != v} == {}
     assert {r for r in drawn if r not in want and not re.match(r"(J|JP|TP)\d", r)} == set(), "parts whose value nobody wrote down by hand"
     assert {r: drawing[1][NAMES.get(r, r)]["Manufacturer Part Number"] for r in BOUGHT} == BOUGHT
@@ -257,14 +263,15 @@ def test_every_part_can_be_bought_placed_and_stands_36_volts(drawing):
     for ref, p in parts.items():
         if ref.startswith("TP"):  # a pad of copper: nothing to buy, nothing to break down
             continue
-        wrong += [f"{ref}: no {k}" for k in ("Manufacturer", "Manufacturer Part Number", "DigiKey Part Number", "Stands V") if not p.get(k)]
+        wrong += [f"{ref}: no {k}" for k in ("Manufacturer", "Manufacturer Part Number", "DigiKey Part Number", "Stands V") if not p.get(k) and not (k == "Stands V" and ref in NO_VOLTS)]
         if p.get("DigiKey Number Read There") not in ("yes", "no"):  # "no": written by DigiKey's pattern; the README lists them
             wrong.append(f"{ref}: nobody says whether its DigiKey number was read")
         if bool(p["footprint"]) == (ref in ON_THE_WALL):
             wrong.append(f"{ref}: its footprint is {p['footprint']!r}")
-        if float(p["Stands V"] or 0) < 36 and ref not in UNDER_36_V:
+        if ref not in NO_VOLTS and float(p["Stands V"] or 0) < 36 and ref not in UNDER_36_V:
             wrong.append(f"{ref} stands {p['Stands V']} V")
     assert wrong == []
+    assert not any(parts[r].get("Stands V") for r in NO_VOLTS)
     assert all(float(parts[r]["Stands V"]) < 36 for r in UNDER_36_V), "an exception that is none any more"
 
 
@@ -305,21 +312,38 @@ def left_floating(drawing, left_out: set[str], shunts: dict[str, str]) -> list[s
     return sorted(loose)
 
 
+def fitted_wrong(rows: dict[str, dict[str, str]]) -> list[str]:
+    """WELFARE. R90 beside Q7 to Q10, or R290 beside Q207 to Q210, bridges the marks: any unit lights, unchecked. Also: what the hand's variants say."""
+    out = []
+    for variant, left_out in LEFT_OUT.items():
+        here = {r for r, row in rows.items() if row[variant] == "yes"}
+        out += [f"{variant}: {link} beside {q}" for link, qs in LINKS.items() if link in here for q in sorted(qs & here)]
+        out += [f"{variant}: {r} is {'fitted' if r in here else 'left out'}" for r in sorted((set(rows) - here) ^ left_out)]
+    return out
+
+
+def test_no_variant_bridges_the_marks():
+    rows = table()
+    assert all(row[v] in ("yes", "no") for row in rows.values() for v in LEFT_OUT)
+    assert fitted_wrong(rows) == []
+
+
 @needs_kicad
-def test_the_board_is_whole_with_the_marks_and_without(drawing):
+def test_the_board_is_whole_in_each_variant(drawing):
     nets, parts, _ = drawing
-    units, row2 = {"J4", "J5", "J6"}, {r for r in MARKS if int(r[1:]) >= 200}
-    assert {r for r, p in parts.items() if "dnp" in p["flags"]} == MARKS | units, "what is not fitted by default"
-    assert {r for r, row in table().items() if row["check"] == "marks"} == MARKS and {row["check"] for row in table().values()} == {"", "marks"}
-    for out in (MARKS, row2, set()):
-        for jp2 in ("1-2", "2-2"):  # 2-2: no shunt
-            # Without the marks MR is held by the resistor inside U4 and by nothing else: its sheet allows it.
-            assert left_floating(drawing, units | out, {"JP2": jp2}) == (["U4.4"] if out == MARKS else []), (len(out), jp2)
-    assert left_floating(drawing, units | {"R94", "C11", "D8"}, {"JP2": "1-2"}) == ["U8.2", "U8.5"], "this test sees a loose input"
+    assert {r for r, p in parts.items() if "dnp" in p["flags"]} == LEFT_OUT["default"], "the drawing crosses out what the default leaves out"
     net = {p: pins for pins in nets.values() for p in pins}
-    assert {"U3.1", "U9.1", "U2.8", "U4.1"} <= net["JP2.1"]
-    # the link feeds row 2's driver and row 2's marks, and nothing else
-    assert {p.split(".")[0] for p in net["JP2.2"]} == {"JP2", "U202", "R214", "C212", "R280", "R284", "R295", "D207", "D208", "U207", "U208", "C214", "C215"}
+    for variant, out in LEFT_OUT.items():
+        for jp2 in ("1-2", "2-3", "2-2"):  # 2-2: no shunt
+            assert left_floating(drawing, out, {"JP2": jp2}) == [], (variant, jp2)
+        # each row's level reaches EN through the link or through all four switches; "marks" leaves row 2 without either: dark, whatever JP2 says
+        for (link, switches), marks in zip(LINKS.items(), (MARKS1, MARKS2)):
+            ways = (link not in out) + (not switches & out and not marks & out)
+            assert ways == (0 if (variant, link) == ("marks", "R290") else 1), (variant, link)
+    assert left_floating(drawing, ROW2_UNITS | {"R94", "C11", "D8"}, {"JP2": "1-2"}) == ["U8.3", "U8.6"], "this test sees a loose input"
+    # the link puts row 2's supply on 5 V or on ground, and nothing else hangs on it
+    assert {"U3.1", "U9.1", "U2.8", "U4.1", "U4.4"} <= net["JP2.1"] and "J7.4" in net["JP2.3"]
+    assert {p.split(".")[0] for p in net["JP2.2"]} == {"JP2", "U202", "R214", "C212", "U210", "R220", "R280", "R284", "R286", "R295", "R297", "D207", "D208", "U207", "U208", "C214", "C215"}
 
 
 def level(sources: list[tuple[float, float]]) -> float:
@@ -327,47 +351,60 @@ def level(sources: list[tuple[float, float]]) -> float:
     return sum(v / r for v, r in sources) / sum(1 / r for _, r in sources)
 
 
-def says_dark(marks: float, lost: frozenset[str] = frozenset()) -> tuple[bool, bool]:
-    """Whether the first and the second way of row 1 pull their line low, by sums with the hand's values, ideal comparators, 5.0 V.
+def gates_low(marks: float, lost: frozenset[str] = frozenset()) -> dict[str, bool]:
+    """Which of row 1's four switches are on, by sums with the hand's values, ideal comparators, 5.0 V.
 
     marks: the ohms from pin 4 of the first socket to ground. lost: parts that are not there (open). An input that nothing holds is
-    taken to stand where it says nothing."""
+    taken to stand where it says "good"."""
     rail, air = 5.0, 1e12
     ohms = lambda r, v: air if r in lost else v  # noqa: E731
     chain = marks + 3 * air * bool(lost & {"R91", "R92", "R93"})
     tap = level([(rail, ohms("R80", 10e3)), (0, ohms("R81", 2.49e3)), (0, ohms("R82", 1e3) + chain)])
     volts = tap * chain / (ohms("R82", 1e3) + chain)
-    out = []
-    for chip, feed, top, middle, low in (("U7", "R83", "R84", "R85", "R86"), ("U8", "R94", "R95", "R96", "R97")):
-        a, b, c = ohms(top, 100e3), ohms(middle, 3.01e3), ohms(low, 10.2e3)
-        high, under = rail * (b + c) / (a + b + c), rail * c / (a + b + c)
-        out.append(not lost & {chip, feed} and (volts > high or volts < under))
-    return out[0], out[1]
+    out = {}
+    for chip, feed, high, low in (("U7", "R83", ("R84", "R85", "Q7", "R88"), ("R86", "R87", "Q9", "R101")), ("U8", "R94", ("R95", "R96", "Q8", "R99"), ("R97", "R98", "Q10", "R103"))):
+        upper = level([(rail, ohms(high[0], 100e3)), (0, ohms(high[1], 13.3e3))])
+        lower = level([(rail, ohms(low[0], 100e3)), (0, ohms(low[1], 9.76e3))])
+        for (_, _, q, r_out), good in ((high, volts < upper), (low, volts > lower)):
+            out[q] = not lost & {chip, q, r_out} and (feed in lost or good)
+    return out
 
 
-RIGHT, WRONG = 3e3, {"one is 47 kohm": 49e3, "one is missing": 1e12, "one is shorted": 2e3, "all are shorted": 1.0}
+RIGHT, SHORT = 3e3, {"one is shorted": 2e3, "all are shorted": 1.0}
+WRONG = {"one is 47 kohm": 49e3, "one is missing": 1e12, **SHORT}
 
 
 def test_marks_light_when_right_and_are_dark_when_wrong():
-    assert says_dark(RIGHT) == says_dark(RIGHT * 1.01) == says_dark(RIGHT * 0.99) == (False, False)
-    assert {k: says_dark(v) for k, v in WRONG.items()} == dict.fromkeys(WRONG, (True, True))
+    assert all(all(gates_low(v).values()) for v in (RIGHT, RIGHT * 1.01, RIGHT * 0.99))
+    for what, ohms in WRONG.items():  # and the test at fitting looks at these gates, both ways
+        assert {q for q, on in gates_low(ohms).items() if not on} == ({"Q9", "Q10"} if what in SHORT else {"Q7", "Q8"}), what
 
 
-def test_no_single_lost_part_lets_a_wrong_mark_light_and_the_readme_names_those_that_silence_a_way():
-    """The half-fitted board. One part lost: the lamp is dark even with right marks, which shows, or a wrong mark is still dark. One lost
-    in each way: a wrong mark lights, and the README has to say so."""
-    row1 = sorted(r for r in MARKS if int(r[1:]) < 200)
-    for part in row1:
-        lost = frozenset({part})
-        assert any(says_dark(RIGHT, lost)) or all(any(says_dark(v, lost)) for v in WRONG.values()), part
-    silent = [{p for p in row1 if not any(says_dark(v, frozenset({p}))[way] for v in WRONG.values())} for way in (0, 1)]
-    assert silent == [{"U7", "R83", "R85"}, {"U8", "R94", "R96"}]
-    assert not any(says_dark(WRONG["one is missing"], frozenset({"U7", "U8"})))
+def test_no_single_lost_part_lets_a_wrong_mark_light_and_the_readme_names_the_pairs():
+    """The half-fitted board, R90 out. One part lost: a wrong mark is dark, or the lamp is dark even with right ones. Two lost, one in each way: these can light, and the README has to say so."""
+    row1 = sorted(MARKS1)
+    # a loss that is dark with right marks too (R82, say) shows itself and is not counted
+    lit = lambda lost: all(gates_low(RIGHT, frozenset(lost)).values()) and any(all(gates_low(v, frozenset(lost)).values()) for v in WRONG.values())  # noqa: E731
+    assert [p for p in row1 if lit({p})] == []
+    pairs = {(a, b) for a in row1 for b in row1 if a < b and lit({a, b})}
+    assert {frozenset(p) for p in pairs} == {frozenset(p) for p in (("R83", "R94"), ("R83", "R96"), ("R83", "R97"), ("R85", "R94"), ("R85", "R96"), ("R86", "R94"), ("R86", "R97"))}
     readme = (BOARD / "README.md").read_text()
-    assert "U7, R83 or R85" in readme and "U8, R94 or R96" in readme
+    assert "R83, R85 or R86" in readme and "R94, R96 or R97" in readme
+    assert not lit({"U7", "U8"}) and not lit(MARKS1), "chips missing, or all: dark"
 
 
-# ---- and it can fail: six faults put into the drawing ------------------------------------------------------------
+def test_the_slip_is_told_where_it_is_read():
+    """R90 left in beside the marks: at the part, in the silkscreen's text, in the test at fitting, in the README."""
+    said = {n: (BOARD / f"{n}.kicad_sch").read_text() for n in ("trigger", "lamp-driver", "marks1", "marks2")}
+    for link, page in (("R90", "marks1"), ("R290", "marks2")):
+        assert f"{link} ONLY WITHOUT MARKS" in said["trigger"] and f"{link}: NO MARKS ONLY. MARKS: TAKE OUT" in said["lamp-driver"]
+        assert f"{link} MUST BE OUT" in said[page] and f"{link} LEFT IN shows here" in said[page]
+        assert "ONLY WITHOUT MARKS" in table()[link]["note"]
+    readme = (BOARD / "README.md").read_text()
+    assert "Never R90 beside Q7 to Q10, never R290 beside Q207 to Q210" in readme and "R90 left in" in readme
+
+
+# ---- and it can fail: faults put into the drawing and into the parts' table ------------------------------------------------------------
 
 def broken(tmp_path: Path, page: str, old: str, new: str) -> Path:
     folder = tmp_path / "board"
@@ -450,11 +487,32 @@ def test_u9_left_out_is_named(tmp_path):
 
 
 @needs_kicad
-def test_u8s_output_on_the_wrong_net_is_named(tmp_path):
-    """The second way pulls T2 like the first: both ways to dark hang on one line."""
-    folder = broken(tmp_path, "marks1.kicad_sch", '(global_label "MR"', '(global_label "T2"')
+def test_l1_bridged_is_named(tmp_path):
+    """A wire over the choke: a contact that lets go fast reaches limit 2."""
+    end = wire((36, 50), (37, 50))
+    folder = broken(tmp_path, "input.kicad_sch", end, end + " (stroke (width 0) (type default))) " + wire((32, 50), (36, 50)))
     found = differences(export(folder, tmp_path)[0])
-    assert any(d.startswith("joined and should not be: ") and "T2 (" in d and "MR (U8.1 U8.7)" in d for d in found), found
+    assert any(d.startswith("joined and should not be: ") and "ND (" in d and "NL (" in d for d in found), found
+
+
+def test_r90_in_the_marks_variant_is_named(draw):
+    """The unsafe slip: the test names it, and the script draws nothing from such a table."""
+    for link, variant, first in (("R90", "marks", "Q10"), ("R290", "both", "Q207")):
+        rows = {r: dict(row) for r, row in table().items()}
+        rows[link][variant] = "yes"
+        assert f"{variant}: {link} beside {first}" in fitted_wrong(rows)
+        with pytest.raises(AssertionError, match=f"variant {variant}: {link} is fitted beside"):
+            draw.draw(rows)
+
+
+@needs_kicad
+def test_q8s_gate_on_q10s_comparator_is_named(tmp_path):
+    """Q8 listens to the comparator of Q10: way 2 no longer asks whether a mark is missing."""
+    text = (BOARD / "marks1.kicad_sch").read_text()
+    at = f"(at {round(92 * 2.54, 4):g} {round(88 * 2.54, 4):g} 270)"
+    assert text.count('(global_label "GQ8" (shape passive) ' + at) == 1
+    folder = broken(tmp_path, "marks1.kicad_sch", '(global_label "GQ8" (shape passive) ' + at, '(global_label "GQ10" (shape passive) ' + at)
+    assert differences(export(folder, tmp_path)[0]) == ["joined and should not be: GQ10 (Q10.1 R103.2 R104.1 ...) with GQ8 (Q8.1)", "GQ8 is in pieces: cut off are Q8.1"]
 
 
 def test_the_hands_list_counts_each_pin_once():
