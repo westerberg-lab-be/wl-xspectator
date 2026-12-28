@@ -112,6 +112,20 @@ not written). Not caught there: a weaker touch, and the probe's two wires shorte
 **A point of its own for the qualified person:** in the recording booth the juice joins the mouth to earth at the wall's steel union through roughly 1 megohm, with a plastic spout too. If a fault elsewhere put 230 V on
 the animal, about 0.1 to 0.45 mA could flow there.
 
+**WELFARE, open: the insulation of the chair cells, the lever's force cell and the breath pressure sensor.** Until it is settled, **the add-on board is not used with an animal** (wl-xmultitap's rule of 2026-12-28, taken here too).
+- **Why:** with one sensor's insulation broken and a second contact of the animal with the hub's ground (the clip's ground lead, a touched shield), about 2 mA could flow from a chair cell and about 5 mA from a 5 V sensor on a healthy
+  supply, and about 12 mA from a chair cell with the hub's 5 V converter failed (CALCULATED by wl-xmultitap, 1 kΩ for the animal). A series resistor in the supply cannot cure it.
+- **What the sheets say** (read 2026-12-28), of new and dry parts, without saying between which parts: chair cells 5,000 MΩ at 50 V, aluminum body; FX293X 50 MΩ at 250 V, steel body; SDP816 nothing. The pressure sensor's air tube would lead
+  from the steel piece in front of the face, so a wet tube counts as a path.
+- **What the currents compare with:** the standard for medical devices, IEC 60601-1, third edition of 2005, Table 3 (read 2026-12-28 in a university's copy; later amendments not read), allows **direct current of 10 µA in normal use and 50 µA
+  with one fault, for every class of contact, on the skin as near the heart,** both from a contact to ground and between two contacts of one device. The higher 100 and 500 µA for skin contacts are for alternating current only. Its reason for
+  direct current is damage to tissue. It is written for people, so for an animal this is a comparison; the qualified person names the limit.
+- **PROPOSED, for the PI:** two separate insulations, gauge to body and body to chair or lever, each at least 10 MΩ, each measured by itself before first use, once wet, monthly and after each wet cleaning; cable shields and junction box
+  the same; the chair's metal not joined to the hub's ground. **This design had said nothing about the chair's metal.** wl-xtilt does not know of any joint of it to a ground either (2026-12-28), so it is **measured before anything is mounted**: from bare chair metal to the booth, the floor, the mains earth and the recording's ground, once connected as in a session and once with the cables off, with no animal in the chair.
+- **Count the chair's metal as joined to the hub's ground,** whatever is measured: one failure does it, such as chair metal on the bare shell of wl-xtilt's BNC plug or a wet film to a screw, and its cable leads to the hub (wl-xtilt,
+  2026-12-28). An animal that touches the chair then has the second contact already, so the sensors' own insulations have to hold alone.
+- **Test I also measures** the capacitance across each 5 V sensor's supply, unpowered, before two of them share one: with one cable shorted, a capacitor inside one could swing the other below its limit.
+
 **Light and radio.** The heat camera adds no light. The clip's green light is weak and covered. The radar points at the chest, never at an open chamber.
 
 ## 6. Still open
@@ -120,6 +134,10 @@ the animal, about 0.1 to 0.45 mA could flow there.
 - An amplifier for the breath probe that is in stock.
 - **Parts and plugs follow the lab's standards of 2026-12-27** (wl-orchestrator, `learnings/device-standards.md` and `registry/parts.yaml`): a sensor's plug is an M12 with 8 pins, or an M8 where that is too big, and
   no part of either is chosen yet. Two exceptions, by the board's design: the clip has a plug that fits no other socket (the PI, 2026-12-27), and the breath probe keeps its own type T plug; amplifiers are preferred that DigiKey has in stock, with a data sheet and a simulation model. Where the shield is joined matters here, since many of these plugs join it to the shell.
+- **The contacts of the M12 plugs** stand in one place only, the add-on board's design (wl-xmultitap, its section 3, "Sockets"); they changed on 2026-12-28, and no lead is made to an earlier table. The sockets have no
+  capacitor for the force cell and the pressure sensor, so what a sensor needs sits at its own end. **The SDP816 gets none for now.** Its sheet (read 2026-12-28) names none for the supply, and one would do harm: with the
+  supply wire shorted to ground, 100 nF at the sensor swings to about −4.9 V for a microsecond (COMPUTED by wl-xmultitap), and the sensor bears −0.3 V. A Schottky diode alone leaves about −0.4 to −0.5 V. If test I shows that it needs the
+  capacitor, it comes with 10 Ω ahead of it and a Schottky across it, simulated first. The FX293X's sheet names none either; test I looks at both, supply and noise, with the real lead. The chair's cells get 2.39 V, measured by the hub, so the weight does not depend on it.
 - **The recording card has no speed to spare:** 20 inputs at 50 kS/s are exactly its 1.000 MS/s. wl-sync checks whether the card and SpikeGLX allow it, and has to bring a fallback if not.
 - Whether the recording computer's chassis has a free slot, and whether the camera computer has room for the heat camera's network port.
 
