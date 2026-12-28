@@ -112,6 +112,18 @@ not written). Not caught there: a weaker touch, and the probe's two wires shorte
 **A point of its own for the qualified person:** in the recording booth the juice joins the mouth to earth at the wall's steel union through roughly 1 megohm, with a plastic spout too. If a fault elsewhere put 230 V on
 the animal, about 0.1 to 0.45 mA could flow there.
 
+**WELFARE, open: the insulation of the chair cells, the lever's force cell and the breath pressure sensor.** Until it is settled, **the add-on board is not used with an animal** (wl-xmultitap's rule of 2026-12-28, taken here too).
+- **Why:** with one sensor's insulation broken and a second contact of the animal with the hub's ground (the clip's ground lead, a touched shield), about 2 mA could flow from a chair cell and about 5 mA from a 5 V sensor on a healthy
+  supply, and about 12 mA from a chair cell with the hub's 5 V converter failed (CALCULATED by wl-xmultitap, 1 kΩ for the animal). A series resistor in the supply cannot cure it.
+- **What the sheets say** (read 2026-12-28), of new and dry parts, without saying between which parts: chair cells 5,000 MΩ at 50 V, aluminum body; FX293X 50 MΩ at 250 V, steel body; SDP816 nothing. The pressure sensor's air tube would lead
+  from the steel piece in front of the face, so a wet tube counts as a path.
+- **What the currents compare with:** the standard for medical devices, IEC 60601-1, third edition of 2005, Table 3 (read 2026-12-28 in a university's copy; later amendments not read), allows **direct current of 10 µA in normal use and 50 µA
+  with one fault, for every class of contact, on the skin as near the heart,** both from a contact to ground and between two contacts of one device. The higher 100 and 500 µA for skin contacts are for alternating current only. Its reason for
+  direct current is damage to tissue. It is written for people, so for an animal this is a comparison; the qualified person names the limit.
+- **PROPOSED, for the PI:** two separate insulations, gauge to body and body to chair or lever, each at least 10 MΩ, each measured by itself before first use, once wet, monthly and after each wet cleaning; cable shields and junction box
+  the same; the chair's metal not joined to the hub's ground. **This design had said nothing about the chair's metal.** How the chair stands toward the booth and the recording's ground has to be asked.
+- **Test I also measures** the capacitance across each 5 V sensor's supply, unpowered, before two of them share one: with one cable shorted, a capacitor inside one could swing the other below its limit.
+
 **Light and radio.** The heat camera adds no light. The clip's green light is weak and covered. The radar points at the chest, never at an open chamber.
 
 ## 6. Still open
