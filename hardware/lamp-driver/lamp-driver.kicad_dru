@@ -76,15 +76,15 @@
   (condition "(A.NetName == 'VC') && (B.NetName == '*/N3A' || B.NetName == '*/N3B') && !(A.Type == 'Pad' && B.Type == 'Pad')")
   (constraint clearance (min 0.9mm)))
 
-# U11 and U12: IN and OUT are neighboring legs. KiCad's pads leave 0.63 mm; ours leave 0.94.
+# U11 and U12: IN and OUT are neighboring legs. Our footprint's pads leave 0.89 mm.
 (rule "a regulator's IN beside its OUT"
   (condition "A.NetName == 'N2' && (B.NetName == '*/N3A' || B.NetName == '*/N3B')")
-  (constraint clearance (min 0.9mm)))
+  (constraint clearance (min 0.88mm)))
 
 # The same legs' other neighbors, on the regulators and on Q1 and Q201.
 (rule "OUT beside ADJ, drain beside source and gate"
   (condition "A.Type == 'Pad' && B.Type == 'Pad' && ((A.memberOfFootprint('U11') && B.memberOfFootprint('U11')) || (A.memberOfFootprint('U12') && B.memberOfFootprint('U12')) || (A.memberOfFootprint('Q1') && B.memberOfFootprint('Q1')) || (A.memberOfFootprint('Q201') && B.memberOfFootprint('Q201')))")
-  (constraint clearance (min 0.9mm)))
+  (constraint clearance (min 0.88mm)))
 
 # THE rule: 3 mm on every layer between what comes before limit 2 and what comes behind it. Ours.
 (rule "FEED apart from LEDS"

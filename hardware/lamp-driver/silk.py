@@ -2,6 +2,8 @@
 
 A text goes to the first free place of a list: on no pad, no other text, no other part, whole on the board. One that finds none is told."""
 
+import math
+
 import pcbnew
 
 from places import DATE, H, PLACE, REV, W
@@ -10,7 +12,7 @@ mm, um = pcbnew.FromMM, pcbnew.ToMM
 SMALL, NORMAL, LARGE = (0.8, 0.15), (1.0, 0.15), (1.4, 0.2)
 
 ONLY = "{}: NO MARKS ONLY.\nMARKS: TAKE OUT"
-TEXTS = [  # text, middle x, y, size, turn
+TEXTS = [  # text, middle x, y, size, turn, and the part on whose own place it may stand
     ("HOUSING TO LG,\nTHIS SCREW ONLY", 114.4, 3.2, NORMAL, 0),
     ("TAB LIVE", 40.0, 6.5, NORMAL, 0), ("TAB LIVE", 60.0, 6.5, NORMAL, 0), ("TAB LIVE", 73.2, 2.6, NORMAL, 0), ("TAB LIVE", 106.9, 6.4, NORMAL, 0),
     ("3.3 OHM", 103.35, 12.0, NORMAL, 90), ("3.3 OHM", 77.2, 11.0, NORMAL, 90), ("0.33 OHM", 68.5, 13.2, NORMAL, 90), ("0.33 OHM", 48.5, 13.2, NORMAL, 90),
@@ -18,7 +20,8 @@ TEXTS = [  # text, middle x, y, size, turn
     (ONLY.format("R90"), 99.2, 59.4, NORMAL, 0), (ONLY.format("R290"), 99.2, 76.8, NORMAL, 0),
     ("ROW 1 MARKS FITTED [ ]", 79.0, 45.2, NORMAL, 0), ("ROW 2 MARKS FITTED [ ]", 79.0, 62.7, NORMAL, 0),
     ("+24 V", 126.2, 28.5, NORMAL, 0), ("LG", 121.5, 12.1, NORMAL, 0),
-    (f"BEHAVIOR LAMP DRIVER\nREV {REV}  {DATE}  NOT FINAL", 14.2, 64.6, NORMAL, 0), ("WELFARE:\nREAD THE README", 16.0, 72.2, SMALL, 0), ("LIVE: TABS, LOOPS.\nC2 STAYS CHARGED", 16.0, 76.2, SMALL, 0),
+    (f"BEHAVIOR LAMP DRIVER\nREV {REV}  {DATE}\nNOT FINAL", 11.8, 64.0, NORMAL, 0), ("WELFARE:\nREAD THE README", 16.0, 72.2, SMALL, 0), ("LIVE: TABS, LOOPS.\nC2 STAYS CHARGED", 16.0, 76.2, SMALL, 0),
+    ("BODY 5 mm OR MORE\nABOVE THE BOARD", 114.0, 24.0, NORMAL, 90, "R19"),  # under the part: read before it is fitted
     ("24 V SIDE, AHEAD OF LIMIT 2", 118.6, 57.9, SMALL, 0),
 ]
 
@@ -37,23 +40,31 @@ def meet(a, b) -> bool:
 
 
 def write(lay) -> int:
-    taken = []  # (box, whose)
+    taken, discs = [], []  # (box, whose), (middle, radius)
     x0, y0 = lay_origin(lay)
     for ref, fp in lay.parts.items():
         for p in fp.Pads():
             taken.append((box(p, 0.16), None))
         for g in fp.GraphicalItems():
-            if g.GetLayer() == pcbnew.F_SilkS and not isinstance(g, pcbnew.PCB_TEXT):
-                taken.append((box(g, 0.12), None if ref != "C1" and ref != "C2" else None))
+            if ref in ("C1", "C2") and g.GetLayer() in (pcbnew.F_SilkS, pcbnew.F_CrtYd) and g.GetShape() == pcbnew.SHAPE_T_CIRCLE:
+                discs.append(((um(g.GetCenter().x), um(g.GetCenter().y)), um(g.GetRadius()) + (0.12 if g.GetLayer() == pcbnew.F_SilkS else -0.15)))
+            elif ref == "R19" and g.GetLayer() == pcbnew.F_SilkS and g.GetShape() == pcbnew.SHAPE_T_RECT:  # its four sides; a text stands within
+                x1, y1, x2, y2 = box(g, 0.12)
+                taken += [((x1, y1, x2, y1 + 0.4), None), ((x1, y2 - 0.4, x2, y2), None), ((x1, y1, x1 + 0.4, y2), None), ((x2 - 0.4, y1, x2, y2), None)]
+            elif g.GetLayer() == pcbnew.F_SilkS:  # its lines, and the words of the four on the wall
+                taken.append((box(g, 0.12), None))
         c = fp.GetCourtyard(pcbnew.F_CrtYd).BBox()
         k = 0.15
-        taken.append(((um(c.GetLeft()) + k, um(c.GetTop()) + k, um(c.GetRight()) - k, um(c.GetBottom()) - k), ref))
+        if ref not in ("C1", "C2"):  # round: their courtyard's corners are free
+            taken.append(((um(c.GetLeft()) + k, um(c.GetTop()) + k, um(c.GetRight()) - k, um(c.GetBottom()) - k), ref))
         fp.Value().SetVisible(False)
     lost = []
 
     def free(t, own=None) -> bool:
         b = box(t, 0.1)
         if b[0] < x0 + 0.4 or b[1] < y0 + 0.4 or b[2] > x0 + W - 0.4 or b[3] > y0 + H - 0.4:
+            return False
+        if any(math.dist(m, (min(max(m[0], b[0]), b[2]), min(max(m[1], b[1]), b[3]))) < r for m, r in discs):
             return False
         return not any(meet(b, o) for o, whose in taken if whose is None or whose != own)
 
@@ -65,9 +76,9 @@ def write(lay) -> int:
         lay.b.Add(t)
         return t
 
-    for s, x, y, size, turn in TEXTS:
+    for s, x, y, size, turn, *own in TEXTS:
         t = text(s, x, y, size, turn)
-        if not free(t):
+        if not free(t, *own):
             lost.append(f"{s!r} covers something: " + "; ".join(f"{whose} {[round(v - z, 1) for v, z in zip(o, (x0, y0, x0, y0))]}" for o, whose in taken if meet(box(t, 0.1), o))[:200])
         taken.append((box(t, 0.1), None))
 

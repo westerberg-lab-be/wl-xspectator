@@ -27,7 +27,7 @@ except ImportError:
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
-from places import BARE, DATE, FIDUCIALS, H, HOLES, PLACE, REV, W, WALL  # noqa: E402
+from places import BARE, DATE, FIDUCIALS, H, HOLES, PLACE, REV, W  # noqa: E402
 import silk  # noqa: E402
 from gaps import CHAIN, FEED, LEDS, REGULATED, SOURCES, need  # noqa: E402
 
@@ -88,7 +88,7 @@ class Layout:
         for ref in sorted(comps, key=lambda r: (r.rstrip("0123456789"), int(re.sub(r"\D", "", r)))):
             c = comps[ref]
             folder, name = c.findtext("footprint").split(":")
-            fp = pcbnew.FootprintLoad(str(lib / f"{folder}.pretty"), name)
+            fp = pcbnew.FootprintLoad(str((HERE if folder == NAME else lib) / f"{folder}.pretty"), name)
             fp.SetFPID(pcbnew.LIB_ID(folder, name))
             x, y, turn = PLACE[ref]
             fp.SetReference(ref)
@@ -106,37 +106,14 @@ class Layout:
                 fp.GetField(field).SetVisible(False)
             fp.SetDNP("dnp" in props)
             fp.SetExcludedFromBOM("exclude_from_bom" in props)
+            fp.SetExcludedFromPosFiles("exclude_from_pos_files" in props)
             for p in fp.Pads():
                 if (ref, p.GetNumber()) in self.pad_net:
                     p.SetNet(self.pad_net[ref, p.GetNumber()])
-            if ref in WALL:
-                self.lying(fp)
             self.b.Add(fp)
             fp.SetPosition(at(x, y))
             fp.SetOrientationDegrees(turn)
             self.parts[ref] = fp
-
-    def lying(self, fp) -> None:
-        """The part lies on the housing's wall beyond the edge and under the board's plane; only its legs come up through the board.
-        So KiCad's outline of a standing body goes, and the pads are drawn narrower: 0.94 mm between them, not 0.63."""
-        for g in list(fp.GraphicalItems()):
-            if g.GetLayer() in (pcbnew.F_SilkS, pcbnew.F_CrtYd, pcbnew.F_Fab):
-                fp.Remove(g)
-        for p in fp.Pads():
-            p.SetSize(pcbnew.VECTOR2I(mm(1.6), mm(2.4)))
-            p.SetShape(pcbnew.PAD_SHAPE_OVAL)
-        round_pads = [(-1.05, -0.45), (-0.05, -1.45), (5.13, -1.45), (6.13, -0.45), (6.13, 0.45), (5.13, 1.45), (-0.05, 1.45), (-1.05, 0.45)]
-        for layer, w in ((pcbnew.F_CrtYd, 0.05), (pcbnew.F_Fab, 0.1)):
-            for a, b in zip(round_pads, round_pads[1:] + round_pads[:1]):
-                s = pcbnew.PCB_SHAPE(fp, pcbnew.SHAPE_T_SEGMENT)
-                s.SetStart(pcbnew.VECTOR2I(mm(a[0]), mm(a[1])))
-                s.SetEnd(pcbnew.VECTOR2I(mm(b[0]), mm(b[1])))
-                s.SetLayer(layer)
-                s.SetWidth(mm(w))
-                fp.Add(s)
-        m = fp.Models()[0]
-        m.m_Filename = m.m_Filename.replace("TO-220-3_Vertical", "TO-220-3_Horizontal_TabUp")
-        m.m_Rotation.x, m.m_Offset.z = 180.0, -1.6
 
     def fiducials(self) -> None:
         """Three points for the machine that places the parts: on the board alone, not in the schematic."""
@@ -366,6 +343,7 @@ def main() -> int:
             if f.suffix in (".kicad_dru", ".kicad_pro"):
                 shutil.copy(f, tmp)
         shutil.copy(HERE / "fp-lib-table", tmp)
+        shutil.copytree(HERE / f"{NAME}.pretty", tmp / f"{NAME}.pretty")
         subprocess.run([CLI, "pcb", "drc", "--refill-zones", "--save-board", "-o", str(tmp / "drc.rpt"), str(out)], check=True, capture_output=True)
         shutil.copy(out, HERE / out.name)
     return 1 if bad else 0

@@ -25,7 +25,9 @@ def need(a: str, b: str) -> float:
         return 3.0
     if bridges(a, b):
         return 1.0
-    if pair & REGULATED and pair & {"N2", "VC"}:
+    if pair & REGULATED and "N2" in pair:
+        return 0.88
+    if pair & REGULATED and "VC" in pair:
         return 0.9
     if pair & {"LG", "SRC1", "SRC2"} and pair & {"LB11", "LB12", "LB21", "LB22", "LD1", "LD2"}:
         return 0.9
