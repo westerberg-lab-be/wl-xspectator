@@ -666,7 +666,12 @@ def draw(parts: dict[str, dict[str, str]] | None = None) -> tuple[dict[str, str]
     files[f"{PROJECT}.kicad_sym"] = library(known)
     files["sym-lib-table"] = f'(sym_lib_table\n  (version 7)\n  (lib (name "{PROJECT}") (type "KiCad") (uri "${{KIPRJMOD}}/{PROJECT}.kicad_sym") (options "") (descr "This board\'s own symbols, written by draw.py"))\n)\n'
     libs = sorted({row["footprint"].split(":")[0] for row in parts.values() if row["footprint"]})
-    files["fp-lib-table"] = "(fp_lib_table\n  (version 7)\n" + "".join(f'  (lib (name "{n}") (type "KiCad") (uri "${{{'KIPRJMOD' if n == PROJECT else 'KICAD10_FOOTPRINT_DIR'}}}/{n}.pretty") (options "") (descr "{"This board" if n == PROJECT else "KiCad"}\'s own"))\n' for n in libs) + ")\n"
+    # Written without quotes inside the quotes of an f-string: Python 3.11 cannot read those
+    def footprint_library(name: str) -> str:
+        folder, whose = ("KIPRJMOD", "This board") if name == PROJECT else ("KICAD10_FOOTPRINT_DIR", "KiCad")
+        return f'  (lib (name "{name}") (type "KiCad") (uri "${{{folder}}}/{name}.pretty") (options "") (descr "{whose}\'s own"))\n'
+
+    files["fp-lib-table"] = "(fp_lib_table\n  (version 7)\n" + "".join(footprint_library(n) for n in libs) + ")\n"
     files[f"{PROJECT}.kicad_pro"] = json.dumps({"meta": {"filename": f"{PROJECT}.kicad_pro", "version": 3}, "sheets": [[root if k == 0 else uid("sheet", p.file), "Root" if k == 0 else p.title] for k, p in enumerate(pages)]}, indent=2) + "\n"
     assert all(len(c) < 86 for c in HEAD["comments"]), "a comment is wider than the title block"
     drawn = {r for p in pages for r in p.refs if not r.startswith("#")}
