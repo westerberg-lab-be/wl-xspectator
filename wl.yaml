@@ -35,7 +35,8 @@ third_party:
     constraint: "C++20"
     why: >-
       The live path's language (design §11). CI builds with Ubuntu 24.04's g++
-      on every push and with its clang++ as well in the full check.
+      on every push and with its clang++ as well in the full check. Offline it
+      also builds the program that lays the lamp board's thin tracks.
   - name: cmake
     constraint: ">=3.28"
     why: Builds the C++ side. 3.28 is Ubuntu 24.04's, as in wl-xgaze.
@@ -126,9 +127,10 @@ third_party:
     constraint: ">=10"
     why: >-
       Offline only: opens the behavior lamp's board (hardware/lamp-driver), and
-      its kicad-cli checks the schematic's rules and reads its connections for
-      tests/test_lamp_schematic.py, which skips without it. 10 because the files
-      are written in that version's format; made with 10.0.5.
+      its kicad-cli checks the schematic's and the board's rules for
+      tests/test_lamp_schematic.py and tests/test_lamp_layout.py, which skip
+      those tests without it. The board is written under KiCad's own Python. 10
+      because the files are in that version's format; made with 10.0.5.
   - name: pytest
     constraint: ">=8"
     why: The Python tests. Tests only.
