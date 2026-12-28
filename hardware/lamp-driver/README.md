@@ -50,26 +50,41 @@ After any work on the lamp, and once a year, with the marks fitted; the steps st
 
 ## The insulation test
 
-**PROPOSED with H1.** When the lamp is built, and after any work on it. Lead and units unplugged, C2 empty (TP4 to TP6 near 0 V).
+**PROPOSED. The source is [the circuit's section 6a](../../docs/superpowers/specs/2026-12-27-lamp-circuit.md)** (limits, reasons, what a failed pad does); this is only the short form. At build, after any repair, and with the monthly test of the limits.
 
-1. **H1's screw out.** With it in, every reading below goes through LG and says nothing. Measure each of these to the housing; all have to be insulated:
-   - the four live tabs: U11 (N3A), U12 (N3B), Q1 (LD1), Q201 (LD2);
-   - both ends of R2 and both ends of R202;
-   - LG, at TP6.
-2. **H1's screw in:** LG to the housing is joined.
-3. **The lamp mounted on the rig:** the housing to the rig is insulated, first with the units plugged in and the 24 V lead off. Then look at the lead: a metal shell or a shield that joins the housing to the eye box is a second way home for the current.
+**Never 250 or 500 V on the finished board, and the units unplugged.**
 
-The instrument's voltage and the least resistance that passes are not set yet. The board's parts stand 36 V, so no high-voltage tester while the board is connected.
+1. Unplug the lamp and the units. Wait until the store is empty: TP4 under 0.5 V. Take **H1's screw out.**
+2. Meter at **50 V, limited to 1 mA, its plus pole on the housing.** Each of these over **1 MΩ for 10 s:**
+   - housing to LG;
+   - housing to pin 2 of each row's third socket: J3, and J6 (where J6 is not fitted: pin 2 of J16 on the board);
+   - housing to the rig, with the lamp mounted.
+3. **H1's screw in again:** housing to LG under **0.1 Ω**, on the ohm range.
+
+No tab is probed by itself: the readings against LG and pin 2 show each of them.
+
+## The leads and the units
+
+By the same section 6a, PROPOSED:
+
+- **The 24 V lead:** its shield is cut back and insulated at the lamp's end and touches neither the nut nor pin 4, or it has none. Measure the lead itself: nut to nut, and nut to every wire, open.
+- **The units' leads:** no metal of theirs, nut included, touches the rig.
+- **The units** are mounted insulated from the bar and from the housing **until their heat sink has been measured** against each of the four pins (over 1 MΩ). It is not known whether it is joined to one of them.
+- With H1's screw out, the lead plugged in at both ends and the box without power, housing to LG is open; again with each unit plugged in.
 
 ## For the layout
 
+The circuit's section 10a, and what the drawing adds to it.
+
 **What could bypass limit 2.** 24 V on the LED string, or N2 on VC, leaves only limit 1, and a flashing lamp does not show it. So:
 
-- P1, N1, ND, N2 and the wires of J7 on one side, **apart from VC, LA and LB of both rows**; all wires in the housing tied down. **J8 not beside J9, J209 or J11 to J16.**
+- P1, N1, ND, N2 and the wires of J7 on one side, **apart from VC and from LA, LB and LD of both rows**; all wires in the housing tied down. **J8 not beside J9, J209 or J11 to J16.**
 - **TP1 (N2) well away from TP4 (VC):** one slipped probe joins them.
 - U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, with solder mask between them.
 - R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.
 - **R21, R22 (3.3 Ω) and R3, R203 (0.33 Ω) are all of size 2512:** print "3.3 OHM" and "0.33 OHM" beside them.
+- **3 mm or more round each live tab,** its screw and its pad (U11, U12, Q1, Q201); insulated screws or bushings.
+- Test points that a meter's clip can hold. **Open:** the drawing has flat pads of 2 mm, which a clip cannot hold.
 
 **Lengths** (the circuit's section 5a):
 
@@ -77,9 +92,9 @@ The instrument's voltage and the least resistance that passes are not set yet. T
 - F1, D2 and D5 at J8; from J8's track through D2 or D5 to ground at most **20 mm**. The wires from J7 to J8 as short as they can be, twisted.
 - C1 within **10 mm** of where the legs of U11 and U12 meet the board; those legs and their tracks at most **30 mm**. L1 between the clamps and C1.
 
-**Heat:** copper for D1 (at its pads), R3, R203 and R19.
+**Heat:** copper for D1 (15 K/W to its pads), R3, R203 and R19.
 
-**The housing and LG: PROPOSED, until the lab owner has seen it.** LG meets the housing at **H1 only**, a hole with a plated pad and one M3 screw, marked "HOUSING TO LG, THIS SCREW ONLY".
+**The housing and LG: PROPOSED, until the lab owner has seen it.** LG meets the housing at **H1 only**, a hole with a plated pad and one M3 screw that can be taken out for the insulation test, marked "HOUSING TO LG, THIS SCREW ONLY".
 H2 to H4 are bare holes on no net; keep all copper away from under their screws' heads and standoffs. The tabs stand on insulating pads, the shells of J1 to J7 are on the housing and on no net.
 That there are three bare holes, one for each other corner, is the drawing's guess: the layout may need another number.
 

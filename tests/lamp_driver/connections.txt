@@ -1,5 +1,5 @@
 # The behavior lamp's driver: every connection, written by hand from docs/superpowers/specs/2026-12-27-lamp-circuit.md,
-# sections 2, 5a, 8b and 13, as at 3bb7598, BEFORE the schematic was drawn after it.
+# sections 2, 5a, 6a, 8b, 10a and 13, as at ec55c24, BEFORE the schematic was drawn after it.
 # It is the independent side of tests/test_lamp_schematic.py. Never write it from the drawing or from the simulation: a change of
 # the circuit is made here by hand first, and in hardware/lamp-driver/draw.py second.
 #
@@ -158,7 +158,7 @@ ON2:  Q210.D
 # ---- joined to nothing
 open: J7.2 D7.NC D8.NC D207.NC D208.NC
 
-# ---- the housing (+): PROPOSED on 2026-12-28 by the circuit's keeper, until the lab owner has seen it; not in the document yet
+# ---- the housing (6a, 10a): PROPOSED, until the lab owner has seen it
 # LG meets the housing at H1 and nowhere else. The other holes have no copper and no net; the shells of J1 to J7 are on the housing and on no net.
 LG:   H1.1
 holes: H1 H2 H3 H4

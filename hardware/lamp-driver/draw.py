@@ -142,10 +142,10 @@ def page_input(p: Page) -> None:
     p.port("P3", 34.5, 18)
     p.wire((34.5, 20), (37, 20))
     p.rail("LG", 37, 20)
-    p.text("J7 is on the housing's wall, three wires go to J8.\nPin 2 of J7 stays without a wire, for good.\n1 = +24 V, 2 = open, 3 = trigger, 4 = ground.", 40, 13)
+    p.text("J7 is on the housing's wall, three wires go to J8.\nPin 2 of J7 stays without a wire, for good.\n1 = +24 V, 2 = open, 3 = trigger, 4 = ground.\n\nThe lead's shield: cut back, insulated at the\nlamp's end, not on the nut nor on pin 4\n(section 6a).", 40, 13)
 
-    p.block("For the layout and the wiring: what could bypass limit 2", 69, 8, 158, 27)
-    p.text("24 V on the LED string, or N2 on VC, puts limit 2 out of action, and a flashing lamp does not show it. So:\n- P1, N1, ND, N2 and the wires of J7 on one side, apart from VC, LA and LB of both rows. All wires tied down.\n- J8 not beside J9, J209 or J11 to J16.\n- TP1 (N2) well away from TP4 (VC): one slipped probe joins them.\n- U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, solder mask between them.\n- R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.\n- R21, R22 and R3, R203 are all of size 2512: print the value beside each.", 72, 13, 1.4)
+    p.block("For the layout and the wiring (sections 6a and 10a): what could bypass limit 2", 69, 8, 158, 27)
+    p.text("24 V on the LED string, or N2 on VC, puts limit 2 out of action, and a flashing lamp does not show it. So:\n- P1, N1, ND, N2 and the wires of J7 on one side, apart from VC and both rows' LA, LB and LD. All wires tied down.\n- J8 not beside J9, J209 or J11 to J16.\n- TP1 (N2) well away from TP4 (VC): one slipped probe joins them.\n- U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, solder mask between them.\n- R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.\n- R21, R22 and R3, R203 are all of size 2512: print the value beside each.\n- 3 mm or more round each live tab, its screw and its pad (U11, U12, Q1, Q201); insulated screws or bushings.\n- Test points that a meter's clip can hold; H1's screw within reach, it comes out for the insulation test.", 72, 13, 1.4)
 
     p.block("Limit 2: two current sources side by side", 7, 30, 82, 82)
     p.port("P1", 11, 50, "l")
@@ -232,7 +232,7 @@ def page_input(p: Page) -> None:
     p.rail("LG", 25, 91)
     p.block("For the layout: lengths (the circuit's section 5a) and heat", 69, 85, 158, 98)
     p.text("Each 100 nF within 5 mm of its chip's supply pin.\nF1, D2 and D5 at J8: from J8's track through D2 or D5 to ground at most 20 mm. The wires from J7 to J8 short and twisted.\nC1 within 10 mm of where the legs of U11 and U12 meet the board; those legs and their tracks at most 30 mm.\nL1 stands between the clamps and C1.\nCopper for the heat of D1 (its pads), R3, R203 and R19.", 72, 90, 1.4)
-    p.text("PROPOSED, until the lab owner has seen it:\nLG, the lamp's ground, meets the housing at H1 only,\nby one M3 screw. Nothing else of the circuit touches it:\nlive tabs on pads, M8 shells on no net, H2 to H4\nbare, no copper under their heads and standoffs.\nThe lamp is mounted insulated from the rig.", 37.5, 88.5, 1.25)
+    p.text("PROPOSED, until the lab owner has seen it:\nLG, the lamp's ground, meets the housing at H1 only,\nby one M3 screw. Nothing else of the circuit touches it:\nlive tabs on pads, M8 shells on no net, H2 to H4\nbare, no copper under their heads and standoffs.\nThe lamp is mounted insulated from the rig; the units\ntoo, and from the housing, until their heat sink has been\nmeasured (section 6a).", 37.5, 88.5, 1.25)
 
 
 def page_trigger(p: Page) -> None:

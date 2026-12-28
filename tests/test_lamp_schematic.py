@@ -342,6 +342,32 @@ def test_every_part_bought_is_the_hands_has_its_value_and_fits_its_place(drawing
     assert bought_wrong(drawing[1]) == []
 
 
+def test_the_documents_list_of_parts_is_the_tables():
+    """Section 10 of the circuit's document against parts.csv: each line's number, the seller's number where it was read, and which parts it is for."""
+    text = (ROOT / "docs/superpowers/specs/2026-12-27-lamp-circuit.md").read_text()
+    rows, seen, wrong = table(), {}, []
+    for text_row in text[text.index("## 10. Parts"):text.index("## 10a.")].splitlines():
+        cells = [c.strip() for c in text_row.strip("|").split("|")]
+        if not text_row.startswith("|") or cells[0] in ("Ref", "units", "small parts") or cells[0].startswith("---"):
+            continue  # the units are not on the board, the small parts have no numbers there
+        refs = {"plug in": ["J7"], "sockets": ["J1", "J2", "J3"]}.get(cells[0]) or []
+        for item in [] if refs else re.split("[,;] ", cells[0]):
+            first, _, last = item.partition(" to ")
+            refs += [f"{first[0]}{n}" for n in range(int(first[1:]), int(last[1:]) + 1)] if last else [item]
+        for ref in refs:
+            row = rows[NAMES.get(ref, ref)]
+            seen[NAMES.get(ref, ref)] = row["mpn"]
+            if row["mpn"] not in cells[1].replace(" ", "") and ref not in ("R82", "R282"):  # these two: "1 kohm of the same series"
+                wrong.append(f"{ref}: the document has {cells[1]}, the table {row['mpn']}")
+            if cells[2] not in ("not looked up", row["digikey"]):
+                wrong.append(f"{ref}: the document has {cells[2]}, the table {row['digikey']}")
+    assert wrong == []
+    # nothing more of a part in the table than in the document, but for row 2's sockets, which it counts in its text
+    assert {r for r, row in rows.items() if row["mpn"] in seen.values()} - set(seen) == {"J4", "J5", "J6"}
+    # and what it does not name is small or a plug on the board
+    assert {r for r, row in rows.items() if r not in seen and not r.startswith("TP") and r not in HOLES and "_0603_" not in row["footprint"]} == {"J4", "J5", "J6", "J8", "J9", "J209", "J11", "J12", "J13", "J14", "J15", "J16", "JP2"}
+
+
 def test_the_part_numbers_are_read_as_their_makers_write_them():
     for number, has in {"ERJ-1TRQF3R3U": 3.3, "CRM2512-FX-R330ELF": 0.33, "CRM2512-FX-8252ELF": 82500, "AC05000002008JAC00": 2, "AC05000001509JAC00": 15, "CRCW25121K50FKEG": 1500,
                         "CRCW120610K0FKEA": 10e3, "ERJ-3EKF1002V": 10e3, "ERJ-3EKF1000V": 100, "ERJ-3GEY0R00V": 0, "HS258R2J": 8.2, "GCM1885C1H101JA16D": 100e-12, "UHE1J331MHD": 330e-6, "SRR1260-100M": 10e-6}.items():
