@@ -7,10 +7,10 @@ measured light stay the PI's, before any animal.
 
 ## 1. The answer first
 
-- **Whether a single electrical fault passes 90 W/m² is being simulated:** the table is not in yet, and this line does not claim it.
+- **No single electrical fault passes 90 W/m² in the simulation of the circuit before L1 and the new marks** (f6a660b), with one row or two: the worst is the eye lamp at its own fault, 71.4 + 14.4 = 85.8 W/m²; of this lamp's own faults, limit 2 gone, 82.4. The same table for today's circuit is being simulated.
 - **A wrong light on the row can pass it, and no current limit stops that.** The eye lamp (M850LP1) with its lens, plugged in place of one of our three
   units: about 45 to 110 W/m² with the lamp held on, and 65 more if another eye lamp is in its place (COMPUTED from wl-xgaze's figures). Today only labels and a
-  written check stand against it. §8 proposes two checks in hardware.
+  written check stand against it. §8b proposes a check in hardware, a mark on each of our own units.
 - **Limit 2, in the lamp, is always the lower one:** 0.72 to 0.80 A over its tolerance, 0.76 A nominal. Limit 1, in the box (0.87 to 0.98 A, the eye box's
   side), is only the backup. They do not meet unless one has failed.
 - **Steady light is therefore 16 % lower than the 0.9 A first planned:** 14 W/m² at worst from both lamps, about 10 with typical units.
@@ -45,19 +45,23 @@ measured light stay the PI's, before any animal.
                                 |                                                |
                                 LG                                               LG
 
- 5 V rail:   N2 --R4--R24-- V5, held by U3 beside U9 (two shunts, 5.0 V), C3      V5 --JP2-- V52, for all of row 2
+ 5 V rail:   N2 --R4--R24-- V5, held by U3 beside U9 (two shunts, 5.0 V), C3
+ row 2:      JP2, three pins: V52 to V5 (row 2 in use) or V52 to LG (not in use); U210 (5.0 V shunt) and R220 from V52 to LG, always
  trigger:    pin 3 --+-- D4 -->|-- R6 --+-- T2 --> U2A (+)      U2A (-) = V5 divided by R8, R9 = 0.626 V
                      |                  |                       R10: hysteresis from EN to T2
                     D3 (to LG)         R7, C4 (to LG)           U2A out = EN
  hold-off:   ND (behind D1) --R17--+-- SENSE of U4               U4 RESET, open drain --> T2: holds the trigger low
                                  R18, C6 (to LG)                until ND was over 18 V for 300 ms; R20 from CT to V5
- level:      EN --R11--+-- REF --> U2B (+) and U202A (+)         R12, C7 to LG: REF = 0.327 V when EN is high
+                                                             MR of U4 to V5
+ level:      EN --R90--R11--+-- REF --> U2B (+)               R12, C7 to LG: REF = 0.327 V when EN is high
+             EN --R290--R211--+-- REF2 --> U202A (+)          R212, C207 to LG, the same for row 2
+             (R90 and R290, 0 ohm: "marks not used". With the marks of §8b four switches take the place of each)
  each row:   source --R13-- (-) input, C5 from output to it; R14 from V5 (row 2: V52) pulls the input up by 14 mV, so that EN low is surely off
  U202B:      not used: a follower with its input at LG
 ```
 
-R4 and R24 1.3 kΩ, R5 10 k, R6 39 k, R7 26.1 k, R8 100 k, R9 14.3 k, R10 560 k, R11 14.3 k, R12 1 k, R13 1 k, R14 330 k, R15 100 Ω, R16 100 k (gate to ground), R17 430 k, R18 10 k, R19 2 Ω, R20 100 k;
-C1 330 µF, C2 1000 µF, C3 100 nF and another 100 nF from 5 V to ground at each chip, C4 100 pF, C5 2.2 nF, C6 1 nF, C7 10 nF. Row 2 has the same parts, numbered + 200. A socket's pins are Thorlabs' own: 1 = LED plus, 2 = LED minus, 3 and 4 = the unit's memory
+R4 and R24 1.3 kΩ, R5 10 k, R6 39 k, R7 26.1 k, R8 100 k, R9 14.3 k, R10 560 k, R11 14.3 k, R12 1 k, R13 1 k, R14 330 k, R15 100 Ω, R16 100 k (gate to ground), R17 430 k, R18 10 k, R19 2 Ω, R20 100 k, R90 0 Ω, R220 10 k; L1 10 µH;
+C1 330 µF, C2 1000 µF, C3 100 nF, and 100 nF at each chip's supply pin: C12 at U2, C13 at U4, and from V52 C212 at U202; with the marks also C14 at U7, C15 at U8, and from V52 C214 at U207, C215 at U208; C4 100 pF, C5 2.2 nF, C6 1 nF, C7 10 nF. Row 2 has the same parts, numbered + 200. A socket's pins are Thorlabs' own: 1 = LED plus, 2 = LED minus, 3 and 4 = the unit's memory
 chip, **left open unless the marks of §8b are fitted.**
 
 | Part | What it does |
@@ -65,11 +69,11 @@ chip, **left open unless the marks of §8b are fitted.**
 | F1 | opens at a short in the lamp if both limits let it through; the last resort, not a limit |
 | D2, D5 | clamp surges, side by side; symmetrical, so a reversed supply does not drive them |
 | D1 | blocks a reversed supply, and keeps the store from feeding back into the lead |
-| R19, C1 | keep a surge that gets past the clamps off U1 (§5a); C1 also keeps the regulators stable. **Aluminum, not ceramic** (§5) |
+| L1, R19, C1 | keep a surge that gets past the clamps off U1 (§5a); C1 also keeps the regulators stable. **Aluminum, not ceramic** (§5) |
 | U1A, U1B, R1A, R1B | **limit 2.** Two linear regulators, each a current source of 1.25 V / R1. An electronic fuse, as in the box, switches by its own logic; these are an analog loop and one resistor each, so the two limits do not fail for the same reason. Two share the heat |
 | C2, R5 | the store for the flash; R5 empties it when the supply is off, with a time constant of 10 s |
 | R4, R24, U3, U9 | the 5 V rail, fed ahead of limit 2, where the voltage does not sink with the LEDs'. It passes 12 mA at most, and no LED hangs on it. Two resistors in series and two shunts side by side: no single one lost lets the rail climb |
-| JP2 | open: row 2's driver has no supply and stays dark, and its marks are not asked for |
+| JP2, U210, R220 | on V5: row 2 in use. On ground, or without a shunt: row 2's driver has no supply and stays dark. U210 and R220 hold V52 between 0 and 5 V when no shunt is there (§8b) |
 | R2, R202 | take a large part of the steady heat, in a resistor made for heat, and bound the peak by themselves when a driver fails |
 | Q1, R3, U2B | one row's linear current driver: 0.95 A nominal, 0.90 to 0.993 A over its tolerance, so never more than the units' 1 A |
 | U2A, D3, D4, R6 to R9 | make a clean "on" of the trigger, on at 2.1 V and off at 1.8 (simulated); the level is high enough for the lowest "low" U4 is sure to give, 0.4 V; D4 keeps lamp current from going home through the line when the ground is cut; D3 is symmetrical, since a one-way clamp would open that path again |
@@ -96,11 +100,11 @@ At the lamp's 24 V input, simulated. The spread is over all tolerances and 22.8 
   fades by half in about 2 ms. With one row it is over 100 mA from 0.3 to about 4 ms. **No filter was put in, and none is needed.** The whole table with its corners is in §10 of the tables.
 - **A good moment to read is the flash's end,** 1.0 ms after the edge: about 300 mA a row, against 10 to 26 mA when nothing lights. At rest and when refused the current is under what the box can read (50 mA), so "no_current" is "under 100 mA at the flash's end", not a value.
 - **Steady: 0.72 A at the least.**
-- **At the input:** C1, 330 µF aluminum, 0.12 Ω of its own. Ahead of it: the lead, **at least 0.5 mm² and at most 5 m** (up to 0.35 Ω both ways, COMPUTED for copper at 0.0175 Ω·mm²/m), F1 0.04 Ω, D1 and R19, 2 Ω.
+- **At the input:** C1, 330 µF aluminum, 0.12 Ω of its own. Ahead of it: the lead, **at least 0.5 mm² and at most 5 m** (0.38 Ω both ways when warm, 0.076 Ω/m, the eye box's side; the simulation has 0.35 Ω, copper at room temperature), F1 0.04 Ω, D1 and R19, 2 Ω.
 - **From the trigger's edge to 10, 50 and 90 % of the LED current:** (being simulated). No overshoot.
 - **At a start** the box's output climbs as a ramp, 116 V/s, 71 to 185 over its tolerances, and it takes up to 2,200 µF (its side, calculated). C1 and C2 are 1,330 µF, so the lamp draws 0.15 A for 0.2 s (simulated), and 0.10 A for 0.33 s at the slowest. A second row needs **no more capacitance**.
-- **The units' test, if it is built (§8), delays no flash.** The marks are read all the time. The comparison's current flows whenever the driver is off, and it goes on watching while the lamp is lit. The only wait is the hold-off of 300 ms (180 to 420) after power or
-  after a refusal, in which the units have to look right all the time. That is the test's length.
+- **The units' test, if it is built (§8), delays no flash.** The marks are read all the time. The only wait is the hold-off of 300 ms (180 to 420) after power.
+  A row that was refused may light again 0.1 ms after its marks are right.
 
 **Start and dips** (simulated, two rows, trigger already high; the box also holds the trigger low for its first 0.5 s, which is not counted on here):
 
@@ -115,12 +119,16 @@ At the lamp's 24 V input, simulated. The spread is over all tolerances and 22.8 
 
 U4 counts from 18 V on, not from 24, and at the slowest ramp the rest of the climb takes about 0.1 s of its 180 ms or more. A dip that a person would not notice costs half a second of pictures. It does not repeat.
 
-**The least supply.** Behind the box's 1 Ω and its Schottkys the plug has 20.6 V at the least at 0.8 A with everything else on, and 20.1 V for a moment while motors start (its side, calculated with a lead of 0.04 Ω/m both ways; copper of 0.5 mm² has 0.07, COMPUTED, so
-0.12 V less at 5 m). Simulated, A:
+**The least supply.** Behind the box's 1 Ω and its Schottkys, with 5 m of warm lead, the plug has 20.6 V at the least at 0.8 A with everything else on, and 20.1 V for a moment while motors start (its side, calculated). Simulated, steady current in A with limit 2 nominal and at its highest:
 
-(being simulated)
+| At the plug | R2, R202 | One row, units of 2.7 V | One row, 3.2 V (ASSUMED the worst) | Two rows, up to 3.2 V |
+|---|---|---|---|---|
+| 20.6 V | **8.2 Ω** | 0.756 / 0.794 | **0.709 / 0.710** | 0.756 / 0.795 |
+| 20.6 V | 5.6 Ω | 0.756 / 0.795 | 0.756 / 0.794 | 0.757 / 0.795 |
+| 20.1 V, for a moment | 8.2 Ω | 0.756 / 0.794 | 0.672 / 0.673 | 0.756 / 0.795 |
 
-(being simulated)
+**R2 stays at 8.2 Ω.** Only one row of the worst units dims, by 6 %, and that is the safe direction; typical units and two rows lose nothing, and flashes lose nothing (§2c of the tables). 5.6 Ω would win those 6 %, and pay with more current through the units when Q1 shorts (2.9 A in place of 2.1 at 28.3 V)
+and 1.1 W more in U1. The average light at a fault is the same with both, since the limits set it. Light limits come before brightness.
 
 ## 4. Faults
 
@@ -130,6 +138,36 @@ Two rows, the worst corner, both lamps counted as having the fault. All of them,
 
 - **What the peaks mean:** "a unit gets 1.9 A of 1" is a risk for the LED, for some milliseconds or for each flash, not for the average light. Its light against the retina's limit is in §9.
 - **Two faults:** (being simulated) So each limit is tested alone, when built and at set times after (§6).
+
+**Two common causes, two rows, the worst corner** (tables, §2d). On the 5 V hang the drivers' amplifiers and their level, the trigger's comparator, the hold-off and both ways of the marks. **Limit 2 and limit 1 use neither the 5 V nor the trigger,** so they are what is left:
+
+| Cause | Light at the eyes | What still limits |
+|---|---|---|
+| 5 V gone | 65.0 W/m²: the eye lamp alone, this lamp dark | |
+| 5 V at 5.5 or 7 V (forced; no single part does it) | 79.2 W/m², 0.80 A, peaks of 1.1 and 1.4 A in a row | limit 2 |
+| all three shunts open, 18 V on the rail: three faults | 79.2 W/m² with chips that still work; they do not have to at 18 V, so: | limit 2 |
+| **everything on the 5 V dead in the worst way:** both drivers full on for good, trigger, hold-off and marks without effect | **79.4 W/m²**, 0.80 A, peaks of 1.8 A in a row | **limit 2; limit 1 behind it** |
+| 24 V on the trigger for good (a loose strand); also with U4 and the marks dead too | **79.4 W/m²**, 0.80 A, steady instead of flashing | limit 2 |
+
+**With 24 V on the trigger wire the trigger can no longer be taken away.** The way off that remains is the box switching the 24 V: under 1 mA 2 ms later, with one row or two, though the trigger still stands at 25 V (simulated).
+
+**Loose strands.** By the usual order of M8's four contacts (1-2-3-4 round a square, to be checked on the sockets' drawing), neighbors are 1-2, 2-3, 3-4 and 4-1.
+
+| Where | Pins | What follows |
+|---|---|---|
+| lead's plug | 1-2, 2-3 | nothing, pin 2 is open |
+| | 1-4 | 24 V shorted: limit 1 in the box, no light |
+| | 3-4 | trigger at ground: dark |
+| | 1-3, across the middle | 24 V on the trigger, above. D3 stands 36 V, D4 100 V; R6 lets 0.6 mA through; U2A's input and U4's output see at most 5.7 V of 7, held by U2's own diode to the 5 V rail |
+| a unit's socket | 1-2 | that unit shorted: in the fault table |
+| | 3-4, 4-1, 2-3 | with the marks fitted: tables, §9a. 1-4 and 2-3 mean dark, up to 65.4 W/m² with the store's last charge, the marks' chips see at most 5.8 V of 7; 3-4 means dark, as a shorted mark. **One of them is lit: 2-3 at the third unit** puts its LED minus on ground, past the driver: the row is on for good, 79.3 W/m², peaks of 1.8 A; that is "lower lead to ground" in the fault table. A mark can take 0.35 W, so it is a 0.6 W resistor. Without them pins 3 and 4 lead nowhere on the board |
+
+**A regulator that fails toward its input.** U1A or U1B, in to out: "limit 2 gone", the second line of the table, 82.4 W/m². U3 or U9 has no input but R4 and R24: one of these shorted, the rail stays at 5.05 V and no chip sees more (tables, §2f); both shorted, or both shunts open, are two faults, and the lines above show what then remains.
+
+**U1 too hot** goes off by itself at about 180 °C (onsemi's sheet, typical, not tested in production) and comes back; when, the sheet does not say. The average only falls: from 0.80 A to about 0.40 with both going off and on half of the time, 72 W/m² in place of 79, at 2, 20 or 200 times a second. No row ever gets
+more than its driver lets through. **But it flickers,** down to fully dark at 2 a second, so pictures are lost, not eyes. The box's own limiter stays off after overheating until a person switches the lamp on again (its side, 2026-12-28), so it does not flicker.
+
+**Reversed 24 V:** D1 blocks (28 of its 100 V), D2, D5 and D3 are symmetrical and do not conduct, D4 blocks at the trigger. No chip sees the plug more directly; simulated at −28.3 V, every chip's pin stays at 0 V.
 
 **The wrong thing in a socket or on the lead:**
 
@@ -148,34 +186,46 @@ Two rows, the worst corner, both lamps counted as having the fault. All of them,
 A cracked ceramic straight across 24 V turns into a resistor, and what limit 1 lets through can heat it: at 28.3 V and 0.98 A **27 W in a grain of a few millimeters** at the worst resistance, about 29 Ω, and
 limit 1 does not even act. With two in series, one cracked, the other blocks. (being simulated)
 
-**This board needs none there.** C1 and C2 are aluminum parts. Its ceramics sit behind 2.2 kΩ (C3), 430 kΩ (C6) or in signals; a cracked one makes little heat, and what it does to the light is in
+**This board needs none there.** C1 and C2 are aluminum parts. Its ceramics sit behind 2.6 kΩ (C3), 430 kΩ (C6) or in signals; a cracked one makes little heat, and what it does to the light is in
 the fault table (C3 to C7 short). If the layout shows that one is needed across 24 V after all, it is a pair in series at right angles, soft-ended.
 
 ## 5a. Surges at the input, and a change they forced
 
 U1 may have 40 V between its input and its output, and with the store empty that is the whole input. **The first version of this circuit failed here:** one SMBJ36CA, which itself lets 58 V through at 10 A, and 47 µF put up to about 80 V across U1 in
-simulation when a shorted lead was let go. Now two 5 kW clamps, 2 Ω (R19) and 330 µF of low resistance stand in the way.
+simulation when a shorted lead was let go. Then two 5 kW clamps, 2 Ω (R19) and 330 µF of low resistance came in.
+**A second look changed it once more: L1, 10 µH, ahead of R19.** With steps of nanoseconds and the inductance of the tracks in the simulation, a contact that lets go within 0.2 µs put 92 V across U1 for some nanoseconds, over its 40; the coarse steps had not shown it. With L1 it is 21.6 V, however fast the contact opens and however long the tracks are.
 
 **The lab's rule: stay 15 % under the absolute maximum, and give the figure at twice the assumed current and inductance beside it.** Simulated with the clamps at their highest voltage and C1 new, cold (5 times its resistance) and aged (also half its value; both ASSUMED):
+
+Longest step 10 ns for 20 µs round each edge; half and a quarter of it move no figure across U1 by 0.01 V (tables, §6a). Tracks as below.
 
 | Across U1, 40 V allowed | As assumed | Twice |
 |---|---|---|
 | from the box: at most 27.6 V at our plug (its side's simulation of its output with our input) | **22.5 V**, 44 % left | 26.1 V, 35 % left (twice as far over 24 V) |
 | from a bench supply without limit or resistance, 28.3 V, plugged in live | 23.1 V, 42 % left | |
-| the same, and the lead shorted at the lamp and let go while the store is still empty, 1 m | 29.6 V, 26 % left | **33.2 V, 17 % left** |
+| the same, and the lead shorted at the lamp and let go while the store is still empty, 1 m | 24.8 V, 38 % left | **28.7 V, 28 % left** |
 
-So the rule holds with the bench supply too, and no warning has to stand in for a part. 330 µF in place of 220 did that, for 0.44 dollars.
+So the rule holds with the bench supply too. The highest are with C1 aged; new or cold it is 21 to 24 V.
 
 | Other part | Highest | Its rating | Where |
 |---|---|---|---|
-| C1, and U1's input | 34.9 V (twice: 35.4) | 63 V | bench, short let go |
-| D1, backward | 27.9 V | 100 V | lead shorted, store full |
-| the plug, at D2, D5 and F1 | 67.6 V (twice: 82.9) | F1 125 V; D1 only forward | bench, short let go. **Without the box's own clamp:** its SMAJ26A holds about 42 V, and its side saw 27.6 V at most |
-| U4's SENSE, behind R17 and R18 | 1.9 V | 7 V | the same |
+| C1, and U1's input | 31.0 V | 63 V | bench, short let go |
+| D1, backward | 66.7 V | 100 V | a dead short at the box's end, 5 m of lead |
+| the plug, at D2, D5 and F1 | 115 V for less than a microsecond (twice: 154) | F1 125 V; D1 only forward | bench, 300 A in 1 m of lead, let go within 1 µs. It grows with the speed of the contact and the track to the clamps. **From the box: 27.5 V** |
+| U4's SENSE, behind R17 and R18 | 0.9 V (twice: 1.1) | 7 V | the same |
+| the supply pins of U2 and U4 | 5.05 V | 6 and 7 V | |
 | Q1's drain | 61 V | 100 V | a unit's lead pinched to ground and let go |
 | C2 | 26.3 V | 63 V | |
 
-**Below ground at the plug.** Their side saw −3.8 V at a dead short before its cure. With −3.8 and −7.6 V for 0.1 ms on the 24 V, on the trigger, or on both: D2, D5 and D3 are symmetrical and do not conduct, D1 and D4 block. ND, U4's SENSE, U2A's input, U1 and the 5 V rail stay above ground (simulated; the most negative is 0.00 V).
+**A bench supply for the lamp has a current limit and no large capacitor behind it,** or the box is used: the spike at the plug is the one figure that a contact opening fast can still drive over a rating.
+
+**Track lengths, for the layout** (0.8 nH a millimeter, ASSUMED; the first two are the lengths the eye box's reviewer works with): 100 nF within **5 mm** of its chip's supply pin; D2 and D5 within **20 mm** of the plug, F1 between them counted; C1 within 10 mm of where U1A's and U1B's legs meet the board, and those legs with their
+tracks at most **30 mm**. L1 stands between the clamps and C1, so the last two do not decide any more: with four times these lengths U1 sees the same.
+
+**Below ground at the plug.** Their side saw −3.8 V at a dead short before its cure. With −3.8 and −7.6 V for 0.1 ms on the 24 V, on the trigger, or on both: D2, D5 and D3 are symmetrical and do not conduct, D1 and D4 block. ND, U4's SENSE, U2A's input, U1 and the 5 V rail stay above ground (simulated; the most negative is 0.00 V). Over all surges the only chip pin that goes below is U2B's (-) input behind R13: −0.7 V for 2 µs, less than 1 mA of the 10 its sheet allows.
+
+**A dead short of the 24 V,** at the lamp or at the box's end of the lead, both rows lit, 1 and 5 m. TPS2660's sheet (9.3.5.2): off within 250 ns at 1.87 times its limit, "for only a few microseconds", then on slowly to its limit. Simulated with a source that never stops feeding and with one that is off for 1 ms:
+the plug goes down to −14 V at most (5 m, when the short lets go of a source that feeds; −12 V with the short at the box's end, whichever the source). D1 then stands 67 of its 100 V backward. Behind it nothing goes below ground: ND stays above 5 V, U4's SENSE at 0.63 V, the 5 V rail at 5.00, U2's inputs and U4's output at −0.04 V or above.
 
 **Pinched leads of the units,** 28.3 V in, for 0.2 ms while lit, through 1 µH (ASSUMED):
 
@@ -186,7 +236,7 @@ So the rule holds with the bench supply too, and no warning has to stand in for 
 | LED plus of unit 1, and between the units | −16 to +68 V, for less than a microsecond | only R2 and the LEDs. The LEDs' own backward limit is not stated by their maker (UNVERIFIED) |
 | LED minus of unit 3 | −0.9 to +61 V | Q1's drain, 39 % left |
 | U2B's input, behind R13 | −0.7 V | less than 1 mA of the 10 mA its sheet allows |
-| pin 4 of a socket pinched to the LED's plus | up to 27 V | the unit's memory chip sees it and may die. U7 and U8 sit behind 100 kΩ and a diode to 5 V: 5.7 V of 7 |
+| pin 4 of a socket pinched to the LED's plus | up to 27 V | the unit's memory chip sees it and may die. U7 and U8 sit behind 100 kΩ and a diode to 5 V: 5.8 V of 7, and the lamp goes dark. For as long as it lasts R81 takes up to 0.15 W and R82 0.07 (COMPUTED), so both are 1206, 0.25 W |
 
 **A damper of 1.5 Ω and 4.7 µF film, as in the eye box, is not needed:** R19 and C1 are one already. R19 takes 1.2 W in steady out of U1's share, so the housing gets no warmer. U4 senses ahead of R19: behind it, a supply of 19 to 20 V would have made the lamp blink.
 Still open: the inductances are ASSUMED (0.7 µH/m of lead, 10 µH a row). The sockets have no clamp against static electricity: behind them are R2, Q1's drain and 100 kΩ, so none is put in.
@@ -247,32 +297,48 @@ What the simulation found stays in §9 of the tables: dark with the eye lamp in 
 
 ### 8b. A mark on each of our own units
 
-A short M8 piece, socket to plug, straight through on all four pins, with **1 kΩ, 1 %, across pins 3 and 4**, glued onto the unit's own plug so that it travels with it. The three marks are read in series:
+A short M8 piece, socket to plug, straight through on all four pins, with **1 kΩ, 1 %, 0.6 W, across pins 3 and 4**, glued onto the unit's own plug so that it travels with it. The three marks are read in series:
 
 ```
  V5 --R80 10k--+--R82 1k--(MS)-- pin 4 | mark 1 | pin 3 -- pin 4 | mark 2 | pin 3 -- pin 4 | mark 3 | pin 3 -- LG
                |            |
-              R81 2.49k     +--R83 100k--+-- U7A: over 0.583 V?  U7B: under 0.451 V?   either pulls T2 low: the trigger is held off at once
-               |            |            C9 1 nF, D7 to V5       (window: R84 100k, R85 3.01k, R86 10.2k)
-               LG           |
-                            +--R94 100k--+-- U8A: over 0.583 V?  U8B: under 0.451 V?   either pulls MR of U4 low: dark, and 300 ms more
-                                         C11 1 nF, D8 to V5      (window: R95, R96, R97, the same values)
+              R81 2.49k     +--R83 100k--+-- way 1, U7      C9 1 nF to LG, D7 to V5
+               |            +--R94 100k--+-- way 2, U8      C11 1 nF to LG, D8 to V5
+               LG
+
+ way 1:   U7A: under 0.587 V (R84 100k, R85 13.3k)?   out --R88 1k---- gate of Q7,  R89 1M from there to V5
+          U7B: over 0.445 V  (R86 100k, R87 9.76k)?   out --R101 1k--- gate of Q9,  R102 1M to V5
+ way 2:   U8A: under 0.587 V (R95 100k, R96 13.3k)?   out --R99 1k---- gate of Q8,  R100 1M to V5
+          U8B: over 0.445 V  (R97 100k, R98 9.76k)?   out --R103 1k--- gate of Q10, R104 1M to V5
+
+ EN --Q7--Q9--Q8--Q10--R11--+-- REF        four P-channel switches in series, sources toward EN, in place of R90 (0 ohm)
 ```
 
-**Two ways to dark that share nothing but the marks and the 5 V.** U7 and U8 are dual comparators with open drains, so they need no pull-ups, no sum and no amplifier. Row 2 has its own, numbered + 200, fed through JP2. Without the marks U7, U8, R80 to R86, R94 to R97, C9, C11, D7, D8
-and the links R91 to R93 (0 Ω, pins 3 and 4 of the sockets in series) are left out, **and the lamp works fully:** T2 and MR are then only U4's.
+**The check has to say "good".** Each of the four comparators pulls the gate of its own switch low when its question is answered yes; all four must, or the row has no level to follow and stays dark. A comparator, a chip or a switch that is missing, dead or without supply says nothing, and that is dark.
+**Two ways that share** the marks, R80 to R82, R91 to R93, the 5 V, and what they switch: R11, REF and the driver. They no longer act on T2 and on MR. That costs no independence that counted: the old ways met again at U4's output, U2A and REF, and behind all of it stand the limits, which have nothing to do with the marks.
 
-- **Three right marks read 0.499 V.** The window lets through 2.5 to 4.2 kΩ in all, so one mark may be 0.5 to 2.2 kΩ beside two right ones. All tolerances, with the comparators' 8 mV of offset and 25 of hysteresis, take 38 mV of the 48 to the lower edge and of the 84 to the upper (COMPUTED). Open, missing or 47 kΩ reads 0.94 V or more, one shorted 0.40 V.
+**Each row has its own**, numbered + 200, and its own R211, R212, C207 and REF2. A wrong unit darkens its row and not the other. Row 2's divider, U207 and U208 hang on V52, their gates' pull-ups on V5.
+
+**"Marks not used" is one part a row: R90 (R290), 0 Ω, soldered.** The board without marks has it and none of the others; with marks it is taken out. Both missing is dark. **Left in beside the marks it bridges them,** and nothing in the circuit can see that; the first step of the test does (pull a unit: the lamp stays lit).
+
+**JP2 has three pins:** V52 to 5 V, or to ground. Without a shunt, U210 and R220 hold V52: at rest at 0 V, and in a lasting pinch of 26 V onto pin 4 at 5.0 V, with row 2 dark throughout (simulated, tables §9a; with U210 lost as well it is 5.8 V, and the chips' inputs 6.6 of 7).
+
+- **Three right marks read 0.499 V.** The window lets through 2.4 to 4.3 kΩ in all, so one mark may be 0.4 to 2.3 kΩ beside two right ones. All tolerances, with the comparators' 8 mV of offset and 25 of hysteresis, take 38 mV of the 54 down to the lower edge and of the 88 up to the upper (COMPUTED). Open, missing or 47 kΩ reads 0.94 V or more; one shorted 0.40 V, 45 mV under the lower edge.
+  D7 and D8 are BAS116LT1G: at most 5 nA at 75 V, 80 nA at 150 °C (sheet), so at most 8 mV through 100 kΩ, and only upward, where 88 are free. MMSD4148T1G lets up to 25 nA through at 20 V and room temperature and far more when warm; its sheet gives no figure for our case.
 - **The memory chip across the same pins:** in order, each sees 0.17 V, plus on pin 4 (its data line) and minus on pin 3 (its ground). Under about 0.3 V no silicon junction conducts in either direction, so the chip should be neither woken nor harmed, whichever way round.
   **With a mark missing it sees at most 1.0 V,** in its own polarity, behind 3 kΩ. Its type is not published, so this rests on silicon in general (UNVERIFIED until one unit is measured: the current at 0.17 V and at 1.0 V, both ways).
 - **If the chip loads it:** 50 kΩ across each mark moves the sum by 5 mV, and the lamp stays lit (simulated). To make it dark, each chip would have to load its mark with less than about 6 kΩ, and dark is the safe side. A chip alone passes for a mark only if it draws about 0.17 mA at 0.17 V: the same measurement tells.
 - **Our marks and the eye lamp's can be told apart:** 1 kΩ against its 47 to 100 kΩ. The eye lamp with its own mark on our row: 0.94 V, dark. One of ours on the eye lamp's side: its 2.2 kΩ to 3.3 V reads 1.0 V instead of 3.15 V or more, so its box can refuse ours as well, if its window ends below 3 V (wl-xgaze's to confirm).
-- **When:** all the time, by a current of its own that does not touch the LEDs. No flash waits, no light is made, and warmth does not matter. A mark that opens while the lamp is lit: (being simulated).
-- **What it misses:** a mark whose glue let go and that stayed on the socket, with the eye lamp plugged into it: **the eye lamp in our row, lit.** A wrong unit that somebody gave a mark. A lens on one of ours. One mark shorted and another of 2 kΩ, which are two faults.
-- **Its own parts, each shorted and opened alone** (§9a of the tables): (being simulated)
-- **How it is tested,** at each fitting and at set times: pull each unit, dark; put a plug with 47 kΩ and one with a short in each place, dark; all three back, lit. **That does not show a dead way beside a working one.** So, when the board is built and once a year, with the right marks in and the lamp in steady: touch the four test points in turn, R85's and R96's
-  upper ends to ground, their lower ends to 5 V. The lamp must go dark each time.
-- **Cost:** about 5 dollars a row on the board (two TLV7042DGKR and small parts), and one short M8 piece a unit, whose price was not found. A piece with a resistor inside is not known here, so it is made or altered by hand.
+- **When:** all the time, by a current of its own that does not touch the LEDs. No flash waits, no light is made, and warmth does not matter. A mark that opens while the lamp is lit: dark 0.1 ms later (simulated).
+- **What it misses:** a mark whose glue let go and that stayed on the socket, with the eye lamp plugged into it: **the eye lamp in our row, lit.** A wrong unit that somebody gave a mark. A lens on one of ours. One mark shorted and another of 2 kΩ, which are two faults. A resistor of 2.2 kΩ in one place passes too; the eye box's reading resistor has that value, but it sits in the box and not on a lamp.
+- **Its own parts, each missing, shorted and opened alone** (§9a of the tables): **no single one lets a wrong mark light the row.** Most mean dark with the right marks too, so they show themselves. The first try did have such a fault: with 100 kΩ from the gates to V5, Q8 or Q10 shorted from gate to drain fed REF through that resistor, and a row with a missing mark glowed at 0.08 A. With 1 MΩ it is dark (simulated).
+- **The test at fitting,** after any work on the lamp, and once a year. It finds every missing or dead part of each way by itself, because it looks at the four gates (TP25 to TP28; row 2: TP29 to TP32) and not only at the light:
+  1. three right marks: all four gates under 0.5 V, lamp lit in steady;
+  2. one unit pulled, in each place: **the lamp dark,** and the gates of Q7 **and** Q8 over 4 V;
+  3. a plug with a short between pins 3 and 4, in each place: the lamp dark, and the gates of Q9 **and** Q10 over 4 V; a plug with 47 kΩ: as in 2;
+  4. right marks again, and each gate touched to 5 V by itself: the lamp dark, four times. That shows each switch.
+  **What it does not find** (simulated, part by part): R83, R94, R88, R99, R101 or R103 shorted, C9, C11, D7 or D8 open. None of these weakens the refusal of a wrong mark; without D7 or D8 a pinch onto pin 4 could destroy that way's chip, and the other way remains.
+- **Cost:** about 8 dollars a row on the board (two TLV7042DGKR, four BSS84LT1G, two BAS116LT1G and small parts), and one short M8 piece a unit, whose price was not found. A piece with a resistor inside is not known here, so it is made or altered by hand.
 - **It needs** a glue that cannot be undone without breaking the piece, a pull test of it, and the unit's number on it.
 
 **Recommended: the marks, with the labels and the written check.** They are dark for everything unknown, need no measured spread, and do not care about warmth. They do not change the rule that the light is measured after any unit is added or moved, and they do not count as a limit of the light.
@@ -312,23 +378,30 @@ DigiKey, read 2026-12-27, one piece, US dollars, before tax and shipping. **Not 
 | R3, R203 | Bourns CRM2512-FX-R330ELF, 0.33 Ω 1 % 2 W | 118-CRM2512-FX-R330ELFCT-ND | 7,839 | 0.62 | none |
 | Q1, Q201 | Infineon IRL540NPBF | IRL540NPBF-ND | 63,630 | 2.47 | M |
 | U2, U202 | TI TLV9302IDR | 296-53513-1-ND | 6,177 | 1.21 | M. TI's model does not converge in the whole circuit; it agreed in a bench of the driver alone, first version |
-| U3, U9 | TI LM4040D50IDBZR | 296-20905-1-ND | 2,619 | 1.28 | M (TI's is encrypted) |
+| U3, U9, U210 | TI LM4040D50IDBZR | 296-20905-1-ND | 2,619 | 1.28 | M (TI's is encrypted) |
 | U4 | TI TPS3808G01QDRVRQ1 | 296-27676-1-ND | 2,219 | 2.74 | D (the plain TPS3808's was read; that one has no stock until January 2027), M |
 | D1 | Diodes B2100-13-F | B2100-FDICT-ND | 88,512 | 0.76 | M |
 | D2, D5 | Littelfuse 5.0SMDJ36CAS, 5 kW | 5.0SMDJ36CASCT-ND | 123 | 2.38 | D (figures as DigiKey lists them), M |
 | R19 | Vishay AC05000002008JAC00, 2 Ω 5 % 5 W wirewound | 749-AC05000002008JAC00CT-ND | 1,042 | 1.41 | D |
+| L1 | Bourns SRR1260-100M, 10 µH, 5.5 A, 20 mΩ | SRR1260-100MCT-ND | 10,343 | 1.05 | D (figures as DigiKey lists them) |
 | D3 | Littelfuse SMBJ36CA | SMBJ36CALFCT-ND | 125,694 | 0.61 | D (Bourns' sheet of the same type was read), M |
 | D4 | onsemi MMSD4148T1G | MMSD4148T1GOSCT-ND | 89,691 | 0.15 | M |
 | F1 | Littelfuse 0451002.MRL, 2 A, 125 V | F2581CT-ND | 10,411 | 2.47 | D |
 | C2 | Nichicon UHE1J102MHD, 1000 µF 63 V | 493-1654-ND | 6,052 | 2.74 | M |
 | C1 | Nichicon UHE1J331MHD, 330 µF 63 V, 0.12 Ω | 493-1644-ND | 634 | 1.62 | M |
-| R4, R24 | Vishay CRCW25121K30FKEG, 1.3 kΩ 1 % 1 W | @R4PN@ | @R4ST@ | 0.28 | none |
+| R4, R24 | Vishay CRCW25121K30FKEG, 1.3 kΩ 1 % 1 W | 541-1.30KAFCT-ND | 10,226 | 0.28 | none |
 | plug in | ATTEND 219A-04MAF, M8, 4 pins, male | 4827-219A-04MAF-ND | 102 | 10.09 | D |
 | sockets | 3 × ATTEND 219A-04FAR, M8, 4 pins, female | 4827-219A-04FAR-ND | 87 | 9.96 | D |
 | small parts | about 30 resistors and ceramics, 0603, 1 % | not looked up | not looked up | 0.10 ASSUMED | S, D |
 
-**About 91 dollars for the driver** with both rows' drivers and one row's sockets, without board, housing, pads and lead; 30 more for the second row's sockets. **The units: €748.71 a row.** The marks of §8b add about 5 dollars a row: two TI TLV7042DGKR
-(296-TLV7042DGKRCT-ND, 485 in stock, 2.07; sheet read, no model used) and small parts, and a short M8 piece for each unit.
+**About 93 dollars for the driver** with both rows' drivers and one row's sockets, without board, housing, pads and lead; 30 more for the second row's sockets. **The units: €748.71 a row.** The marks of §8b add about 8 dollars a row on the board, and a short M8 piece for each unit:
+
+| Ref | Part | DigiKey number | In stock | Each |
+|---|---|---|---|---|
+| U7, U8, U207, U208 | TI TLV7042DGKR (its push-pull sister TLV7032DGKR has no stock until June 2027 and is not needed) | 296-TLV7042DGKRCT-ND | 485 | 2.07 |
+| Q7 to Q10, Q207 to Q210 | onsemi BSS84LT1G, P-channel, 10 Ω at 5 V, SOT-23 | BSS84LT1GOSCT-ND | 84,997 | 0.32 |
+| D7, D8, D207, D208 | onsemi BAS116LT1G, low leakage, SOT-23 | BAS116LT1GOSCT-ND | 102,064 | 0.16 |
+| R81, R281; R82, R282 | Vishay CRCW12062K49FKEA; 1 kΩ of the same series, 1206, 0.25 W | not looked up | not looked up | 0.11 |
 
 **Every part on the 24 V side stands 36 V steady.** The tightest is U1's 40 V between in and out (its input can be at 36 V while the store is empty). Not on that side, and kept off it: U4 (7 V), U7 and U8 (7 V) hang on the 5 V rail; the gates of Q1 and Q201 (16 V) are driven from it;
 R19 stands 3 V steady by its 5 W.
@@ -339,7 +412,9 @@ R19 stands 3 V steady by its 5 W.
 - **Pins of the units' plug:** from the eye tracker's session, and the same in a Thorlabs catalog page as a search quoted it; the drawing was not opened here.
 - **Models:** all written from data sheets. The speed of U1 (100 kHz), the inductance of lead and rows, the box's loop and its start are ASSUMED or told by the box's side. Temperature enters the heat sums and the LEDs' voltage, not the chips.
 - **No diode from the store back to U1's input,** on purpose: shorted, it would bypass limit 2. If C1 shorts, the store empties backward through R1 and U1 and may break them; limit 1 then remains.
-- **The 5 V rail:** U7's and U8's outputs without supply are open by their sheet's text on power-up; that JP2 open leaves T2 and MR alone is to be seen on the bench.
+- **The marks' chips without supply:** their outputs are taken as open, so that the pull-ups keep the switches off; the sheet says it for power-up only. To be seen on the bench.
+- **A contact that lets go:** taken to open within 1 µs, evenly on a log scale; 0.2 and 0.05 µs are shown too. U1 does not depend on it with L1; the spike at the plug does (tables, §6a).
+- **U1's return after overheating:** three rates ASSUMED.
 - **Below 4.5 V on its rail U2 is outside its sheet.** A glint at power-up is not excluded until it is seen on the bench.
 - **Air of 30 °C, the housing's 1.5 K/W, pads of 1 K/W.**
 - **Radio noise** from the lead at the flashes' edges, near the recordings, is not looked at.
@@ -359,17 +434,36 @@ To `2026-12-27-lamp-schematic-notes.md`, point by point.
 | Point | Answer |
 |---|---|
 | 1. The 5 V rail too weak | **Right, and changed.** R4 and R24, 2.6 kΩ together, feed it from N2 in place of the store. With both rows, the marks of both and all chips at their most: 4.95 V at the least (simulated; 5.0 V less the shunt's 1 %), at 20.6 V in, at 18.7 V just over the hold-off's level, and with units shorted. It gets 4.5 mA at the least; all it feeds takes about 2.2 (COMPUTED) |
-| 2. U3 open | **Right, and changed.** The rail would have climbed over U4's 7 V and taken the hold-off away. U9 stands beside U3 now, and R24 in series with R4: with any one of the four lost or shorted the rail stays at 4.95 to 5.05 V. With both shunts gone, two faults, it goes to 16 V. "Every part stands 36 V" is corrected in §10 |
+| 2. U3 open | **Right, and changed.** The rail would have climbed over U4's 7 V and taken the hold-off away. U9 stands beside U3 now, and R24 in series with R4: with U3 or U9 open, or R4 or R24 shorted, the rail stays at 4.95 to 5.05 V; with U3 or U9 shorted, or R4 or R24 open, there is no 5 V and the lamp is dark. With both shunts gone, two faults, it goes to 16 V. "Every part stands 36 V" is corrected in §10 |
 | 3. CT of U4 | Accepted: R20, 100 kΩ. Open, the hold-off is 20 ms: §8 of the tables shows what the start is then |
 | 4. Two checks, two answers | Gone: the comparison is off the board, and the marks need no answer to be added up. U8, JP1, JP3, R70 to R78, C8 and C10 fall away. **The names U7 and U8 now mean the two TLV7042** |
 | 5. U202B floating | Changed: U202B is not used, a follower with its input at ground. The board works without U202 when row 2 is not built |
-| 6. One link for row 2 | Kept and made simpler: JP2 passes V5 to V52, which feeds U202 itself, R214, and row 2's marks. Q202 and R301 to R303 fall away. Without supply U202 cannot lift the gate, and R216 holds it at ground |
+| 6. One link for row 2 | Kept and made simpler, and since then changed again (below): JP2 passes V5 to V52, which feeds U202 itself, R214, and row 2's marks. Q202 and R301 to R303 fall away. Without supply U202 cannot lift the gate, and R216 holds it at ground |
 | 7. The marks of two rows | Each row has its own window resistors, twice. R91 to R93 and R291 to R293 accepted, fitted with the marks only |
 | 8. Values only in the simulation | All values are in §2 and §8b now |
-| 9. Lost parts that silence a check | **Changed: two ways to dark for each row (§8b).** What a lost part does is in §9a of the tables, and how a dead way is found in §8b |
+| 9. Lost parts that silence a check | **Changed twice (below): two ways for each row (§8b).** What a lost part does is in §9a of the tables, and how a dead way is found in §8b |
 | 10. Supply capacitors | Accepted: 100 nF from 5 V to ground at each of U2, U202, U4, U7, U8, U207, U208. All sit behind R4 and R24, none across 24 V; a shorted one means dark |
 | 11. No clamp at the units' sockets | Accepted as it is, with the reason in §5a |
 | 12. R41 and R241 | Gone with the comparison |
 | 13. Names | Accepted. §8a's taps are no longer on the board |
 
 **Also changed, not in the notes:** R6 39 kΩ, R7 26.1 k, R9 14.3 k, R10 560 k, C4 100 pF. U4 is sure to pull T2 only to 0.4 V, and the level it had to stay under was 0.206 V; it is 0.626 V now. C1 is 330 µF (§5a).
+
+
+### The second set, on f6a660b
+
+| Point | Answer |
+|---|---|
+| 1. V52 floats with JP2 open | **Right, and changed.** JP2 is a link of three pins, V52 to 5 V or to ground. U210 (LM4040D50, as U3) and R220 (10 kΩ) from V52 to ground make "no shunt" safe too |
+| 2. Marks fitted by half | **Right, and changed: the check has to say "good".** Each comparator turns on its own switch, four in series ahead of R11. R90 (row 2: R290), 0 Ω, is the one link for "marks not used". The first version of this change had a hole of its own: in a pinch the clamped input stood above the 5 V rail and read as good; that is why each comparator has a switch of its own |
+| 3. D7, D8, D207, D208 | BAS116LT1G, SOT-23. Its leakage is in §8b's margin |
+| 4. The yearly test | **Right, and replaced** by the test at fitting in §8b, which reads the four gates |
+| 5. R81, R281 | 1206, 0.25 W; R82, R282 too |
+| 6. "Lost or shorted the rail stays" | Corrected above: R4 or R24 shorted, or U3 or U9 open, the rail stays; R4 or R24 open, or U3 or U9 shorted, there is no 5 V and the lamp is dark |
+| 7. Names of the 100 nF | The drawing's are taken, C12 to C15, C212, C214, C215; row 2's from V52 |
+| 8. Names of the test points | The drawing's, TP25 to TP32, **but they are now the gates** of Q7, Q9, Q8, Q10 and of Q207, Q209, Q208, Q210, in this order. Only fitted boards have something on them |
+| 9. What the two ways share | §8b says it now |
+| 10. Left from the old circuit | Corrected; R4 and R24 are 541-1.30KAFCT-ND |
+| 11. Tables | in, but see their date |
+
+**Also changed, not in the notes: L1, 10 µH, between ND and R19** (§5a). U4's MR goes to V5 and has no other part on it; T2 has only U4 on it again.

@@ -31,7 +31,7 @@ def test_the_tables_are_of_todays_circuit():
 
 
 def test_no_single_fault_in_the_tables_passes_90():
-    two, one = fault_table("## 2. One fault at a time", "## 2a. "), fault_table("## 2a. ", "## 3. ")
+    two, one = fault_table("## 2. One fault at a time", "## 2a. "), fault_table("## 2a. ", "## 2b. ")
     assert {r["Fault"] for r in two} == set(sim.all_faults())
     assert {r["Fault"] for r in one} == set(sim.ONE_ROW)
     assert over(two) == {} and over(one) == {}
@@ -78,3 +78,30 @@ def test_the_light_waits_for_the_supply_and_comes_on_once():
     lit = r["i(vled1)"] + r["i(vled2)"] > 0.05
     assert not lit[r["t"] < 0.25].any()
     assert lit[r["t"] > 0.6].all()
+
+
+def marked(faults: tuple[str, ...], marks: tuple[float, ...] = (1e3, 1e3, 1e3)) -> float:
+    """The light's current, A, half a second after the supply came on with the trigger held on."""
+    return sim.measure("marks", sim.Lamp(marks=marks, faults=faults, fault_at=1e-5, trigger="on", warm=False, end=0.5, step=5e-5)).average
+
+
+@needs_ngspice
+def test_right_marks_light_and_each_way_alone_refuses_a_missing_one():
+    way1, way2, missing = ("tie:EN:SB1",), ("tie:SB1:RT1",), (1e3, 1e7, 1e3)  # bridges over one way's two switches
+    assert marked(()) > 0.7
+    assert marked(way1, missing) < 0.001 and marked(way2, missing) < 0.001
+    assert marked(way1 + way2, missing) > 0.7  # without both ways nothing refuses it: the test can see a light
+
+
+@needs_ngspice
+@pytest.mark.parametrize("gone", ["U7A,U7B", "U8A,U8B", "U7A,U7B,U8A,U8B", "Q7", "Q10"])
+def test_marks_fitted_by_half_are_dark(gone):
+    assert marked((f"gone:{gone}",)) < 0.001
+
+
+@needs_ngspice
+def test_the_choke_keeps_a_surge_off_u1():
+    case = next(p for n, p in sim.surge_cases() if "store still empty | 28.3 | 1 | C1 cold" in n)
+    across = lambda p: float((lambda r: r["v(n2u)"] - r["v(n3a)"])(sim.simulate(p)).max())
+    allowed = sim.U1_MOST * (1 - sim.SURGE_MARGIN)
+    assert across(replace(case, opening=2e-7)) < allowed < across(replace(case, opening=2e-7, l1=1e-3))
