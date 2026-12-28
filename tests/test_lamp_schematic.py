@@ -61,7 +61,8 @@ P1.00KHCT-ND ERJ-3EKF1001V | P10.0KHCT-ND ERJ-3EKF1002V | P13.3KHCT-ND ERJ-3EKF1
 399-7969-1-ND C0603X104K5RACTU | 490-4767-1-ND GCM1885C1H101JA16D | 490-1451-1-ND GRM1885C1H102JA01D | 490-1459-1-ND GRM1885C1H222JA01D | 490-9666-1-ND GRM1885C1H103JA01D
 296-TLV7042DGKRCT-ND TLV7042DGKR | BSS84LT1GOSCT-ND BSS84LT1G | BAS116LT1GOSCT-ND BAS116LT1G | 36-5000-ND 5000 | 36-5001-ND 5001 | 36-5002-ND 5002 | 36-5003-ND 5003 | 36-5004-ND 5004
 4827-219A-04MAF-ND 219A-04MAF | 4827-219A-04FAR-ND 219A-04FAR | 277-1207-ND 1803280 | 455-B2B-XH-A-ND B2B-XH-A | 455-B4B-XH-A-ND B4B-XH-A | 35-PREC003SAAN-RC-ND PREC003SAAN-RC
-277-1162-ND 1803581 | 455-2266-ND XHP-2 | 455-2267-ND XHP-4 | 455-1135-500-ND SXH-001T-P0.6 | S9001-ND SPC02SYAN | 345-1688-ND CD-02-05-247-N | 5945-F9052H-3.2-ND F9052H-3.2 | 36-24433-ND 24433 | 36-25510-ND 25510
+277-1162-ND 1803581 | 455-2266-ND XHP-2 | 455-2267-ND XHP-4 | 455-1135-500-ND SXH-001T-P0.6 | S9001-ND SPC02SYAN | 345-1688-ND CD-02-05-247-N | 5945-F9052H-3.2-ND F9052H-3.2 | 36-24432-ND 24432 | 36-25509-ND 25509
+36-29311-ND 29311 | 345-1006-ND 120-SA | 1175-1569-22-1-0500-001-1-TS-DS-ND 1569-22-1-0500-001-1-TS
 """
 SOLD_PAIRS = [item.split() for item in re.split(r"[|\n]", SOLD_LIST) if item.strip()]
 SOLD = {number: seller for seller, number in SOLD_PAIRS}
@@ -470,15 +471,16 @@ def test_what_goes_with_the_board_is_counted_after_its_parts():
     with (BOARD / "fittings.csv").open(newline="") as f:
         fittings = list(csv.DictReader(f))
     count = {row["mpn"]: row for row in fittings if row["mpn"]}
-    assert all((row["mpn"] == "") == (row["digikey"] in ("not looked up", "not chosen")) for row in fittings)
+    assert all((row["mpn"] == "") == (row["digikey"] in ("not looked up", "not chosen", "none found")) for row in fittings)
     assert {m: row["digikey"] for m, row in count.items()} == {m: SOLD.get(m) for m in count}
     rows = table()
     for v in LEFT_OUT:
         here = {r for r, row in rows.items() if row[v] == "yes"}
         fours = len(here & {f"J{k}" for k in range(1, 7)})  # a board plug without its socket in the wall gets no wires
         twos = len(here & {"R2", "R202"})
-        want = {"1803581": 1, "XHP-2": twos, "XHP-4": fours, "SXH-001T-P0.6": 2 * twos + 4 * fours, "SPC02SYAN": 1, "CD-02-05-247-N": len(here & LIVE_TABS), "F9052H-3.2": len(here & LIVE_TABS), "24433": 1, "25510": len(HOLES) - 1}
-        assert {m: int(row[v]) for m, row in count.items()} == want, v
+        want = {"1803581": 1, "XHP-2": twos, "XHP-4": fours, "SXH-001T-P0.6": 2 * twos + 4 * fours, "SPC02SYAN": 1, "CD-02-05-247-N": len(here & LIVE_TABS), "F9052H-3.2": len(here & LIVE_TABS), "24432": 1, "25509": len(HOLES) - 1,
+                "29311": len(here & LIVE_TABS) + 2 * twos + 2 * len(HOLES), "120-SA": 1}
+        assert {m: int(row[v]) for m, row in count.items() if m != "1569-22-1-0500-001-1-TS"} == want, v  # the wire goes by length
 
 
 def short_pads(rows: list[dict]) -> list[str]:

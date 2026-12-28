@@ -219,12 +219,23 @@ U11, U12, Q1 and Q201 are soldered by their legs at the board's edge and pressed
 - **The clip** (F9052H-3.2) is steel and on the housing. Its screw stands **9.5 mm beyond the tab's end**, not the 7 mm or so of the maker's picture: then its foot is 5.5 mm from the tab and its rising part 4.5 mm, its tip rests 10.5 mm from the tab's end, on the plastic, and 3.7 mm short of the legs' side.
   Over the tab it passes with **3.3 mm of air at Q1 and Q201, 4.1 mm at U11 and U12; 2.5 mm if every size is at its worst limit.** Its lug goes into a hole of 2 mm, 4.1 mm behind the screw and 3.25 mm beside it, and keeps it from turning onto the tab.
 - **Its force** is 17.3 to 23.5 N on a body of 4.5 mm, about 13 to 26 N over the bodies' limits: 0.08 to 0.27 N/mm² (12 to 39 psi) on the pad.
-- **The pad** (CD-02-05-247-N) stands out 3.8 mm or more at the ends and 4.2 mm at the sides of the largest body. Its sheet gives 9200 V, and 0.107 °C in²/W at 100 psi: 0.7 K/W for the smallest metal back, 96 mm². At our lower pressure its sheet says nothing;
+- **The pad** (CD-02-05-247-N) stands out 4.2 mm at the sides of the largest body and 7.6 mm at its two ends together: **3 mm beyond the tab's end, 4.6 mm on the legs' side.** Its sheet gives 9200 V, and 0.107 °C in²/W at 100 psi: 0.7 K/W for the smallest metal back, 96 mm². At our lower pressure its sheet says nothing;
   a pad of the same kind (Bergquist THF 1600P) hardly changes from 10 to 200 psi, 0.95 to 0.90 K/W with a TO-220.
 - **Warm it once under its clip to 65 to 70 °C at the pad, then let it cool.** Its compound wets the metal only from 60 °C on, and in use the housing may never get there. Then tighten nothing, and do the insulation test.
-- **The legs:** straight out of the body they are only **2.1 mm above the wall** (2.03 mm in the drawings, and the pad). So bend them up, away from the wall, while they are still over the pad; no copper, solder or cut leg within 3 mm of the wall. Beside the pad's edge about 2.4 mm to the bare wall are left at the bend.
-  How near the body a leg may be bent is not in either sheet: UNVERIFIED.
-- **Where:** flat on the wall that lies under the board, beyond its edge, 33 mm deep from the bend to the clip's back. The four screws are then reached straight from the open lid; keep tall parts and wires from above them. Upright on a side wall the stack would be about 46 mm, more than the 45 mm of the circuit's housing.
+- **The legs:** straight out of the body they are only **2.1 mm above the wall** (2.03 mm in the drawings, and the pad). So bend them up, away from the wall, over the pad's edge; no copper, solder or cut leg within 3 mm of the wall. About 2.2 mm to the bare wall are left at the bend.
+- **Where to bend, and why the standoffs are 8 mm** (CALCULATED from the drawings). A leg is **12.70 mm at the shortest** from the body, for both types (up to 14.27 mm for LM317BTG, 14.73 mm for IRL540NPBF). Its wide part ends 3.93 or 4.06 mm from the body at the most.
+  Infineon wants the bend **beyond that wide part,** with a radius of 0.5 mm or more and never under the leg's thickness (board assembly recommendations, Rev. 4.0 of 2021, p. 17); onsemi asks for less (AND90332/D, p. 2). So: bend from **4.1 mm** on, inner radius 0.65 mm. The body then ends **5.0 mm** from the middle of its holes, 2 mm beyond the board's edge. With a board of 1.6 mm this is what stands out above it:
+
+  | Standoff | shortest leg, longest wide part, lowest body | middle of the limits |
+  |---|---|---|
+  | 10 mm | **1.2 mm too short** | 0.6 mm |
+  | **8 mm** | **0.8 mm** | 2.6 mm |
+  | 6 mm | 2.8 mm | 4.6 mm |
+
+  At 8 mm the loops' legs end 6.6 mm above the wall, where 3 are wanted. From the body to the board's top a leg uses 11.9 mm at the most: with the 30 mm of C1, 18 mm are left for the track.
+- **Where:** flat on the wall that lies under the board, beyond its edge. From the holes to the clip's back it takes up to 34.5 mm. The four screws are then reached straight from the open lid; keep tall parts and wires from above them. Upright on a side wall they would be harder to reach.
+- **The height inside the housing: 50 mm or more, and the circuit's section 7 has about 45 mm outside.** C2 decides: 35.5 ± 2 mm (Nichicon UHE, p. 1 and its table), so up to 37.5 mm. With the 8 mm standoff, 1.6 mm of board and 2 mm of air over its vent that is **49.1 mm,** without the board's and the standoff's own tolerance.
+  The 2 mm are what Nichicon asks for over the vent of a case of up to 16 mm (its guidelines, read in a search's extract only). C1, 25 ± 2 mm, needs 38.6 mm, the loops with 8 mm of air above the board 17.6 mm.
 - **In a row,** seen from above with the legs toward the board: **Q201, Q1, U12, U11,** the end with U11 toward J8. IN (N2) is then each regulator's far leg, over 20 mm from LD1. The other way round N2 would come nearer to it. This fits the separation list.
 - **What is tight:** C1 within 10 mm of both regulators' legs, and pads that do not overlap, leave a pitch of **19.1 to 20 mm** between U11 and U12, with C1's plus pad between their IN legs. The row is about 79 mm long. R21 and R22 stand near warm legs there, not on them.
 
@@ -236,5 +247,5 @@ J8, pin to pin. These nine (J1 to J7, R2, R202) have no footprint on purpose, so
 - DigiKey: all numbers were read there (column `digikey_read`), and on 2026-12-28 each was asked for again and named the part it stands beside. Every part's status was read again on 2026-12-28: all are active. For ERJ-3EKF1002V, C5 and C7 no stock figure came back.
 - L1's sheet and that of the wire loops state no voltage that they stand, so their fields are empty.
 - R19's size (7.5 × 18 mm) is the seller's, not read in the maker's sheet, nor was the pulse it stands. The M8 parts' voltage is the seller's.
-- `fittings.csv`: only the DigiKey numbers were read, and the sheets of the insulating pad and of the clip. No clip was tried on a part. That the plugs mate is by their series' names (MC 1,5/3 at 3.81 mm, XH), not tried.
+- `fittings.csv`: only the DigiKey numbers and entries were read, and the sheets of the insulating pad, the clip and the standoffs. No clip was tried on a part. That the plugs mate is by their series' names (MC 1,5/3 at 3.81 mm, XH), not tried.
 - That it works. This compares a drawing with a list; it does not judge the circuit.
