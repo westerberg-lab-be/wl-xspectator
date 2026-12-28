@@ -130,7 +130,7 @@ def test_the_pose_record_says_what_ran(tmp_path):
     assert len(table) == 1
     cells = [c.strip() for c in table[0].strip("|").split("|")]
     assert cells[:4] == ["fixture@1", "fixture", "96 x 64", "fp32"]
-    assert [float(c) for c in cells[4:8]] == pytest.approx(times, abs=5e-4)
+    assert cells[4:8] == [f"{t:.3f}" for t in times]  # as printed: half a unit in the last place is a median's due
     assert int(cells[8]) == row["allocations_after_start"]
     for heading in ("Median ms", "99% ms", "99.9% ms", "Max ms", "Allocations after start"):
         assert heading in text, heading
