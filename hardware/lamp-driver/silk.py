@@ -4,7 +4,7 @@ A text goes to the first free place of a list: on no pad, no other text, no othe
 
 import pcbnew
 
-from places import H, HOLES, PLACE, W, WALL
+from places import H, PLACE, W
 
 mm, um = pcbnew.FromMM, pcbnew.ToMM
 SMALL, NORMAL, LARGE = (0.8, 0.15), (1.0, 0.15), (1.4, 0.2)

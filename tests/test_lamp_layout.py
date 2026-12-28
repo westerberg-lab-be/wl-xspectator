@@ -343,6 +343,8 @@ def points_wrong(b: Board) -> list[str]:
 def legs_wrong(b: Board) -> list[str]:
     """The four parts on the wall: gaps between their pads, their order and pitch, and room at the edge."""
     out = [f"{r}: {d:.2f} mm between pads {i} and {i + 1}" for r in ("U11", "U12", "Q1", "Q201") for i in (1, 2) for d in [apart(b.pad(r, str(i)), b.pad(r, str(i + 1)))] if d < 0.9]
+    # tab down, legs toward the board, seen from above: pin 1 is the left one. Mirrored, IN and ADJ change places
+    out += [f"{r}: its pins do not run 1, 2, 3 from left to right" for r in ("U11", "U12", "Q1", "Q201") if not b.pad(r, "1").at[0] < b.pad(r, "2").at[0] < b.pad(r, "3").at[0]]
     xs = [b.pad(r, "2").at[0] for r in ("Q201", "Q1", "U12", "U11")] + [b.pad("J8", "1").at[0]]
     if xs != sorted(xs):
         out.append("the row is not Q201, Q1, U12, U11, J8")
@@ -615,6 +617,12 @@ def test_the_housings_joint_is_named(board):
 @pytest.mark.parametrize("ref", ["D1", "D2", "D4", "C1", "C2", "U2", "U4", "U210", "Q7", "D208"])
 def test_a_part_the_wrong_way_round_is_named(board, ref):
     assert [w for w in turned_wrong(turned(board, ref)) if w.startswith(ref + ":")]
+
+
+def test_a_mirrored_regulator_is_named(board):
+    swap = {"1": "3", "3": "1"}
+    wrong = legs_wrong(plus(board, *[Copper(**{**c.__dict__, "pad": swap[c.pad]}) for c in board.copper if c.ref == "U11" and c.pad in swap], less=lambda c: c.ref == "U11" and c.pad in swap))
+    assert wrong == ["U11: its pins do not run 1, 2, 3 from left to right"]
 
 
 def test_swapped_nets_a_lost_text_and_a_cut_track_are_named(text, board):

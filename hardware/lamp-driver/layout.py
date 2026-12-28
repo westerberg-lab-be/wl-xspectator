@@ -154,8 +154,8 @@ class Layout:
     def zone(self, net: str | None, layers, *pts, full=True, keep=False, tracks=True, name="") -> None:
         z = pcbnew.ZONE(self.b)
         s = pcbnew.LSET()
-        for l in layers:
-            s.AddLayer(l)
+        for layer in layers:
+            s.AddLayer(layer)
         z.SetLayerSet(s)
         o = pcbnew.SHAPE_POLY_SET()
         o.NewOutline()
@@ -185,7 +185,9 @@ class Layout:
         s = pcbnew.PCB_SHAPE(self.b, pcbnew.SHAPE_T_RECT)
         s.SetStart(at(0, 0)), s.SetEnd(at(W, H)), s.SetLayer(pcbnew.Edge_Cuts), s.SetWidth(mm(0.1)), s.SetCornerRadius(mm(r))
         self.b.Add(s)
-        circle = lambda c, r: [(c[0] + r * x, c[1] + r * y) for x, y in CIRCLE]
+
+        def circle(c, r):
+            return [(c[0] + r * x, c[1] + r * y) for x, y in CIRCLE]
         for h in ("H2", "H3", "H4"):
             self.zone(None, (F, IN1, IN2, B), *circle(HOLES[h], BARE), keep=True, name=f"{h}: bare")
         self.zone(None, (IN1, IN2), *circle(HOLES["H1"], 4.4), keep=True, tracks=False, name="H1: joined to J8 pin 3 alone")

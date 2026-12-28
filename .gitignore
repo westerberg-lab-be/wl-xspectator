@@ -25,3 +25,6 @@ dist/
 .mutation-map.json
 .coverage*
 *.kicad_prl
+
+# The lamp board's files for a board house: written by hardware/lamp-driver/fabricate.py
+/hardware/lamp-driver/fabrication/
