@@ -47,6 +47,36 @@ def test_each_limit_alone_keeps_the_light_under_90():
     assert sim.over_the_limit(sim.Lamp(rows=2)) == {}
 
 
+PAST_LIMIT_2 = ("P1 onto LA1", "N2 onto LA1", "N1 onto LB12", "ND onto LA2")  # 24 V reaches a row's LEDs behind limit 2
+
+
+@needs_ngspice
+@pytest.mark.parametrize("rows, names", [(2, PAST_LIMIT_2), (1, PAST_LIMIT_2[:3])])
+def test_24_v_onto_the_leds_is_held_by_limit_1(rows, names):
+    assert sim.over_the_limit(sim.Lamp(rows=rows), names) == {}
+
+
+@needs_ngspice
+def test_24_v_onto_the_leds_passes_without_limit_1():
+    assert set(sim.over_the_limit(sim.Lamp(rows=2, limit1=1.5), ("P1 onto LA1",))) == {"P1 onto LA1"}
+
+
+@needs_ngspice
+def test_the_light_is_read_in_the_leds_wherever_the_current_comes_in():
+    # the string's own current, ahead of the LEDs, reads none of it: it once called this fault dark
+    steady = sim.measure_fault("P1 onto LA1", sim.Lamp(rows=1), sim.all_faults()["P1 onto LA1"])[1]
+    assert steady.average > 0.9
+    late = steady.run["t"] > steady.run.lamp.end - 0.04
+    assert abs(steady.run["i(vstr1)"][late].mean()) < 0.05
+
+
+def test_the_24_v_side_onto_every_point_of_both_rows_is_in_the_list():
+    faults = set(sim.all_faults())
+    points = ("VC", "LA1", "LB11", "LB12", "LD1", "LA2", "LB21", "LB22", "LD2")
+    missing = {f"{a} onto {b}" for a in ("P1", "N1", "ND", "N2") for b in points} - faults
+    assert missing == {"N2 onto VC"} and sim.LIMIT2_GONE in faults  # the same thing by its other name
+
+
 @needs_ngspice
 def test_a_wrong_resistor_in_limit_2_is_seen():
     # limit 1 hides it until limit 1 is the one that failed

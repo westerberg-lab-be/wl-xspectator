@@ -8,9 +8,11 @@ measured light stay the PI's, before any animal.
 ## 1. The answer first
 
 - **No single electrical fault passes 90 W/m² in the simulation of the circuit before L1 and the new marks** (f6a660b), with one row or two: the worst is the eye lamp at its own fault, 71.4 + 14.4 = 85.8 W/m²; of this lamp's own faults, limit 2 gone, 82.4. The same table for today's circuit is being simulated.
-- **A wrong light on the row can pass it, and no current limit stops that.** The eye lamp (M850LP1) with its lens, plugged in place of one of our three
-  units: about 45 to 110 W/m² with the lamp held on, and 65 more if another eye lamp is in its place (COMPUTED from wl-xgaze's figures). Today only labels and a
-  written check stand against it. §8b proposes a check in hardware, a mark on each of our own units.
+- **One wrong plug passes 90 W/m² on the default board, and nothing in hardware stops it.** The eye lamp (M850LP1) with its lens, in the place of one of our three units: about 45 to 110 W/m² from that one lamp, and 65 more if another eye lamp
+  is in its own place (COMPUTED from wl-xgaze's figures). It is one human slip, with labels alone against it; no current limit can see it. **The PI decides before any animal:** either the marks of §8b are fitted, which keep the row dark, or the default board is
+  accepted knowing this. We and the independent review recommend the marks.
+- **Every figure of light here holds at 60 cm from our units, and nearer it is more.** 90 W/m² is reached at **52 cm** with the eye lamp at its own fault, at **50 cm** with limit 2 gone, and at **58 cm** with both at once (§4a). So the distance is held mechanically,
+  and the lamp is accepted on **measured** light at the nearest place the eyes can reach.
 - **Limit 2, in the lamp, is always the lower one:** 0.72 to 0.80 A over its tolerance, 0.76 A nominal. Limit 1, in the box (0.87 to 0.98 A, the eye box's
   side), is only the backup. They do not meet unless one has failed.
 - **Steady light is therefore 16 % lower than the 0.9 A first planned:** 14 W/m² at worst from both lamps, about 10 with typical units.
@@ -60,7 +62,7 @@ measured light stay the PI's, before any animal.
  U202B:      not used: a follower with its input at LG
 ```
 
-R4 and R24 1.3 kΩ, R5 10 k, R6 39 k, R7 26.1 k, R8 100 k, R9 14.3 k, R10 560 k, R11 14.3 k, R12 1 k, R13 1 k, R14 330 k, R15 100 Ω, R16 100 k (gate to ground), R17 430 k, R18 10 k, R19 2 Ω, R20 100 k, R90 0 Ω, R220 10 k; L1 10 µH;
+R4 and R24 1.5 kΩ, R5 10 k, R6 39 k, R7 26.1 k, R8 100 k, R9 14.3 k, R10 560 k, R11 14.3 k, R12 1 k, R13 1 k, R14 330 k, R15 100 Ω, R16 100 k (gate to ground), R17 430 k, R18 10 k, R19 2 Ω, R20 100 k, R90 0 Ω, R220 10 k; L1 10 µH;
 C1 330 µF, C2 1000 µF, C3 100 nF, and 100 nF at each chip's supply pin: C12 at U2, C13 at U4, and from V52 C212 at U202; with the marks also C14 at U7, C15 at U8, and from V52 C214 at U207, C215 at U208; C4 100 pF, C5 2.2 nF, C6 1 nF, C7 10 nF. Row 2 has the same parts, numbered + 200. A socket's pins are Thorlabs' own: 1 = LED plus, 2 = LED minus, 3 and 4 = the unit's memory
 chip, **left open unless the marks of §8b are fitted.**
 
@@ -72,7 +74,7 @@ chip, **left open unless the marks of §8b are fitted.**
 | L1, R19, C1 | keep a surge that gets past the clamps off U1 (§5a); C1 also keeps the regulators stable. **Aluminum, not ceramic** (§5) |
 | U1A, U1B, R1A, R1B | **limit 2.** Two linear regulators, each a current source of 1.25 V / R1. An electronic fuse, as in the box, switches by its own logic; these are an analog loop and one resistor each, so the two limits do not fail for the same reason. Two share the heat |
 | C2, R5 | the store for the flash; R5 empties it when the supply is off, with a time constant of 10 s |
-| R4, R24, U3, U9 | the 5 V rail, fed ahead of limit 2, where the voltage does not sink with the LEDs'. It passes 12 mA at most, and no LED hangs on it. Two resistors in series and two shunts side by side: no single one lost lets the rail climb |
+| R4, R24, U3, U9 | the 5 V rail, fed ahead of limit 2, where the voltage does not sink with the LEDs'. It passes 12 mA at most at 36 V, 15 at 28.3 V with one of them shorted, and no LED hangs on it. Two resistors in series and two shunts side by side: no single one lost lets the rail climb |
 | JP2, U210, R220 | on V5: row 2 in use. On ground, or without a shunt: row 2's driver has no supply and stays dark. U210 and R220 hold V52 between 0 and 5 V when no shunt is there (§8b) |
 | R2, R202 | take a large part of the steady heat, in a resistor made for heat, and bound the peak by themselves when a driver fails |
 | Q1, R3, U2B | one row's linear current driver: 0.95 A nominal, 0.90 to 0.993 A over its tolerance, so never more than the units' 1 A |
@@ -191,12 +193,28 @@ more than its driver lets through. **But it flickers,** down to fully dark at 2 
 
 **No lens on our units** (the design's §0): a flat cover only.
 
+## 4a. How near the eyes may come
+
+Our lamps' share grows with the square of the nearness (COMPUTED, a small source; the row's own length makes it a little less). The eye lamp's own share is held as it is, since it is another lamp at another place; if the head comes nearer to that one too, it is worse.
+
+| Case | Light at 60 cm, eye lamp + ours | 90 W/m² is reached at |
+|---|---|---|
+| all in order, steady, worst units | 65 + 14.2 = 79.2 W/m² | 45 cm |
+| the eye lamp at its own fault | 71.4 + 14.3 = 85.7 W/m² | **52.5 cm** |
+| limit 2 gone, or 24 V onto the LEDs | 65 + 17.6 = 82.6 W/m² | **50 cm** |
+| both at once: two faults | 71.4 + 17.6 = 89.0 W/m² | **58 cm** |
+
+- **The least distance is a part of the lamp:** a stop or the chair's geometry holds it, not a rule on paper. The value is the PI's; 60 cm is what this circuit is counted for.
+- **Against brighter units there is room:** at 60 cm, 90 is reached with units 1.8 times as bright as typical (eye lamp at fault) and 2.0 times (limit 2 gone); 1.4 is assumed.
+- **Light for each ampere is taken as constant,** from the sheet's figure at 1 A. At 0.4 A an LED usually gives some percent more (ASSUMED), about 1 W/m² here.
+- **So the lamp is accepted on measured light, not on these sums:** both lamps steady, at the nearest place the eyes can reach, scaled up to 0.98 A, the eye lamp's own fault added. That sum has to stay under 90.
+
 ## 5. Ceramic capacitors
 
 A cracked ceramic straight across 24 V turns into a resistor, and what limit 1 lets through can heat it: at 28.3 V and 0.98 A **27 W in a grain of a few millimeters** at the worst resistance, about 29 Ω, and
 limit 1 does not even act. With two in series, one cracked, the other blocks. (being simulated)
 
-**This board needs none there.** C1 and C2 are aluminum parts. Its ceramics sit behind 2.6 kΩ (C3), 430 kΩ (C6) or in signals; a cracked one makes little heat, and what it does to the light is in
+**This board needs none there.** C1 and C2 are aluminum parts. Its ceramics sit behind 3 kΩ (C3), 430 kΩ (C6) or in signals; a cracked one makes little heat, and what it does to the light is in
 the fault table (C3 to C7 short). If the layout shows that one is needed across 24 V after all, it is a pair in series at right angles, soft-ended.
 
 ## 5a. Surges at the input, and a change they forced
@@ -227,7 +245,10 @@ So the rule holds with the bench supply too. The highest are with C1 aged; new o
 | Q1's drain | 61 V | 100 V | a unit's lead pinched to ground and let go |
 | C2 | 26.3 V | 63 V | |
 
-**A bench supply for the lamp has a current limit and no large capacitor behind it,** or the box is used: the spike at the plug is the one figure that a contact opening fast can still drive over a rating.
+**L1 saturates, and our model does not have that.** Its sheet: 25 % less at 5.5 A, typical; the bench case drives far more through it. The review simulated it, 300 A let go, C1 aged and cold: 29.6 V across U1, 30.1 with L1 20 % low, where our table says 24.8; and **34.3 V from a stiffer source (566 A), just over the 34 V of the lab's rule,** under U1's 40.
+From the box the current stays small and L1 is whole.
+
+**A bench supply for the lamp therefore has a current limit and no large capacitor behind it,** or the box is used: the spike at the plug is the one figure that a contact opening fast can still drive over a rating.
 
 **Track lengths, for the layout** (0.8 nH a millimeter, ASSUMED): 100 nF within **5 mm** of its chip's supply pin; C1 within 10 mm of where U1A's and U1B's legs meet the board, and those legs with their tracks at most **30 mm**. L1 stands between the clamps and C1, so these last two do not decide any more: with four times the lengths U1 sees the same.
 The plug J7 sits in the housing's wall and is wired to J8 on the board: **F1, D2 and D5 at J8, D2's and D5's own way from J8's track to ground at most 20 mm, and the wires from J7 as short as they can be,** twisted. These wires are not in the clamps' way to ground but ahead of it, like more lead.
@@ -245,7 +266,7 @@ own place on the board sees 109 V or less. If the current is twice as high it is
 **Below ground at the plug.** Their side saw −3.8 V at a dead short before its cure. With −3.8 and −7.6 V for 0.1 ms on the 24 V, on the trigger, or on both: D2, D5 and D3 are symmetrical and do not conduct, D1 and D4 block. ND, U4's SENSE, U2A's input, U1 and the 5 V rail stay above ground (simulated; the most negative is 0.00 V). Over all surges the only chip pin that goes below is U2B's (-) input behind R13: −0.7 V for 2 µs, less than 1 mA of the 10 its sheet allows.
 
 **A dead short of the 24 V,** at the lamp or at the box's end of the lead, both rows lit, 1 and 5 m. TPS2660's sheet (9.3.5.2): off within 250 ns at 1.87 times its limit, "for only a few microseconds", then on slowly to its limit. Simulated with a source that never stops feeding and with one that is off for 1 ms:
-the plug goes down to −14 V at most (5 m, when the short lets go of a source that feeds; −12 V with the short at the box's end, whichever the source). D1 then stands 67 of its 100 V backward. Behind it nothing goes below ground: ND stays above 5 V, U4's SENSE at 0.63 V, the 5 V rail at 5.00, U2's inputs and U4's output at −0.04 V or above.
+the plug goes down to −14 V at most (5 m, when the short lets go of a source that feeds; −12 V with the short at the box's end, whichever the source). D1 then stands 67 of its 100 V backward. Behind it ND goes a little below ground for a moment: L1's current goes on flowing and pulls through D1, to −0.4 V in our model and −7.7 V in the review's. That is harmless, since R17 and R18 make at most −0.2 V of it at U4's SENSE, inside its −0.3 V. U4's SENSE stays at (being simulated) V in ours, the 5 V rail at 5.00, U2's inputs and U4's output at −0.04 V or above.
 
 **Pinched leads of the units,** 28.3 V in, for 0.2 ms while lit, through 1 µH (ASSUMED):
 
@@ -263,14 +284,105 @@ Still open: the inductances are ASSUMED (0.7 µH/m of lead, 10 µH a row). The s
 
 ## 6. Testing each limit alone, without opening the lamp
 
-No animal in the booth.
+**A lost limit shows itself to nobody in normal use.** In flash a row draws about 0.1 A, so limit 2 may be gone, or 24 V may lie on the LEDs, and the pictures look the same; limit 1 lost shows never. With both lost, two rows in ordinary steady use give 94 to 100 W/m² (the review's simulation and ours). So the tests are what keeps two limits two.
+**All of this is PROPOSED. The first line turns lamps on and is a welfare question for the PI.** No animal in the light in any of them.
 
-- **Limit 2:** feed the lamp from a bench supply of 24 V set to 1.5 A, not from the box. Hold the trigger at 5 V. **It must draw 0.72 to 0.81 A** (5 to 10 mA of it are the 5 V rail's). If limit 2 has failed, one row draws 0.90 to 0.99 A (its driver stops there), two rows up to the supply's limit. So the test has to tell
-  0.81 from 0.90 A: a meter good to 2 %.
-- **Limit 1:** unplug the lamp and put a test plug on the lead: 15 Ω, 50 W, between pins 1 and 4. It asks for 1.6 A. **The box must hold 0.87 to 0.98 A,** or switch off as its design says.
+| When | Test | Passes | Fails |
+|---|---|---|---|
+| **before each session** (PROPOSED) | the box holds the trigger on for 1 s and reads the lamp's current from 0.1 s to the end, in pieces of 10 to 50 ms | **every piece 0.64 to 0.83 A as read;** 0.64 to 0.72 with a note | any piece at 0.85 A or more: limit 2 is lost, or 24 V reaches the LEDs past it. Under 0.64: half of limit 2 (0.39 A), a loose unit, or a lamp that blinks. **A piece from 0.83 to 0.85:** the box repeats the whole check once; if any piece lies there again, limit 2 counts as lost |
+| **once a month to begin with** (PROPOSED) | **limit 1:** the lamp unplugged, a test plug of 15 Ω, 50 W, wire-wound, between pins 1 and 4 of the lead; read for 0.1 s, then off; 10 s between tests (the eye box's side, calculated) | 0.85 to 1.01 A as read | 1.2 A and more. Anything else is no result, and the lamp stays dark |
+| at each of these too | limit 2 on a bench supply, below | 0.72 to 0.81 A | |
+| **after any short, surge or repair** | both limits | as above | |
+| once a year, and after any work on the lamp | the list below | | |
+
+- **Why 0.1 s, and why in pieces** (simulated, tables §2c): the current is within 1 % of its end 15 ms after the trigger, 22 with limit 2 lost. But two rows without limit 2 pull their own supply down at 24 V: 0.81 to 0.87 A for 20 ms, then dark at 0.01 A, about three times a second. One late reading would miss that.
+- **What a right lamp draws:** 0.73 to 0.80 A. One row of units with the highest voltage (3.3 V, ASSUMED) runs out of voltage on a low supply: 0.71 A warm and 0.69 cold at 20.6 V at the plug, 0.68 and 0.66 at 20.1. So 0.64 to 0.72 as read is safe but dim.
+- **The reading has to be good to 2.5 % at the very worst,** which is what the box's side is building (2026-12-28; it is 8 % today). Then the highest right lamp reads 0.82 A, and a lost limit 2 0.85 or more, when limit 1 is at its lowest. The lost one can so fall into 0.83 to 0.85, where the check is repeated and then counts as failed; the right one cannot. The rule is the same in the eye box's document (its side, 2026-12-28).
+- **Limit 2 on the bench:** 24 V from a supply set to 1.5 A, not from the box, the trigger at 5 V. It must draw 0.72 to 0.81 A (5 to 10 mA of it are the 5 V rail's). If limit 2 has failed, one row draws 0.90 to 0.99 A (its driver stops there), two rows up to the supply's limit. A meter good to 2 %.
 - **Hold-off:** trigger high first, then the 24 V: dark for at least 0.2 s, then on once.
 - **The 5 V rail:** 4.95 to 5.05 V at its test point, and the same with U3 and with U9 lifted when the board is built. A lost one shows nowhere else, and does no harm while the other works.
-- **In use** the box's reading shows a failed limit 2 only while the lamp is in steady: over 0.81 A. **Without limit 2 one row may light at 0.97 A, and two rows blink about three times a second** (§2b of the tables): the lamp pulls its supply low and the hold-off darkens it for 0.3 s.
+- **In use** a failed limit 2 shows only in steady: over 0.81 A. **Without limit 2 one row may light at 0.97 A, and two rows blink about three times a second** (§2b of the tables): the lamp pulls its supply low and the hold-off darkens it for 0.3 s.
+
+**Once a year, faults that hide** (none raises the light by itself; each would weaken what stands against a second one):
+
+| Test | What it finds |
+|---|---|
+| supply reversed, its limit at 50 mA: it must draw nothing | D1 shorted. Then a shorted lead empties C2 backward through U1A and U1B and may short them: limit 2 lost, unseen |
+| D2 and D5, each measured for its own voltage at 1 mA with the other lifted, or both replaced | either one open: half of the surge protection |
+| TP1's ripple in flash against the value written down when new | C1 aged or open, L1 shorted |
+| TP4 after the supply is taken off: falls to a third in about 10 s | R5 open, or C2 aged |
+| at rest, trigger low: U2B's (-) input at 14 mV over ground (row 2: U202A's) | R14 open |
+| without supply: 100 kΩ from each gate of Q1 and Q201 to ground | R16 open |
+| each pad, 6a | insulation |
+| the marks, if fitted | §8b |
+
+**On the bench, once, before any animal** (the review's list):
+
+- Each half of limit 2 by itself: 1.19 to 1.31 V at TP2 and at TP3 against TP4, at 20.1, 24 and 28.3 V, cold and at the housing's highest temperature.
+- 24 V put on LA1 on purpose: the box must hold it with limit 1 and its reading must show it.
+- A photodiode at power-up and power-down with the trigger already high: no glint.
+- U1A and U1B on a scope: no oscillation, with 5 m of lead, C1 new and at half its value.
+- An hour in steady at 28.3 V: temperatures of the housing, U1A, U1B, R2 and Q1.
+- Insulation of each tab and of the resistors (6a), and the light at the nearest place the eyes can reach (§4a).
+
+### 6a. What the housing is joined to
+
+**PROPOSED: to the lamp's ground, LG, at one point inside the lamp, by one named screw ("H1, housing to LG"); the lamp itself mounted insulated from the rig's metal.** Not decided until the eye box's ground is measured.
+
+What sits on the housing: the tabs of U1A, U1B, Q1 and Q201 (N3A, N3B, LD1, LD2) and R2 and R202, all through insulation, and the shells of the M8 parts.
+
+**One pad fails,** two rows, the worst corner (simulated, tables §2g):
+
+| The pad under | Light at 60 cm | LEDs at rest, trigger low | The box sees at rest, 5 mA when all is in order |
+|---|---|---|---|
+| U1A or U1B | 65.0 W/m², this lamp dark | dark | 0.98 A |
+| **Q1 or Q201** | **79.3 W/m², its row lit for good** (90 is reached at 45 cm) | **0.80 A** | 0.80 A |
+| R2's upper end | 65.0 W/m², dark | dark | 0.80 A |
+| R2's or R202's lower end | 65.3 W/m² | dark | 0.80 A |
+
+With Q1's pad gone the driver is passed by, and limit 2 bounds the average; a unit gets 1.8 A of its 1 for some milliseconds, held by R2. The trigger cannot take that light away, only the 24 V can.
+
+| The housing on | What a failed pad does |
+|---|---|
+| **the lamp's ground (proposed)** | it is a short to LG **that shows,** at rest already. No lamp current runs through the rig, and the metal never has a voltage |
+| the rig's earth | the same light and the same current, but up to 0.98 A goes home through the rig, near the recordings; and if the box's 0 V is not joined to earth, nothing shows |
+| nothing | nothing shows, and the metal beside the animal has up to about 26 V. It takes a second pad to change the light, 82.5 W/m² at the most (U1A's tab with R2's lower end), and in flash nobody sees that either |
+
+What the proposal costs: if the mount's insulation is lost, the lamp's ground meets the rig and part of its current goes that way. So the mount is measured too.
+**The check at rest, by the box (PROPOSED, waiting for the PI's yes; its side has planned it):**
+
+| When | What counts | Why there (simulated) |
+|---|---|---|
+| trigger low for 30 ms or more | two pieces in a row over 0.1 A: the box switches that lamp's 24 V off until a person has looked | a sound lamp draws 5 mA then, one with a failed pad 0.8 A or more |
+| after power, before the first trigger, from 0.40 s (0.42 is cleaner) to 0.5 s | the same | the store is full 0.34 s after power at 24 V on the slowest ramp, 0.36 at 25.2 V and 0.40 at 28.3; about 15 ms later the lamp draws under 0.02 A |
+| in a series of flashes | the mean over 0.5 A | a sound lamp at the most its guard lets through, 1.40 ms in every 8.0: 0.18 A with one row, 0.35 with two. A failed pad of Q1: 0.73 A at 24 V, 0.67 at the lowest supply with the worst units |
+
+The eye box's side (2026-12-28): its supply is a floating one of class II; its 0 V and its case are joined at one point; its 0 V may still meet earth elsewhere (a camera's network cable, the rack), so it is taken as earthed until measured; the lead's shield is joined at the box's end only. **Measured, box to earth: ______ (to be filled in).**
+
+**No second joint through the leads.** The metal shells of J7 and of the units' sockets sit on the housing, so it is on LG through them as well as through H1. The eye box joins the lead's shield at its own end, where its case is on its 0 V. If the nut at J7 is joined to that shield too, part of the lamp's current goes home through shield and housing, and
+a break in the lead's ground wire no longer shows. So:
+
+- **The 24 V lead:** its shield is cut back and insulated at the lamp's end and touches neither the nut nor pin 4; or the lead has none. Many ready-made leads join shield and nut. Whether the one we will use does is UNVERIFIED: no lead is chosen, and the maker's sheet for Basler's M8 lead could not be read (2026-12-28). It is measured on the lead itself: nut to nut, and nut to every wire, open.
+- **The units' leads:** no metal of theirs, nut included, may touch the rig.
+- **The test:** H1's screw out, the lead plugged in at both ends, the box without power: **housing to LG open.** Again with each unit plugged in.
+
+**The units' own metal.** Thorlabs' pages that could be read say nothing on whether the M940L3's heat sink is joined to one of its contacts: **UNVERIFIED, and the first measurement on the first unit** (heat sink to each of the four pins, over 1 MΩ). It counts: three units in series on one piece of metal would short each other if it were so, and the third one's LED minus on LG lights the row for good, 79.3 W/m²
+(§4). Until it is measured, each unit is mounted insulated from the bar and from our housing.
+
+**The insulation test** (PROPOSED), at build, after any repair, and with the monthly test of the limits. The lamp unplugged, the units unplugged, the store empty (TP4 under 0.5 V), H1's screw out:
+
+| Between | Voltage | Passes | Why |
+|---|---|---|---|
+| housing and LG | 50 V for 10 s, the meter limiting to 1 mA | over 1 MΩ | a sound pad has far more than 100 MΩ; 1 MΩ passes at most 28 µA at 28.3 V, which neither lights nor heats anything, and it stands out from dirt or a whisker. 50 V is nearly twice the 28.3 V that can ever stand there |
+| housing and pin 2 of each row's third socket | the same | over 1 MΩ | that pin is LD1 or LD2. A bad pad under Q1 or Q201 would not show against LG, since the transistor itself holds off 100 V |
+| housing and the rig, the lamp mounted | the same | over 1 MΩ | no way home through the rig |
+| H1's screw in again: housing and LG | a meter's ohm range | under 0.1 Ω | the joint is there |
+
+- **The plus pole always on the housing.** The other live tabs hang on LG through the circuit, so a failed pad under U1A, U1B, R2 or R202 shows against LG as R5, 10 kΩ, far under 1 MΩ. No tab needs a probe of its own, and the housing stays closed.
+- **What it can do to the parts:** as long as the pads are sound, the 50 V stand across them and not across the circuit. If one is bad, the meter's current comes onto the circuit: that is why it must be limited to 1 mA. R5 then holds the store at 10 V at most, under every part's limit, and the plus pole on the housing keeps C1 and C2 from being charged backward.
+  The units are unplugged because their LEDs' backward limit is not stated.
+- **Never between LG and a tab, and never 250 or 500 V.** U1 stands 40 V, U2, U4 and the marks' chips 5.5 to 7 V. A higher voltage, to test the pads by themselves, only before the board is soldered to the parts.
+- **Clearance round each tab, its screw and its pad:** 3 mm or more (PROPOSED), insulated screws or bushings. How many plain mounting holes there are, the layout settles.
 
 ## 7. Heat, and one housing
 
@@ -344,7 +456,7 @@ A short M8 piece, socket to plug, straight through on all four pins, with **1 k�
 
 **JP2 has three pins:** 1 = 5 V, 2 = V52, 3 = ground, so that no shunt can join 5 V to ground. Without a shunt, U210 and R220 hold V52: at rest at 0 V, and in a lasting pinch of 26 V onto pin 4 at 5.0 V, with row 2 dark throughout (simulated, tables §9a; with U210 lost as well it is 5.8 V, and the chips' inputs 6.6 of 7).
 
-- **Three right marks read 0.499 V.** The window lets through 2.4 to 4.3 kΩ in all, so one mark may be 0.4 to 2.3 kΩ beside two right ones. All tolerances, with the comparators' 8 mV of offset and 25 of hysteresis, take 38 mV of the 54 down to the lower edge and of the 88 up to the upper (COMPUTED). Open, missing or 47 kΩ reads 0.94 V or more; one shorted 0.40 V, 45 mV under the lower edge.
+- **Three right marks read 0.499 V.** The window lets through 2.4 to 4.3 kΩ in all, so one mark may be 0.4 to 2.3 kΩ beside two right ones. All tolerances, with the comparators' 8 mV of offset and 25 of hysteresis, take 38 mV of the 54 down to the lower edge and of the 88 up to the upper (COMPUTED). Open, missing or 47 kΩ reads 0.94 V or more; one shorted 0.40 V, 45 mV under the lower edge. With everything at its worst that is 0.408 V against 0.437, and after offset and hysteresis about 8 mV are left (the review): enough, and a shorted mark is the less dangerous case.
   D7 and D8 are BAS116LT1G: at most 5 nA at 75 V, 80 nA at 150 °C (sheet), so at most 8 mV through 100 kΩ, and only upward, where 88 are free. MMSD4148T1G lets up to 25 nA through at 20 V and room temperature and far more when warm; its sheet gives no figure for our case.
 - **The memory chip across the same pins:** in order, each sees 0.17 V, plus on pin 4 (its data line) and minus on pin 3 (its ground). Under about 0.3 V no silicon junction conducts in either direction, so the chip should be neither woken nor harmed, whichever way round.
   **With a mark missing it sees at most 1.0 V,** in its own polarity, behind 3 kΩ. Its type is not published, so this rests on silicon in general (UNVERIFIED until one unit is measured: the current at 0.17 V and at 1.0 V, both ways).
@@ -411,7 +523,9 @@ DigiKey, read 2026-12-27, one piece, US dollars, before tax and shipping. **Not 
 | F1 | Littelfuse 0451002.MRL, 2 A, 125 V | F2581CT-ND | 10,411 | 2.47 | D |
 | C2 | Nichicon UHE1J102MHD, 1000 µF 63 V | 493-1654-ND | 6,052 | 2.74 | M |
 | C1 | Nichicon UHE1J331MHD, 330 µF 63 V, 0.12 Ω | 493-1644-ND | 634 | 1.62 | M |
-| R4, R24 | Vishay CRCW25121K30FKEG, 1.3 kΩ 1 % 1 W | 541-1.30KAFCT-ND | 10,226 | 0.28 | none |
+| R4, R24 | Vishay CRCW25121K50FKEG, 1.5 kΩ 1 % 1 W | 541-1.50KAFCT-ND | 13,381 | 0.28 | none |
+| R5 | Vishay CRCW120610K0FKEA, 10 kΩ | 541-10.0KFCT-ND | "active", read for the drawing | not read here | D |
+| C4 | Murata GCM1885C1H101JA16D, 100 pF | 490-4767-1-ND | "active", read for the drawing | not read here | D |
 | plug in | ATTEND 219A-04MAF, M8, 4 pins, male | 4827-219A-04MAF-ND | 102 | 10.09 | D |
 | sockets | 3 × ATTEND 219A-04FAR, M8, 4 pins, female | 4827-219A-04FAR-ND | 87 | 9.96 | D |
 | small parts | about 30 resistors and ceramics, 0603, 1 % | not looked up | not looked up | 0.10 ASSUMED | S, D |
@@ -428,12 +542,26 @@ DigiKey, read 2026-12-27, one piece, US dollars, before tax and shipping. **Not 
 **Every part on the 24 V side stands 36 V steady.** The tightest is U1's 40 V between in and out (its input can be at 36 V while the store is empty). Not on that side, and kept off it: U4 (7 V), U7 and U8 (7 V) hang on the 5 V rail; the gates of Q1 and Q201 (16 V) are driven from it;
 R19 stands 3 V steady by its 5 W.
 
+## 10a. For the layout
+
+From the independent review of 2026-12-27/28, taken over.
+
+- **The 24 V side apart from the LEDs' side:** P1, N1, ND, N2 and J7's wires on one side of the board, VC, LA, LB and LD on the other; the wires tied down, J8 not beside J9 or J11 to J16. A strand from one to the other goes past limit 2, and in flash nobody sees it (§4).
+- **TP1 (N2) well away from TP4 (VC):** a probe that slips across them takes limit 2 out.
+- **U1A and U1B have IN and OUT on neighboring legs:** pads pulled apart, solder mask between them.
+- J7's wires count in the 20 mm of §5a, or D2 and D5 sit at the plug.
+- R1A, R1B and R3 are all 2512: the value is printed beside each. R1A and R1B lie away from hot parts, sensed at their pads.
+- Copper for D1 (15 K/W to its pads), R3 and R19.
+- **H1, on LG:** the one joint of housing and circuit, a named screw that can be taken out for the test (§6a); no other mounting hole has copper on a net. Clearance round the tabs, and test points that a meter's clip can hold.
+
 ## 11. ASSUMED or UNVERIFIED
 
 - **The units:** highest voltage 3.3 V, 40 % more light than typical, change with temperature, their warming. The maker states none of these.
 - **Pins of the units' plug:** from the eye tracker's session, and the same in a Thorlabs catalog page as a search quoted it; the drawing was not opened here.
 - **Models:** all written from data sheets. The speed of U1 (100 kHz), the inductance of lead and rows, the box's loop and its start are ASSUMED or told by the box's side. Temperature enters the heat sums and the LEDs' voltage, not the chips.
 - **No diode from the store back to U1's input,** on purpose: shorted, it would bypass limit 2. If C1 shorts, the store empties backward through R1 and U1 and may break them; limit 1 then remains.
+- **L1's saturation** is not in our model (§5a); the review's figures stand in for it.
+- **What the eye box's 0 V is joined to:** taken as earth until measured (§6a).
 - **The marks' chips without supply:** their outputs are taken as open, so that the pull-ups keep the switches off; the sheet says it for power-up only. To be seen on the bench.
 - **A contact that lets go:** taken to open within 1 µs, evenly on a log scale; 0.2 and 0.05 µs are shown too. U1 does not depend on it with L1; the spike at the plug does (tables, §6a).
 - **U1's return after overheating:** three rates ASSUMED.
@@ -444,10 +572,12 @@ R19 stands 3 V steady by its 5 W.
 ## 12. Questions for the PI
 
 1. **Is 0.76 A in steady enough,** 16 % below the 0.9 A first planned? More needs a higher limit 1 as well.
-2. **A mark on each of our own units (§8b), dark without it:** fit it, as recommended? It means a short piece glued to each unit's plug, which cannot come off again. The board works fully with and without it.
-3. **One metal housing** of about 200 × 120 × 45 mm on the back of the bar, up to 55 °C, out of the animal's reach?
+2. **The eye lamp in our row can give over 90 W/m² (§1). Marks, or accept it?** A mark on each of our own units (§8b) keeps the row dark without it; recommended. It means a short piece glued to each unit's plug, which cannot come off again. The other choice is the default board with labels alone, accepted knowing this. Before any animal.
+3. **One metal housing** of about 200 × 120 × 45 mm on the back of the bar, up to 55 °C, out of the animal's reach, joined to the lamp's ground by one screw and insulated from the rig (§6a)?
 4. **Both rows' drivers fitted from the start** (about 12 dollars more), so that a second row is only three units and three sockets?
-5. **ngspice as a tool of this repository:** parts of it are under copyleft licenses. It is only run, never linked or shipped; the rule asks for the PI's yes.
+5. **WELFARE: may the box turn the lamp on for about 1 s before each session, no animal in the light,** to see that limit 2 is there (§6)? And limit 1 with the test plug once a month to begin with?
+6. **WELFARE: how near can the eyes come,** and what holds that distance (§4a)?
+7. **ngspice as a tool of this repository:** parts of it are under copyleft licenses. It is only run, never linked or shipped; the rule asks for the PI's yes.
 
 ## 13. Answers to the schematic's notes
 
@@ -455,7 +585,7 @@ To `2026-12-27-lamp-schematic-notes.md`, point by point.
 
 | Point | Answer |
 |---|---|
-| 1. The 5 V rail too weak | **Right, and changed.** R4 and R24, 2.6 kΩ together, feed it from N2 in place of the store. With both rows, the marks of both and all chips at their most: 4.95 V at the least (simulated; 5.0 V less the shunt's 1 %), at 20.6 V in, at 18.7 V just over the hold-off's level, and with units shorted. It gets 4.5 mA at the least; all it feeds takes about 2.2 (COMPUTED) |
+| 1. The 5 V rail too weak | **Right, and changed.** R4 and R24, 3.0 kΩ together (first 2.6), feed it from N2 in place of the store. With both rows, the marks of both and all chips at their most: 4.93 V at the least (simulated; 5.0 V less the shunt's 1 %, a little less for a moment in flash), at 20.6 V in, at 18.7 V just over the hold-off's level, and with units shorted. It gets 3.9 mA at the least; all it feeds takes about 2.2 (COMPUTED) |
 | 2. U3 open | **Right, and changed.** The rail would have climbed over U4's 7 V and taken the hold-off away. U9 stands beside U3 now, and R24 in series with R4: with U3 or U9 open, or R4 or R24 shorted, the rail stays at 4.95 to 5.05 V; with U3 or U9 shorted, or R4 or R24 open, there is no 5 V and the lamp is dark. With both shunts gone, two faults, it goes to 16 V. "Every part stands 36 V" is corrected in §10 |
 | 3. CT of U4 | Accepted: R20, 100 kΩ. Open, the hold-off is 20 ms: §8 of the tables shows what the start is then |
 | 4. Two checks, two answers | Gone: the comparison is off the board, and the marks need no answer to be added up. U8, JP1, JP3, R70 to R78, C8 and C10 fall away. **The names U7 and U8 now mean the two TLV7042** |
@@ -485,7 +615,7 @@ To `2026-12-27-lamp-schematic-notes.md`, point by point.
 | 7. Names of the 100 nF | The drawing's are taken, C12 to C15, C212, C214, C215; row 2's from V52 |
 | 8. Names of the test points | The drawing's, TP25 to TP32, and TP33 on REF2, **but the first eight are now the gates** of Q7, Q9, Q8, Q10 and of Q207, Q209, Q208, Q210, in this order. Only fitted boards have something on them |
 | 9. What the two ways share | §8b says it now |
-| 10. Left from the old circuit | Corrected; R4 and R24 are 541-1.30KAFCT-ND |
+| 10. Left from the old circuit | Corrected; R4 and R24 have changed since (§13, the review) |
 | 11. Tables | in, but see their date |
 
 **Also changed, not in the notes: L1, 10 µH, between ND and R19** (§5a). U4's MR goes to V5 and has no other part on it; T2 has only U4 on it again.
@@ -501,3 +631,19 @@ To `2026-12-27-lamp-schematic-notes.md`, point by point.
 | 5. to 7. Diagram, JP2's pins, meter | Taken |
 | 8. L1's voltage | Not in its sheet; §5a and §10 say so |
 | 9. The table | runs |
+
+### The independent review, on 68b27ec
+
+| Point | Answer |
+|---|---|
+| C1, the wrong plug | §1 says it plainly; the PI decides (§12) |
+| I1, 24 V onto the LEDs | **Right: nobody had looked at it, and our table would have shown it as dark.** The light was read ahead of the place where such a wire comes in: 24 V on LA1 read "65.0 W/m²" and is 82.5. It is now read in each LED by itself, and P1, N1, ND and N2 onto the store and onto every point of both rows are in the list (§4). The whole table was run again |
+| I3, no table for this circuit | there now |
+| I4, a lost limit is not seen | §6: before each session, monthly, after any short |
+| I5, the housing | §6a |
+| I6, only at 60 cm | §4a; the distance stands beside each light in the tables. Our sums give the same three distances |
+| Minor 1, 2 | corrected, §5a |
+| Minor 3, R4 or R24 shorted | **Right, and changed: 1.5 kΩ each,** CRCW25121K30FKEG falls away. Not the 1.8 kΩ proposed: with both rows and all marks the rail then falls to 4.57 V at 18.7 V in, where U2 is made for 4.5 V and more. With 1.5 it stays at 4.93 V, and with one shorted at 28.3 V 15.3 mA at most flow in, less than 15 of them through a shunt |
+| Minor 4, hidden faults | the yearly test, §6 |
+| Minor 6, 7 | §8b; C4 and R5 have new part numbers, §10 |
+| For the layout, on the bench | §10a, §6 |
