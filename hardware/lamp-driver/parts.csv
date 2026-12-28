@@ -79,16 +79,16 @@ C7,10 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H103JA01D,490-9666-1-ND,yes,Capacitor_
 C207,10 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H103JA01D,490-9666-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,yes,yes,yes,yes,board,
 R20,100 kΩ,"1 %, 0.1 W",Panasonic,ERJ-3EKF1003V,P100KHCT-ND,yes,Resistor_SMD:R_0603_1608Metric,75,yes,yes,yes,yes,board,
 TP1,N2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP2,N3A,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP3,N3B,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP4,VC,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP5,V5,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP6,LG,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP7,LG,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
+TP2,N3A,"wire loop, white, 4.6 mm high",Keystone,5002,36-5002-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,
+TP3,N3B,"wire loop, white, 4.6 mm high",Keystone,5002,36-5002-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,
+TP4,VC,"wire loop, red, 4.6 mm high",Keystone,5000,36-5000-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,"The store; a clip from here to TP1, TP2 or TP3 bridges limit 2 or half of it"
+TP5,V5,"wire loop, orange, 4.6 mm high",Keystone,5003,36-5003-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,
+TP6,LG,"wire loop, black, 4.6 mm high",Keystone,5001,36-5001-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,"Stands near TP4"
+TP7,LG,"wire loop, black, 4.6 mm high",Keystone,5001,36-5001-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,yes,yes,yes,yes,board,"Stands near TP5 and the marks"
 TP8,P3,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
 TP9,EN,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP10,REF,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP33,REF2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,
+TP10,REF,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
+TP33,REF2,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
 TP11,SRC1,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
 TP12,SRC2,pad,,,,,TestPoint:TestPoint_Pad_D2.0mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
 TP13,S1_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
@@ -103,14 +103,14 @@ TP21,S5_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad o
 TP22,S5_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
 TP23,S6_3,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
 TP24,S6_4,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP25,GQ7,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP26,GQ9,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP27,GQ8,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP28,GQ10,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP29,GQ207,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP30,GQ209,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP31,GQ208,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
-TP32,GQ210,pad,,,,,TestPoint:TestPoint_Pad_D1.5mm,,yes,yes,yes,yes,board,"A pad of the board, no part to buy"
+TP25,GQ7,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
+TP26,GQ9,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
+TP27,GQ8,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
+TP28,GQ10,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,yes,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
+TP29,GQ207,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
+TP30,GQ209,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
+TP31,GQ208,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
+TP32,GQ210,"wire loop, yellow, 4.6 mm high",Keystone,5004,36-5004-ND,yes,TestPoint:TestPoint_Keystone_5000-5004_Miniature,,no,no,no,yes,board,"Loop only where the marks are fitted, else an empty hole"
 U7,TLV7042,"two comparators, open drain, 7 V",Texas Instruments,TLV7042DGKR,296-TLV7042DGKRCT-ND,yes,Package_SO:VSSOP-8_3x3mm_P0.65mm,7,no,yes,no,yes,board,"Row 1, way 1: says ""good"" or nothing. Stands 7 V only"
 C14,100 nF,"X7R, 50 V, soft ends",KEMET,C0603X104K5RACTU,399-7969-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,yes,no,yes,board,At U7
 C9,1 nF,"C0G, 5 %, 50 V",Murata,GRM1885C1H102JA01D,490-1451-1-ND,yes,Capacitor_SMD:C_0603_1608Metric,50,no,yes,no,yes,board,

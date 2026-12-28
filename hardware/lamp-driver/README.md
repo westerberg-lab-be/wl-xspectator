@@ -11,6 +11,7 @@ Open `lamp-driver.kicad_pro` in KiCad 10. The files are written by a script, so 
 | File | What it is |
 |---|---|
 | `parts.csv` | every part: value, maker, numbers, footprint, volts it stands, fitted or not in each variant. The only place for a value |
+| `fittings.csv` | what has to be bought and has no place in the drawing: mating plugs and contacts, JP2's shunt, pads, bushings, screws, standoffs, how many for each variant. "Not looked up" where no number was confirmed |
 | `draw.py`, `kicad_sheet.py` | the drawing, and the writer it uses. `python hardware/lamp-driver/draw.py` writes all KiCad files here |
 | `../../tests/lamp_driver/connections.txt`, `pins.txt` | the circuit's connections and pin numbers, written by hand from the circuit and the makers' sheets |
 | `../../tests/test_lamp_schematic.py` | compares the two through KiCad, runs its rule check, and shows that it names a cut wire, a wrong joint, a bridged part, a part left out, a gate on the wrong comparator, swapped pins, a wrong value, a wrong part number or size, a second hole on the ground, and R90 fitted beside the marks |
@@ -32,7 +33,7 @@ Four variants, one column each in `parts.csv` (`default`, `marks`, `row2`, `both
 | `both` | rows 1 and 2 | **OUT** | **OUT** | yes | 1-2 | each row is lit only with its own three right marks |
 | **NOT ALLOWED** | a row's, or some of them | **in, for that row** | | | | **R90 left in: that row lights with any unit, unchecked** |
 
-The marks' parts of row 1 are U7, U8, Q7 to Q10, C9, C11, C14, C15, D7, D8, R80 to R89 and R91 to R104, those of row 2 the same + 200. A row has all of them, or R90 (R290) alone. U210 and R220 are always fitted. JP2 without a shunt: row 2 is dark.
+The marks' parts of row 1 are U7, U8, Q7 to Q10, C9, C11, C14, C15, D7, D8, R80 to R89 and R91 to R104, those of row 2 the same + 200; with them go the wire loops TP10 and TP25 to TP28, for row 2 TP33 and TP29 to TP32. A row has all of them, or R90 (R290) alone. U210 and R220 are always fitted. JP2 without a shunt: row 2 is dark.
 `draw.py` draws nothing from a table that fits both, and the test names the variant. **Neither sees what was soldered.** R90's place on the board says it too, and the test at fitting finds it.
 
 **A half-fitted set, with R90 out** (computed in the test with ideal parts; an input that nothing holds is taken to say "good"):
@@ -47,6 +48,27 @@ After any work on the lamp, and once a year, with the marks fitted; the steps st
 
 - **The light alone does not show R90 left in when a unit is pulled:** the units stand in series, so the row is dark anyway. Read REF at TP10 (row 2: TP33) with the trigger on: 0 V is right, **0.33 V means R90 (R290) is in.** In step 4, with right marks, a gate touched to 5 V has to darken the row; with R90 in it stays lit.
 - The gates (TP25 to TP32) hang on 1 MΩ, so the meter needs 10 MΩ or more, or it reads too low.
+
+## The test points
+
+**A wire loop where a step of the circuit's sections 6, 6a or 8b clips a meter or a source; all others are flat pads.** Loops are Keystone's miniature series, in colors.
+
+| Point | Net | Used in | |
+|---|---|---|---|
+| TP1 | N2, ahead of limit 2 | 6, once a year: ripple in flash; 6, on the bench: the regulators on a scope | **flat, on purpose:** a clip that slips to VC takes limit 2 away. Hold a probe on it |
+| TP2, TP3 | N3A, N3B | 6, on the bench: each half of limit 2, against TP4; the regulators on a scope | loop, white |
+| TP4 | VC, the store | 6, on the bench, with TP2 and TP3; 6, once a year: how it falls; 6a: empty, under 0.5 V | loop, red |
+| TP5 | V5 | 6: the 5 V rail; 8b, step 4: the source of 5 V for the gates | loop, orange |
+| TP6 | LG, near TP4 | the ground of each reading; 6a | loop, black |
+| TP7 | LG, near TP5 and the marks | 6 and 8b: the ground there | loop, black |
+| TP10, TP33 | REF, REF2 | 8b, steps 1 to 3 | loop, yellow, only with that row's marks |
+| TP25 to TP28, TP29 to TP32 | gates of Q7, Q9, Q8, Q10, and + 200 | 8b, steps 1 to 4 | loop, yellow, only with that row's marks |
+| TP8, TP9 | trigger as it comes, EN | no step | flat |
+| TP11, TP12 | each row's current | no step | flat |
+| TP13 to TP24 | pins 3 and 4 of the sockets | no step | flat |
+
+**Steps that have no test point:** the (-) input of U2B and U202A at rest (6, yearly: at R14's and R214's end), the gates of Q1 and Q201 (6, yearly: at their legs), D2 and D5 with the other one lifted, 24 V on LA1 (6, on the bench: at J9),
+and pin 2 of J3 or J16 (6a). A loop on the LEDs' lines would be a place for the very slip that section 4 warns of, so none was added.
 
 ## The insulation test
 
@@ -84,7 +106,9 @@ The circuit's section 10a, and what the drawing adds to it.
 - R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.
 - **R21, R22 (3.3 Ω) and R3, R203 (0.33 Ω) are all of size 2512:** print "3.3 OHM" and "0.33 OHM" beside them.
 - **3 mm or more round each live tab,** its screw and its pad (U11, U12, Q1, Q201); insulated screws or bushings.
-- Test points that a meter's clip can hold. **Open:** the drawing has flat pads of 2 mm, which a clip cannot hold.
+- **Wire loops:** a clip can slip, so all loops stand out of a clip's reach of P1, N1, ND and N2, which have none, and any loop added there later stays away from VC, LA and LB.
+- **TP2, TP3, TP4 and TP5 so far apart that two clips cannot touch.** TP2 or TP3 on TP4 bridges R21 or R22, half of limit 2; TP4 on TP5 puts the store on the 5 V chips. TP6 near TP4, TP7 near TP5 and the marks.
+- **The lid 8 mm or more above the board** at the loops: they are live and 4.6 mm high (the maker's sheet), and 3 mm stay free as round the tabs. Their legs reach 3 mm down, so 1.4 mm out below a board of 1.6 mm: the wall stays 3 mm from those too, 4.4 mm below the board.
 
 **Lengths** (the circuit's section 5a):
 
@@ -127,6 +151,7 @@ J8, pin to pin. These nine (J1 to J7, R2, R202) have no footprint on purpose, so
 ## Not verified
 
 - DigiKey: all numbers were read there (column `digikey_read`). Every part's status was read again on 2026-12-28: all are active. For ERJ-3EKF1002V, C5 and C7 no stock figure came back.
-- L1's sheet states no voltage that it stands, so its field is empty.
+- L1's sheet and that of the wire loops state no voltage that they stand, so their fields are empty.
 - R19's size (7.5 × 18 mm) is the seller's, not read in the maker's sheet, nor was the pulse it stands. The M8 parts' voltage is the seller's.
+- `fittings.csv`: only the DigiKey numbers were read, no sheet but the insulating pad's and the ceramic pads'. That the plugs mate is by their series' names (MC 1,5/3 at 3.81 mm, XH), not tried.
 - That it works. This compares a drawing with a list; it does not judge the circuit.

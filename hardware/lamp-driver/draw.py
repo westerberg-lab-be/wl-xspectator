@@ -118,6 +118,7 @@ def symbols() -> dict[str, Symbol]:
         plug("WIRES_4", "J", "Board plug for 4 wires", [("1", "1", -3), ("2", "2", -1), ("3", "3", 1), ("4", "4", 3)], (-1.5, -4, 1, 4)),
         plug("LINK_3", "JP", "Pin row, 3 poles: the shunt joins 1-2 or 2-3", [("1", "1", -2), ("2", "2", 0), ("3", "3", 2)], (-1, -3, 1.5, 3), "l"),
         Symbol("PAD", "TP", {1: ([circle(0, -1, 0.35)], [Pin("1", "1", 0, 0, "b")], (-0.35, -1.35, 0.35, -0.65))}, "Test pad", numbers=False),
+        Symbol("LOOP", "TP", {1: ([circle(0, -1, 0.35), circle(0, -1, 0.15), line((-0.4, -0.5), (0.4, -0.5), w=0.4)], [Pin("1", "1", 0, 0, "b")], (-0.4, -1.35, 0.4, -0.5))}, "Test point with a wire loop for a clip", numbers=False),
         Symbol("PAD_H", "TP", {1: ([circle(1, 0, 0.35)], [Pin("1", "1", 0, 0, "l")], (0.65, -0.35, 1.35, 0.35))}, "Test pad", numbers=False),
         Symbol("HOLE_PAD", "H", {1: ([circle(0, -1.1, 0.6), circle(0, -1.1, 0.3)], [Pin("1", "1", 0, 0, "b")], (-0.6, -1.7, 0.6, -0.5))}, "Mounting hole with a plated pad", numbers=False),
         Symbol("HOLE", "H", {1: ([circle(0, 0, 0.3)], [], (-0.3, -0.3, 0.3, 0.3))}, "Mounting hole without copper", numbers=False),
@@ -125,6 +126,11 @@ def symbols() -> dict[str, Symbol]:
         Symbol("PWR_FLAG", "#FLG", {1: ([line((0, 0), (0, -0.4)), line((0, -0.4), (-0.4, -0.65), (0, -0.9), (0.4, -0.65), (0, -0.4))], [Pin("1", "pwr", 0, 0, "b", "power_out")], (-0.4, -0.9, 0.4, 0))}, "Tells the rule check that this net is fed", numbers=False, power=True),
     ]
     return {x.name: x for x in s}
+
+
+def test_point(p: Page, ref: str) -> str:
+    """A loop if the parts table buys one, else a flat pad."""
+    return "LOOP" if p.parts[ref]["mpn"] else "PAD"
 
 
 # ---- the pages -------------------------------------------------------------------------------------------------
@@ -145,7 +151,7 @@ def page_input(p: Page) -> None:
     p.text("J7 is on the housing's wall, three wires go to J8.\nPin 2 of J7 stays without a wire, for good.\n1 = +24 V, 2 = open, 3 = trigger, 4 = ground.\n\nThe lead's shield: cut back, insulated at the\nlamp's end, not on the nut nor on pin 4\n(section 6a).", 40, 13)
 
     p.block("For the layout and the wiring (sections 6a and 10a): what could bypass limit 2", 69, 8, 158, 27)
-    p.text("24 V on the LED string, or N2 on VC, puts limit 2 out of action, and a flashing lamp does not show it. So:\n- P1, N1, ND, N2 and the wires of J7 on one side, apart from VC and both rows' LA, LB and LD. All wires tied down.\n- J8 not beside J9, J209 or J11 to J16.\n- TP1 (N2) well away from TP4 (VC): one slipped probe joins them.\n- U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, solder mask between them.\n- R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.\n- R21, R22 and R3, R203 are all of size 2512: print the value beside each.\n- 3 mm or more round each live tab, its screw and its pad (U11, U12, Q1, Q201); insulated screws or bushings.\n- Test points that a meter's clip can hold; H1's screw within reach, it comes out for the insulation test.", 72, 13, 1.4)
+    p.text("24 V on the LED string, or N2 on VC, puts limit 2 out of action, and a flashing lamp does not show it. So:\n- P1, N1, ND, N2 and the wires of J7 on one side, apart from VC and both rows' LA, LB and LD. All wires tied down.\n- J8 not beside J9, J209 or J11 to J16.\n- TP1 (N2) well away from TP4 (VC): one slipped probe joins them.\n- U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, solder mask between them.\n- R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.\n- R21, R22 and R3, R203 are all of size 2512: print the value beside each.\n- 3 mm or more round each live tab, its screw and its pad (U11, U12, Q1, Q201); insulated screws or bushings.\n- Wire loops (double ring in the drawing): none on P1, N1, ND, N2; all of them out of a clip's reach of these nets.\n- TP2, TP3, TP4, TP5 so far apart that two clips cannot touch. TP2 or TP3 on TP4 bridges half of limit 2. TP6 near TP4.\n- Loops are live, 4.6 mm over the board: the lid 8 mm or more over it. Their legs reach 1.4 mm out below a 1.6 mm board.\n- H1's screw within reach, it comes out for the insulation test.", 72, 13, 1.4)
 
     p.block("Limit 2: two current sources side by side", 7, 30, 82, 82)
     p.port("P1", 11, 50, "l")
@@ -167,7 +173,7 @@ def page_input(p: Page) -> None:
     p.wire((42, 50), (42, 53))
     p.put("C1", "CP_V", 42, 55, ref_at=(-1.3, -0.45), value_at=(-1.3, 0.5), just="right")
     p.rail("LG", 42, 57)
-    p.put("TP1", "PAD", 42, 50, ref_at=(-0.6, -2.8), value_at=(-0.6, -1.9), just="right")
+    p.put("TP1", test_point(p, "TP1"), 42, 50, ref_at=(-0.6, -2.8), value_at=(-0.6, -1.9), just="right")
     p.wire((43.5, 50), (43.5, 47))
     p.flag(43.5, 47)
     p.wire((45, 38), (45, 60))
@@ -178,7 +184,7 @@ def page_input(p: Page) -> None:
         p.wire((54, y), (62, y))
         p.name(f"N3{half}", 54.6, y)
         p.wire((59, y), (59, y - 1))
-        p.put("TP2" if half == "A" else "TP3", "PAD", 59, y - 1)
+        p.put("TP2" if half == "A" else "TP3", test_point(p, "TP2" if half == "A" else "TP3"), 59, y - 1)
         p.put("R21" if half == "A" else "R22", "R_H", 64, y)
         p.wire((66, y), (72, y))
         p.wire((50, y + 3), (50, y + 5), (72, y + 5))
@@ -192,7 +198,7 @@ def page_input(p: Page) -> None:
     p.wire((91, 52), (91, 50))
     p.flag(91, 50)
     p.wire((94, 52), (94, 51))
-    p.put("TP4", "PAD", 94, 51)
+    p.put("TP4", test_point(p, "TP4"), 94, 51)
     p.wire((98, 52), (98, 54))
     p.put("C2", "CP_V", 98, 56)
     p.rail("LG", 98, 58)
@@ -208,7 +214,7 @@ def page_input(p: Page) -> None:
     p.wire((126.5, 52), (126.5, 50))
     p.rail("V5", 126.5, 50)
     p.wire((129, 52), (129, 51))
-    p.put("TP5", "PAD", 129, 51)
+    p.put("TP5", test_point(p, "TP5"), 129, 51)
     for ref, x in (("U3", 132), ("U9", 143)):
         p.wire((x, 52), (x, 54))
         p.put(ref, "LM4040_SOT23", x, 56)
@@ -227,7 +233,7 @@ def page_input(p: Page) -> None:
     for k, x in enumerate((10, 17, 24), 2):
         p.put(f"H{k}", "HOLE", x, 95.5)
     for x, t in ((10, "TP6"), (16, "TP7")):
-        p.put(t, "PAD", x, 91)
+        p.put(t, test_point(p, t), x, 91)
     p.flag(22, 91)
     p.rail("LG", 25, 91)
     p.block("For the layout: lengths (the circuit's section 5a) and heat", 69, 85, 158, 98)
@@ -240,7 +246,7 @@ def page_trigger(p: Page) -> None:
     p.port("P3", 11, 24, "l")
     p.wire((11, 24), (20, 24))
     p.wire((13, 24), (13, 23))
-    p.put("TP8", "PAD", 13, 23)
+    p.put("TP8", test_point(p, "TP8"), 13, 23)
     p.wire((16, 24), (16, 26))
     p.put("D3", "TVS_V", 16, 28)
     p.rail("LG", 16, 30)
@@ -268,7 +274,7 @@ def page_trigger(p: Page) -> None:
     p.wire((65, 23), (76, 23))
     p.port("EN", 76, 23)
     p.wire((70, 23), (70, 22))
-    p.put("TP9", "PAD", 70, 22)
+    p.put("TP9", test_point(p, "TP9"), 70, 22)
     p.wire((55, 24), (55, 32), (60, 32))
     p.put("R10", "R_H", 62, 32)
     p.wire((64, 32), (68, 32), (68, 23))
@@ -319,7 +325,7 @@ def page_trigger(p: Page) -> None:
         p.put(f"R{12 + o}", "R_V", 126, y + 4)
         p.rail("LG", 126, y + 6)
         p.wire((131, y), (131, y - 1))
-        p.put("TP10" if row == 1 else "TP33", "PAD", 131, y - 1)
+        p.put("TP10" if row == 1 else "TP33", test_point(p, "TP10" if row == 1 else "TP33"), 131, y - 1)
         p.wire((137, y), (137, y + 2))
         p.put(f"C{7 + o}", "C_V", 137, y + 4)
         p.rail("LG", 137, y + 6)
@@ -371,7 +377,7 @@ def chain(p: Page, row: int) -> None:
     p.wire((x, 58), (x, 62))
     p.name(f"SRC{row}", x + 1, 60)
     p.wire((x, 60), (x + 7, 60))
-    p.put(f"TP{10 + row}", "PAD", x + 7, 60)
+    p.put(f"TP{10 + row}", test_point(p, f"TP{10 + row}"), x + 7, 60)
     p.put(f"R{r(3)}", "R_V", x, 64)
     p.rail("LG", x, 66)
     # the driver
@@ -509,7 +515,7 @@ def way(p: Page, y: float, row: int, n: int, first: bool, title: str) -> None:
         p.put(f"R{r_up + o}", "R_V", 67, yy - 3)
         p.rail("V5", 67, yy - 5)
         p.wire((74, yy), (74, yy - 1))
-        p.put(f"TP{n + unit - 1}", "PAD", 74, yy - 1, value="")
+        p.put(f"TP{n + unit - 1}", test_point(p, f"TP{n + unit - 1}"), 74, yy - 1, value="")
         p.port(f"GQ{q + o}", 79, yy)
     for x, a, net in ((92, top, mh), (104, top + 2, ml)):
         five(x, y - 5)
@@ -607,17 +613,18 @@ def page_root(p: Page, pages: list[Page]) -> None:
     p.block("Text for the silkscreen", 8, 71, 84, 97)
     p.text("At J8:  24 V, BEHAVIOR LAMP", 11, 76, 1.8, bold=True)
     p.text("At J11 to J16:  BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX", 11, 79.5, 1.8, bold=True)
-    p.text("At R90:  R90: NO MARKS ONLY. MARKS: TAKE OUT        At R290:  R290: NO MARKS ONLY. MARKS: TAKE OUT\nAt R21, R22:  3.3 OHM        At R3, R203:  0.33 OHM\nAt H1:  HOUSING TO LG, THIS SCREW ONLY\nAt JP2:  1-2 ROW 2 ON    2-3 ROW 2 OFF\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test pad:  its net's name", 11, 83.5, 1.5)
-    p.block("Test pads", 87, 71, 158, 97)
+    p.text("At R90:  R90: NO MARKS ONLY. MARKS: TAKE OUT        At R290:  R290: NO MARKS ONLY. MARKS: TAKE OUT\nAt R21, R22:  3.3 OHM        At R3, R203:  0.33 OHM\nAt H1:  HOUSING TO LG, THIS SCREW ONLY\nAt JP2:  1-2 ROW 2 ON    2-3 ROW 2 OFF\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test point:  its net's name", 11, 83.5, 1.5)
+    p.block("Test points", 87, 71, 158, 97)
     p.table(89, 76, [17, 50], [
-        ["Pad", "What it shows"],
-        ["TP2, TP3 to TP4", "1.25 V over R21, over R22: each half of limit 2 alone"],
-        ["TP1, TP4, TP5", "24 V behind D1 and R19, the store VC, 5 V"],
-        ["TP6, TP7", "LG, the lamp's ground; at H1 it meets the housing"],
-        ["TP8, TP9; TP10, TP33", "trigger as it comes, EN; REF and REF2, the rows' levels"],
-        ["TP11, TP12", "each row's current: 0.33 V at 1 A"],
-        ["TP13 to TP24", "pins 3 and 4 of each socket"],
-        ["TP25 to TP32", "gates of Q7, Q9, Q8, Q10, Q207, Q209, Q208, Q210, if fitted"]], 1.3)
+        ["Point", "What it shows"],
+        ["TP2, TP3 to TP4", "LOOPS. 1.25 V over R21, over R22: each half of limit 2 alone"],
+        ["TP4, TP5", "LOOPS. The store VC, 5 V"],
+        ["TP6, TP7", "LOOPS. LG, the lamp's ground; at H1 it meets the housing"],
+        ["TP10, TP33", "LOOPS, with the marks only. REF and REF2, the rows' levels"],
+        ["TP25 to TP32", "LOOPS, with the marks only. Gates of Q7, Q9, Q8, Q10, Q207, Q209, Q208, Q210"],
+        ["TP1", "flat, on purpose. 24 V behind D1 and R19, ahead of limit 2: hold a probe, never clip"],
+        ["TP8, TP9, TP11, TP12", "flat. Trigger as it comes, EN, each row's current (0.33 V at 1 A)"],
+        ["TP13 to TP24", "flat. Pins 3 and 4 of each socket"]], 1.3)
 
 
 PAGES = [("lamp-driver.kicad_sch", "Overview", None), ("input.kicad_sch", "Input, limit 2, store and 5 V", page_input), ("trigger.kicad_sch", "Trigger, hold-off, levels", page_trigger),

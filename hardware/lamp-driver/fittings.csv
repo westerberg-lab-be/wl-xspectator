@@ -1,0 +1,17 @@
+item,for,maker,mpn,digikey,default,marks,row2,both,note
+"plug for J8, 3 poles, 3.81 mm, screws",J8,Phoenix Contact,1803581,277-1162-ND,1,1,1,1,
+"housing, 2 poles, JST XH","J9, J209",JST,XHP-2,455-2266-ND,2,2,2,2,
+"housing, 4 poles, JST XH","J11 to J13; row 2: J14 to J16",JST,XHP-4,455-2267-ND,3,3,6,6,
+"crimp contact for JST XH, 22 to 28 AWG",the two rows above,JST,SXH-001T-P0.6,455-1135-500-ND,16,16,28,28,"Sold from 500 up, needs a crimp tool. Ready leads with a contact at both ends come singly: ASXHSXH22K305, 455-3241-ND"
+"shunt, 2.54 mm",JP2,Sullins,SPC02SYAN,S9001-ND,1,1,1,1,
+"insulating pad, TO-220","U11, U12, Q1, Q201",Bergquist,SPK10-0.006-00-58,BER113-ND,4,4,4,4,"PROPOSED. About 0.8 K/W under the tab, CALCULATED from the sheet's 0.2 °C in²/W and a tab of 10 x 16 mm; the circuit counts on 1. At 12.7 x 19 mm it stands out about 1 mm beside the tab, not the 3 of section 6a"
+"insulating bushing or screw, TO-220","U11, U12, Q1, Q201",,,not looked up,4,4,4,4,"None found that fits an M3 screw and a tab's hole. Boyd 7721-7PPSG (HS418-ND) is made for a #4 screw: its hole is 2.95 mm"
+"screw for the tabs","U11, U12, Q1, Q201",,,not looked up,4,4,4,4,"Its thread follows the bushing, its length the wall"
+"screws and heat paste","R2, R202",,,not looked up,4,4,4,4,"Two screws each, UNVERIFIED: the maker's drawing was not read"
+"screw M3 with a toothed washer: housing to LG",H1,,,not looked up,1,1,1,1,"Metal, bare: it is the joint. Another one if the standoff is screwed from the wall too"
+"standoff M3, metal, 10 mm",H1,Keystone,24433,36-24433-ND,1,1,1,1,"Carries the joint. The height is PROPOSED, the layout settles it"
+"standoff M3, nylon, 10 mm","H2, H3, H4",Keystone,25510,36-25510-ND,3,3,3,3,"As high as H1's; as many as there are bare holes"
+"screw M3","H2, H3, H4",,,not looked up,3,3,3,3,"And as many again if the standoffs are screwed from the wall too"
+"wire inside the housing, 22 AWG","J1 to J7, R2, R202",,,not looked up,,,,,"Lengths from the housing"
+"24 V lead, M8",J7,,,not chosen,1,1,1,1,"The circuit's section 6a: shield insulated at the lamp's end"
+"short M8 piece with the mark, glued on",each unit,,,not looked up,0,3,0,6,"The circuit's section 8b: none is known with a resistor inside"

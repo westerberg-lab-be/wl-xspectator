@@ -46,8 +46,14 @@ ERJ-3EKF1003V R8 R16 R216 R20 R83 R84 R86 R94 R95 R97 R283 R284 R286 R294 R295 R
 ERJ-3GEY0R00V R90 R290 R91 R92 R93 R291 R292 R293
 C0603X104K5RACTU C3 C12 C13 C212 C14 C15 C214 C215 | GCM1885C1H101JA16D C4 | GRM1885C1H102JA01D C6 C9 C11 C209 C211 | GRM1885C1H222JA01D C5 C205 | GRM1885C1H103JA01D C7 C207
 TLV7042DGKR U7 U8 U207 U208 | BSS84LT1G Q7 Q8 Q9 Q10 Q207 Q208 Q209 Q210 | BAS116LT1G D7 D8 D207 D208
+5000 TP4 | 5001 TP6 TP7 | 5002 TP2 TP3 | 5003 TP5 | 5004 TP10 TP25 TP26 TP27 TP28 TP33 TP29 TP30 TP31 TP32
 219A-04MAF J7 | 219A-04FAR J1 J2 J3 J4 J5 J6 | 1803280 J8 | B2B-XH-A J9 J209 | B4B-XH-A J11 J12 J13 J14 J15 J16 | PREC003SAAN-RC JP2
 """
+# Test points: a wire loop where a step of the circuit's sections 6, 6a or 8b clips something, else a flat pad. By hand; the README says which step.
+FLAT = {"TP1", "TP8", "TP9", "TP11", "TP12", *(f"TP{n}" for n in range(13, 25))}
+LOOPS_ROW1, LOOPS_ROW2 = {"TP10", "TP25", "TP26", "TP27", "TP28"}, {"TP33", "TP29", "TP30", "TP31", "TP32"}  # only where that row's marks are fitted
+LOOPS = {"TP2", "TP3", "TP4", "TP5", "TP6", "TP7"} | LOOPS_ROW1 | LOOPS_ROW2
+SUPPLY_SIDE = {"P1", "N1", "ND", "N2"}  # ahead of limit 2: a clip that slips from here to VC or the LEDs takes limit 2 away
 BOUGHT = {ref: number for item in re.split(r"[|\n]", BOUGHT_LIST) if item.strip() for number, *refs in [item.split()] for ref in refs}
 # The place on the board that each part number needs, by hand: the size or the case is in the number. None: on the housing's wall.
 PLACES = {
@@ -56,17 +62,17 @@ PLACES = {
     r"UHE1J102MHD": "CP_Radial_D16.0mm_P7.50mm", r"SRR1260-.*": "L_Bourns_SRR1260", r"0451.*": "Fuse_Littelfuse-NANO2-451_453", r"B2100-13-F|SMBJ.*": "D_SMB", r"5\.0SMDJ.*": "D_SMC",
     r"MMSD4148T1G": "D_SOD-123", r"LM317BTG|IRL540NPBF": "TO-220-3_Vertical", r"LM4040.*DBZR|BSS84LT1G|BAS116LT1G": "SOT-23", r"TLV9302IDR": "SOIC-8_3.9x4.9mm_P1.27mm",
     r"TPS3808G01QDRVRQ1": "WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", r"TLV7042DGKR": "VSSOP-8_3x3mm_P0.65mm", r"1803280": "PhoenixContact_MC_1,5_3-G-3.81_1x03_P3.81mm_Horizontal",
-    r"B2B-XH-A": "JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical", r"B4B-XH-A": "JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical", r"PREC003SAAN-RC": "PinHeader_1x03_P2.54mm_Vertical", r"219A-04(MAF|FAR)|HS25.*": None}
+    r"500[0-4]": "TestPoint_Keystone_5000-5004_Miniature", r"B2B-XH-A": "JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical", r"B4B-XH-A": "JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical", r"PREC003SAAN-RC": "PinHeader_1x03_P2.54mm_Vertical", r"219A-04(MAF|FAR)|HS25.*": None}
 UNDER_36_V = {"U3": "it makes the 5 V rail itself, behind R4 and R24 (3.0 kohm)", "U9": "as U3, beside it", "U210": "as U3, on row 2's 5 V", "U4": "7 V at most: its supply is that rail, its SENSE is behind R17 (430 kohm)",
               **{u: "7 V at most: its supply is the 5 V rail, its input is behind 100 kohm with a diode to its supply" for u in ("U7", "U8", "U207", "U208")},
               "R19": "2 ohm in series: 0.9 A put 1.8 V over it; only a surge of under a millisecond puts more"}
-NO_VOLTS = {"L1"}  # its sheet states none; the README says so
+NO_VOLTS = {"L1"} | LOOPS  # their sheets state none; the README says so
 ON_THE_WALL = {"J1", "J2", "J3", "J4", "J5", "J6", "J7", "R2", "R202"}
 MARKS1 = {"U7", "U8", "Q7", "Q8", "Q9", "Q10", "C9", "C11", "C14", "C15", "D7", "D8", *(f"R{n}" for n in range(80, 105) if n != 90)}
 MARKS2 = {f"{r[0]}{int(r[1:]) + 200}" for r in MARKS1}
 MARKS, ROW2_UNITS = MARKS1 | MARKS2, {"J4", "J5", "J6"}
 LINKS = {"R90": {"Q7", "Q8", "Q9", "Q10"}, "R290": {"Q207", "Q208", "Q209", "Q210"}}  # each link bridges these switches
-LEFT_OUT = {"default": MARKS | ROW2_UNITS, "marks": MARKS2 | ROW2_UNITS | {"R90", "R290"}, "row2": MARKS, "both": {"R90", "R290"}}  # by hand: what each variant does not fit
+LEFT_OUT = {"default": MARKS | ROW2_UNITS | LOOPS_ROW1 | LOOPS_ROW2, "marks": MARKS2 | ROW2_UNITS | {"R90", "R290"} | LOOPS_ROW2, "row2": MARKS | LOOPS_ROW1 | LOOPS_ROW2, "both": {"R90", "R290"}}  # by hand: what each variant does not fit
 WAIVED: dict[str, str] = {}  # the rule check's kinds that are let through, with the reason; none is
 
 
@@ -313,7 +319,7 @@ def bought_wrong(parts: dict[str, dict]) -> list[str]:
     out = [f"{r}: in the hand's list of what is bought, not in the drawing" for r in sorted(set(want) - set(parts))]
     seller: dict[str, set[str]] = {}
     for ref, p in sorted(parts.items()):
-        if ref.startswith("TP") or ref in HOLES:
+        if ref in FLAT or ref in HOLES:
             continue
         number = p["Manufacturer Part Number"]
         if ref not in want:
@@ -379,7 +385,7 @@ def test_the_part_numbers_are_read_as_their_makers_write_them():
 def test_every_part_can_be_bought_placed_and_stands_36_volts(drawing):
     parts, wrong = drawing[1], []
     for ref, p in parts.items():
-        if ref.startswith("TP") or ref in HOLES:  # a pad of copper or a hole: nothing to buy, nothing to break down
+        if ref in FLAT or ref in HOLES:  # a pad of copper or a hole: nothing to buy, nothing to break down
             continue
         wrong += [f"{ref}: no {k}" for k in ("Manufacturer", "Manufacturer Part Number", "DigiKey Part Number", "Stands V") if not p.get(k) and not (k == "Stands V" and ref in NO_VOLTS)]
         if p.get("DigiKey Number Read There") not in ("yes", "no"):  # "no": written by DigiKey's pattern; the README lists them
@@ -411,6 +417,49 @@ def test_every_pin_has_its_pad(drawing):
             if pads != pins.get(ref, set()):
                 wrong[ref] = (p["footprint"], pads ^ pins.get(ref, set()))
     assert wrong == {}
+
+
+def points_wrong(nets: dict[str, set[str]], parts: dict[str, dict]) -> list[str]:
+    """The test points: flat or a loop as the hand has it, no loop ahead of limit 2, and the ground's two loops in each variant."""
+    net = {p: name.rsplit("/", 1)[-1] for name, pins in nets.items() for p in pins}
+    points = {r for r in parts if r.startswith("TP")}
+    looped = {r for r in points if parts[r].get("Manufacturer Part Number") or "Keystone" in parts[r]["footprint"]}
+    out = [f"{r}: {'a loop' if r in looped else 'flat'}, not as the hand has it" for r in sorted(looped ^ LOOPS)] + [f"{r}: nobody wrote it down" for r in sorted(points - LOOPS - FLAT)]
+    out += [f"{r}: a loop on {net[r + '.1']}, ahead of limit 2" for r in sorted(looped) if net[r + ".1"] in SUPPLY_SIDE]
+    out += [f"{r}: {parts[r]['footprint']} is no flat pad" for r in sorted(points - looped) if "TestPoint_Pad_" not in parts[r]["footprint"]]
+    return out + [f"{v}: fewer than two loops on LG" for v, left_out in LEFT_OUT.items() if sum(net[r + ".1"] == "LG" for r in looped - left_out) < 2]
+
+
+@needs_kicad
+def test_loops_stand_where_a_step_clips_and_none_ahead_of_limit_2(drawing):
+    assert not LOOPS & FLAT and len(LOOPS | FLAT) == 33
+    assert points_wrong(drawing[0], drawing[1]) == []
+
+
+@needs_kicad
+def test_a_loop_ahead_of_limit_2_is_named(draw, tmp_path):
+    """TP1 (N2) gets a loop: a clip that slips from it to TP4 takes limit 2 away."""
+    rows = {r: dict(row) for r, row in table().items()}
+    rows["TP1"] |= {k: rows["TP4"][k] for k in ("maker", "mpn", "digikey", "footprint")}
+    for name, text in draw.draw(rows)[0].items():
+        (tmp_path / name).write_text(text)
+    nets, parts, _ = export(tmp_path, tmp_path)
+    assert points_wrong(nets, parts) == ["TP1: a loop, not as the hand has it", "TP1: a loop on N2, ahead of limit 2"]
+
+
+def test_what_goes_with_the_board_is_counted_after_its_parts():
+    """fittings.csv, what has no place in the drawing: a plug for each plug on the board, a contact for each of its poles, a pad for each live tab, a standoff for each hole."""
+    with (BOARD / "fittings.csv").open(newline="") as f:
+        fittings = list(csv.DictReader(f))
+    count = {row["mpn"]: row for row in fittings if row["mpn"]}
+    assert all((row["mpn"] == "") == (row["digikey"] in ("not looked up", "not chosen")) for row in fittings)
+    rows = table()
+    for v in LEFT_OUT:
+        here = {r for r, row in rows.items() if row[v] == "yes"}
+        fours = len(here & {f"J{k}" for k in range(1, 7)})  # a board plug without its socket in the wall gets no wires
+        twos = len(here & {"R2", "R202"})
+        want = {"1803581": 1, "XHP-2": twos, "XHP-4": fours, "SXH-001T-P0.6": 2 * twos + 4 * fours, "SPC02SYAN": 1, "SPK10-0.006-00-58": len(here & {"U11", "U12", "Q1", "Q201"}), "24433": 1, "25510": len(HOLES) - 1}
+        assert {m: int(row[v]) for m, row in count.items()} == want, v
 
 
 def housing_wrong(nets: dict[str, set[str]], parts: dict[str, dict]) -> list[str]:

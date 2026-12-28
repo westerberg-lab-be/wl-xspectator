@@ -499,6 +499,22 @@
 (pin passive line (at 0 0 90) (length 1.651) (name "1" (effects (font (size 1 1)))) (number "1" (effects (font (size 0.9 0.9)))))
 )
 (embedded_fonts no) )
+(symbol "LOOP"
+(pin_numbers (hide yes))
+(pin_names (offset 0.6) (hide yes))
+(exclude_from_sim no) (in_bom yes) (on_board yes)
+(property "Reference" "TP" (at 0 0 0) (effects (font (size 1.27 1.27))))
+(property "Value" "LOOP" (at 0 0 0) (effects (font (size 1.27 1.27))))
+(property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Description" "Test point with a wire loop for a clip" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(symbol "LOOP_1_1"
+(circle (center 0 2.54) (radius 0.889) (stroke (width 0.2) (type default)) (fill (type none)))
+(circle (center 0 2.54) (radius 0.381) (stroke (width 0.2) (type default)) (fill (type none)))
+(polyline (pts (xy -1.016 1.27) (xy 1.016 1.27)) (stroke (width 0.4) (type default)) (fill (type none)))
+(pin passive line (at 0 0 90) (length 1.27) (name "1" (effects (font (size 1 1)))) (number "1" (effects (font (size 0.9 0.9)))))
+)
+(embedded_fonts no) )
 (symbol "PAD_H"
 (pin_numbers (hide yes))
 (pin_names (offset 0.6) (hide yes))
