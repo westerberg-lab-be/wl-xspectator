@@ -61,7 +61,11 @@ def answers(folder, steps, lab=LAB, settings=SET) -> list[tuple[int, Probe, int]
     (folder / "link.json").write_text(json.dumps({"settings": astuple(settings), "lab": astuple(lab), "steps": [
         (at, m and list(rewardmsg.encode(m))) for at, m in steps]}))
     subprocess.run([rp.REPLAY, "--rewards", folder / "link.json", "--out", folder / "link.out"], check=True)
-    assert [(Probe(probe), since) for probe, since in json.loads((folder / "link.out").read_text())] == said
+    theirs = [(Probe(probe), since) for probe, since in json.loads((folder / "link.out").read_text())]
+    # The first difference only: pytest's own account of two lists this long takes hours
+    unlike = next(((k, a, b) for k, (a, b) in enumerate(zip(theirs, said)) if a != b), None)
+    assert unlike is None, unlike
+    assert len(theirs) == len(said)
     assert all(since <= now for now, (_, since) in zip(times, said))
     return [(now, *one) for now, one in zip(times, said)]
 
