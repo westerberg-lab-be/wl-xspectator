@@ -613,7 +613,7 @@
 (property "Stands V" "63" (at 106.68 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Fitted In" "default, marks, row2, both" (at 106.68 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Fitted By" "lab" (at 106.68 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
-(property "Assembly Note" "DO NOT FIT. The lab does, last: it hides the joints of U11 and U12" (at 106.68 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Assembly Note" "DO NOT FIT. The lab does, last: room for the iron at the legs of U11 and U12" (at 106.68 139.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (pin "1" (uuid "abb135b8-55c3-55d3-a6dd-833e9917671d"))
 (pin "2" (uuid "656e12a1-a4f8-5c3f-b6f1-e98bcab4e00c"))
 (instances (project "lamp-driver" (path "/36148dc4-1518-5203-8bcd-44795af70c51/326a3e9a-1e6a-5b80-98bf-db46790a7cad" (reference "C1") (unit 1)))))

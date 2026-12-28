@@ -85,7 +85,7 @@ UNDER_36_V = {"U3": "it makes the 5 V rail itself, behind R4 and R24 (3.0 kohm)"
               "R19": "2 ohm in series: 0.9 A put 1.8 V over it; only a surge of under a millisecond puts more"}
 NO_VOLTS = {"L1"} | LOOPS  # their sheets state none; the README says so
 ON_THE_WALL = {"J1", "J2", "J3", "J4", "J5", "J6", "J7", "R2", "R202"}
-BY_THE_LAB = ON_THE_WALL | LIVE_TABS | {"C1"}  # by hand: nobody else can fit what hangs on the housing, and C1 hides the joints of U11 and U12
+BY_THE_LAB = ON_THE_WALL | LIVE_TABS | {"C1"}  # by hand: nobody else can fit what hangs on the housing, and C1 comes last, to leave room for the iron at the legs of U11 and U12
 MARKS1 = {"U7", "U8", "Q7", "Q8", "Q9", "Q10", "C9", "C11", "C14", "C15", "D7", "D8", *(f"R{n}" for n in range(80, 105) if n != 90)}
 MARKS2 = {f"{r[0]}{int(r[1:]) + 200}" for r in MARKS1}
 MARKS, ROW2_UNITS = MARKS1 | MARKS2, {"J4", "J5", "J6"}

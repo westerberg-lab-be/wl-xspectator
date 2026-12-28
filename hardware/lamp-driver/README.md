@@ -51,7 +51,7 @@ Column `fitted_by` in `parts.csv` ("Fitted By" in the drawing); column `assembly
 - **The assembly house:** all else, the wire loops too. That it can fit those has not been asked; if not, they are the lab's.
 - **R19: its body 5 mm or more above the board.** It gets hot (the layout's review calculates 145 to 150 °C if it lies flat). No wire may touch it, those of J7 least of all.
 
-The lab's order, since C1 stands over the legs of U11 and U12:
+The lab's order. C1 stands 2 mm beside the pads of U11 and U12, no longer over them; it still comes last, so that there is room for the iron:
 
 1. Sleeves on the IN legs of U11 and U12 (leg 3, on N2).
 2. Clip the four parts in place on their pads, the board on its standoffs; the legs come up through the holes. Tack them from above.
