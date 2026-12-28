@@ -77,7 +77,7 @@ PLACES = {
     r"ERJ-3(EKF\d{4}|GEY0R00)V": "R_0603_1608Metric", r"CRCW1206.*": "R_1206_3216Metric", r"(ERJ-1T|CRCW2512|CRM2512-).*": "R_2512_6332Metric",
     r"AC05000.*": "R_Axial_DIN0918_L18.0mm_D9.0mm_P22.86mm_Horizontal", r"G[RC]M188.*|C0603X.*": "C_0603_1608Metric", r"UHE1J331MHD": "CP_Radial_D12.5mm_P5.00mm",
     r"UHE1J102MHD": "CP_Radial_D16.0mm_P7.50mm", r"SRR1260-.*": "L_Bourns_SRR1260", r"0451.*": "Fuse_Littelfuse-NANO2-451_453", r"B2100-13-F|SMBJ.*": "D_SMB", r"5\.0SMDJ.*": "D_SMC",
-    r"MMSD4148T1G": "D_SOD-123", r"LM317BTG|IRL540NPBF": "TO-220-3_Vertical", r"LM4040.*DBZR|BSS84LT1G|BAS116LT1G": "SOT-23", r"TLV9302IDR": "SOIC-8_3.9x4.9mm_P1.27mm",
+    r"MMSD4148T1G": "D_SOD-123", r"LM317BTG|IRL540NPBF": "TO-220-3_Lying_TabDown", r"LM4040.*DBZR|BSS84LT1G|BAS116LT1G": "SOT-23", r"TLV9302IDR": "SOIC-8_3.9x4.9mm_P1.27mm",
     r"TPS3808G01QDRVRQ1": "WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", r"TLV7042DGKR": "VSSOP-8_3x3mm_P0.65mm", r"1803280": "PhoenixContact_MC_1,5_3-G-3.81_1x03_P3.81mm_Horizontal",
     r"500[0-4]": "TestPoint_Keystone_5000-5004_Miniature", r"B2B-XH-A": "JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical", r"B4B-XH-A": "JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical", r"PREC003SAAN-RC": "PinHeader_1x03_P2.54mm_Vertical", r"219A-04(MAF|FAR)|HS25.*": None}
 UNDER_36_V = {"U3": "it makes the 5 V rail itself, behind R4 and R24 (3.0 kohm)", "U9": "as U3, beside it", "U210": "as U3, on row 2's 5 V", "U4": "7 V at most: its supply is that rail, its SENSE is behind R17 (430 kohm)",
@@ -85,6 +85,7 @@ UNDER_36_V = {"U3": "it makes the 5 V rail itself, behind R4 and R24 (3.0 kohm)"
               "R19": "2 ohm in series: 0.9 A put 1.8 V over it; only a surge of under a millisecond puts more"}
 NO_VOLTS = {"L1"} | LOOPS  # their sheets state none; the README says so
 ON_THE_WALL = {"J1", "J2", "J3", "J4", "J5", "J6", "J7", "R2", "R202"}
+BY_THE_LAB = ON_THE_WALL | LIVE_TABS | {"C1"}  # by hand: nobody else can fit what hangs on the housing, and C1 hides the joints of U11 and U12
 MARKS1 = {"U7", "U8", "Q7", "Q8", "Q9", "Q10", "C9", "C11", "C14", "C15", "D7", "D8", *(f"R{n}" for n in range(80, 105) if n != 90)}
 MARKS2 = {f"{r[0]}{int(r[1:]) + 200}" for r in MARKS1}
 MARKS, ROW2_UNITS = MARKS1 | MARKS2, {"J4", "J5", "J6"}
@@ -432,10 +433,89 @@ def test_every_pin_has_its_pad(drawing):
     for ref, p in drawing[1].items():
         if p["footprint"]:
             lib, name = p["footprint"].split(":")
-            pads = set(re.findall(r'\(pad "([^"]+)"', (library / f"{lib}.pretty/{name}.kicad_mod").read_text()))
+            pads = set(re.findall(r'\(pad "([^"]+)"', ((BOARD if lib == "lamp-driver" else library) / f"{lib}.pretty/{name}.kicad_mod").read_text()))
             if pads != pins.get(ref, set()):
                 wrong[ref] = (p["footprint"], pads ^ pins.get(ref, set()))
     assert wrong == {}
+
+
+def fitters_wrong(parts: dict[str, dict]) -> list[str]:
+    """Who fits what: the lab all that is on the housing's wall, and C1; the assembly house the rest. What is the lab's is not in the house's list of positions."""
+    out = []
+    for ref, p in parts.items():
+        want = "" if ref in FLAT or ref in HOLES else "lab" if ref in BY_THE_LAB else "house"
+        if p.get("Fitted By", "") != want:
+            out.append(f"{ref}: fitted by {p.get('Fitted By', '')!r}, by hand {want!r}")
+        if ("exclude_from_pos_files" in p["flags"]) != (want == "lab"):
+            out.append(f"{ref}: its place in the list of positions")
+        if (want == "lab") != p.get("Assembly Note", "").startswith("DO NOT FIT"):
+            out.append(f"{ref}: its assembly note")
+    if not re.search(r"BODY 5 mm OR MORE ABOVE THE BOARD", parts["R19"].get("Assembly Note", "")):
+        out.append("R19: no word that it stands off the board")
+    return out
+
+
+@needs_kicad
+def test_the_house_fits_nothing_that_is_on_the_wall(drawing, draw, tmp_path):
+    assert BY_THE_LAB <= set(drawing[1])
+    assert fitters_wrong(drawing[1]) == []
+    rows = table()
+    rows["Q1"]["fitted_by"] = rows["J3"]["fitted_by"] = rows["C1"]["fitted_by"] = "house"
+    rows["R19"]["assembly"] = ""
+    for name, text in draw.draw(rows)[0].items():
+        (tmp_path / name).write_text(text)
+    wrong = fitters_wrong(export(tmp_path, tmp_path)[1])
+    assert sorted(wrong) == sorted([f"{r}: {w}" for r in ("Q1", "J3", "C1") for w in ("fitted by 'house', by hand 'lab'", "its place in the list of positions")] + ["R19: no word that it stands off the board"])
+
+
+LYING = BOARD / "lamp-driver.pretty/TO-220-3_Lying_TabDown.kicad_mod"
+
+
+def lying_wrong(text: str) -> list[str]:
+    """The footprint of U11, U12, Q1 and Q201 against the hand's numbers. The largest leg is 1.01 x 0.61 mm (Infineon PG-TO220-3-U05), 1.18 mm across its corners."""
+    tree, out, pads = sexpr(text), [], {}
+    numbers = lambda item, name: [float(v) for v in every(item, name)[0][1:3]]  # noqa: E731
+    for p in every(tree, "pad"):
+        pads[p[1]] = numbers(p, "at"), numbers(p, "size"), float(every(p, "drill")[0][1])
+        if set(every(p, "layers")[0][1:]) != {"*.Cu", "*.Mask"}:
+            out.append(f"pad {p[1]}: its copper or its opening in the mask")
+        if p[2] != "thru_hole":
+            out.append(f"pad {p[1]}: no plated hole")
+    if {n: at for n, (at, _, _) in pads.items()} != {"1": [0, 0], "2": [2.54, 0], "3": [5.08, 0]}:
+        out.append("the pads stand elsewhere")
+    for n, (_, (wide, long), hole) in sorted(pads.items()):
+        if not 1.22 <= hole <= 1.30:
+            out.append(f"pad {n}: hole {hole:g}")
+        if min(wide, long) - hole < 0.4 - 1e-9:
+            out.append(f"pad {n}: ring {(min(wide, long) - hole) / 2:.2f}")
+        if 2.54 - wide < 0.88:
+            out.append(f"pad {n}: gap {2.54 - wide:.2f}")
+    said = {t[2]: every(t, "layer")[0][1] for t in every(tree, "fp_text")}
+    out += [f"not printed: {t}" for t in ("1", "TAB DOWN, TO WALL") if said.get(t) != "F.SilkS"]
+    ends = [numbers(g, k)[1] for g in every(tree, "fp_line") if every(g, "layer")[0][1] == "Dwgs.User" for k in ("start", "end")]
+    if max((y for y in ends if y < 0), default=0) != -5.0 or min(ends, default=0) != -21.51:
+        out.append("the body's outline")
+    if any(numbers(g, k)[1] < -2 for g in every(tree, "fp_line") if every(g, "layer")[0][1] == "F.SilkS" for k in ("start", "end")):
+        out.append("print beyond the board's edge")
+    if set(every(tree, "attr")[0][1:]) != {"through_hole", "exclude_from_pos_files"}:
+        out.append("its attributes")
+    return out
+
+
+def test_the_lying_footprint_takes_the_legs_and_keeps_in_apart_from_out():
+    text = LYING.read_text()
+    assert lying_wrong(text) == []
+    for old, new, wrong in (
+        ("(drill 1.25)", "(drill 0.6)", ["pad 1: hole 0.6", "pad 2: hole 0.6", "pad 3: hole 0.6"]),
+        ("(size 1.65 2.4)", "(size 1.905 2.4)", ["pad 1: gap 0.64", "pad 2: gap 0.64", "pad 3: gap 0.64"]),
+        ("(size 1.65 2.4)", "(size 1.5 2.4)", ["pad 1: ring 0.12", "pad 2: ring 0.12", "pad 3: ring 0.12"]),
+        ('(layers "*.Cu" "*.Mask")', '(layers "*.Cu")', [f"pad {n}: its copper or its opening in the mask" for n in "123"]),
+        ("(at 5.08 0)", "(at 5 0)", ["the pads stand elsewhere"]),
+        (" exclude_from_pos_files", "", ["its attributes"]),
+        ('"TAB DOWN, TO WALL"', '"TAB UP"', ["not printed: TAB DOWN, TO WALL"]),
+    ):
+        assert old in text
+        assert lying_wrong(text.replace(old, new)) == wrong
 
 
 def points_wrong(nets: dict[str, set[str]], parts: dict[str, dict]) -> list[str]:

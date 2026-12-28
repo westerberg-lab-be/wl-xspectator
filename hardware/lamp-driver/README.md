@@ -11,6 +11,7 @@ Open `lamp-driver.kicad_pro` in KiCad 10. The files are written by a script, so 
 | File | What it is |
 |---|---|
 | `parts.csv` | every part: value, maker, numbers, footprint, volts it stands, fitted or not in each variant. The only place for a value |
+| `lamp-driver.pretty` | the footprint of U11, U12, Q1 and Q201, drawn by hand: they lie outside the board's edge |
 | `fittings.csv` | what has to be bought and has no place in the drawing: mating plugs and contacts, JP2's shunt, pads, clips, screws, standoffs, how many for each variant. "Not looked up" where no number was confirmed |
 | `draw.py`, `kicad_sheet.py` | the drawing, and the writer it uses. `python hardware/lamp-driver/draw.py` writes all KiCad files here |
 | `../../tests/lamp_driver/connections.txt`, `pins.txt` | the circuit's connections and pin numbers, written by hand from the circuit and the makers' sheets |
@@ -41,6 +42,25 @@ The marks' parts of row 1 are U7, U8, Q7 to Q10, C9, C11, C14, C15, D7, D8, R80 
 - No marks' part at all, a chip or a switch missing: dark.
 - One part missing never lights a wrong mark, or the row is dark with right marks too.
 - **Two resistors missing, one of R83, R85 or R86 and one of R94, R96 or R97, can light a wrong mark.** Steps 2 and 3 of the test at fitting find each of them alone.
+
+## Who fits what
+
+Column `fitted_by` in `parts.csv` ("Fitted By" in the drawing); column `assembly` holds the notes for the assembly house. A flat test pad and a hole are fitted by nobody.
+
+- **The lab:** U11, U12, Q1, Q201; J1 to J7, R2 and R202 in the wall; **C1, last.** None of them is in the list of positions.
+- **The assembly house:** all else, the wire loops too. That it can fit those has not been asked; if not, they are the lab's.
+- **R19: its body 5 mm or more above the board.** It gets hot (the layout's review calculates 145 to 150 °C if it lies flat). No wire may touch it, those of J7 least of all.
+
+The lab's order, since C1 stands over the legs of U11 and U12:
+
+1. Sleeves on the IN legs of U11 and U12 (leg 3, on N2).
+2. Clip the four parts in place on their pads, the board on its standoffs; the legs come up through the holes. Tack them from above.
+3. Take board and parts out together. Solder, and inspect the joints from below.
+4. Fit C1. Glue C2's can to the board.
+5. **Before the first power, with a meter:** N2 (TP1) to N3A and to N3B (TP2, TP3) is **open**; N3A and N3B to VC (TP4) are **3.3 Ω** each, less the leads. One bridge of solder from IN to OUT, or from OUT to ADJ, takes away half of limit 2.
+6. In the circuit's hour at 28.3 V, read the heat of R21, R22 and J8 too.
+
+No thicker board and no higher washer or standoff: the shortest leg has 0.8 mm to spare.
 
 ## The test at fitting
 
@@ -104,7 +124,7 @@ The circuit's section 10a, and what the drawing adds to it.
 - P1, N1, ND, N2 and the wires of J7 on one side, **apart from VC and from LA, LB and LD of both rows**; all wires in the housing tied down. **J8 not beside J9, J209 or J11 to J16.**
 - **TP1 (N2) well away from TP4 (VC):** one slipped probe joins them.
 - **TP34 and TP35 (LD1, LD2) on the LEDs' side,** within a probe's reach, 3 mm or more from the housing and every screw.
-- U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, with solder mask between them.
+- U11 and U12: IN and OUT are neighboring legs. Their footprint keeps 0.89 mm between the pads; solder mask between them.
 - R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.
 - **R21, R22 (3.3 Ω) and R3, R203 (0.33 Ω) are all of size 2512:** print "3.3 OHM" and "0.33 OHM" beside them.
 - **3 mm or more round each live tab** (U11, U12, Q1, Q201), held by clips: "On the housing's wall" below.
@@ -118,7 +138,7 @@ The circuit's section 10a, and what the drawing adds to it.
 - F1, D2 and D5 at J8; from J8's track through D2 or D5 to ground at most **20 mm**. The wires from J7 to J8 as short as they can be, twisted.
 - C1 within **10 mm** of where the legs of U11 and U12 meet the board; those legs and their tracks at most **30 mm**. L1 between the clamps and C1.
 
-**Heat:** copper for D1 (15 K/W to its pads), R3, R203 and R19.
+**Heat:** copper for D1 (15 K/W to its pads), R3, R203 and R19, whose body stands 5 mm or more above the board.
 
 **The housing and LG: PROPOSED, until the lab owner has seen it.** LG meets the housing at **H1 only**, a hole with a plated pad and one M3 screw that can be taken out for the insulation test, marked "HOUSING TO LG, THIS SCREW ONLY".
 **H1's copper runs straight to J8's ground contact (pin 3), good for 1 A without end,** and not through the ground of the small signals (R3, R12, U2).
@@ -147,7 +167,7 @@ On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The oth
 
 ## On the housing's wall
 
-U11, U12, Q1 and Q201 are soldered by their legs at the board's edge and pressed on the wall. **All four metal tabs are live, each on another net** (N3A, N3B, LD1, LD2).
+U11, U12, Q1 and Q201 are soldered by their legs at the board's edge and pressed on the wall. Their footprint has holes of 1.25 mm (the largest leg is 1.18 mm across its corners) and pads of 1.65 x 2.4 mm, a ring of 0.20 mm. **All four metal tabs are live, each on another net** (N3A, N3B, LD1, LD2).
 
 **PROPOSED, until the lab owner has seen it: a pad without a hole and a spring clip on the plastic for each, no screw through a tab.** Distances are calculated from the makers' drawings (Fujicon F9052H; onsemi case 221AB; Infineon PG-TO220-3-U05), not measured.
 
@@ -169,7 +189,7 @@ U11, U12, Q1 and Q201 are soldered by their legs at the board's edge and pressed
 
   At 8 mm the loops' legs end 6.6 mm above the wall, where 3 are wanted. From the body to the board's top a leg uses 11.9 mm at the most: with the 30 mm of C1, 18 mm are left for the track.
 - **Where:** flat on the wall that lies under the board, beyond its edge. From the holes to the clip's back it takes up to 34.5 mm. The four screws are then reached straight from the open lid; keep tall parts and wires from above them. Upright on a side wall they would be harder to reach.
-- **The height inside the housing: 50 mm or more, and the circuit's section 7 has about 45 mm outside.** C2 decides: 35.5 ± 2 mm (Nichicon UHE, p. 1 and its table), so up to 37.5 mm. With the 8 mm standoff, 1.6 mm of board and 2 mm of air over its vent that is **49.1 mm,** without the board's and the standoff's own tolerance.
+- **The height inside the housing: 50 mm or more, better 52, and the circuit's section 7 has about 45 mm outside.** C2 decides: 35.5 ± 2 mm (Nichicon UHE, p. 1 and its table), so up to 37.5 mm. With the 8 mm standoff, 1.6 mm of board and 2 mm of air over its vent that is **49.1 mm,** without the board's and the standoff's own tolerance.
   The 2 mm are what Nichicon asks for over the vent of a case of up to 16 mm (its guidelines, read in a search's extract only). C1, 25 ± 2 mm, needs 38.6 mm, the loops with 8 mm of air above the board 17.6 mm.
 - **In a row,** seen from above with the legs toward the board: **Q201, Q1, U12, U11,** the end with U11 toward J8. IN (N2) is then each regulator's far leg, over 20 mm from LD1. The other way round N2 would come nearer to it. This fits the separation list.
 - **What is tight:** C1 within 10 mm of both regulators' legs, and pads that do not overlap, leave a pitch of **19.1 to 20 mm** between U11 and U12, with C1's plus pad between their IN legs. The row is about 79 mm long. R21 and R22 stand near warm legs there, not on them.
