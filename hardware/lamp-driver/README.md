@@ -1,6 +1,7 @@
 # The behavior lamp's driver board
 
-**NOT FINAL (2026-12-28): do not order or build from it.** The board is laid out, and nobody independent has reviewed the layout yet. The fault table for this circuit is still to come, and the lab owner has not yet seen how the housing is joined to the lamp's ground (H1). An independent review of the drawing (at 68b27ec) found circuit, pins and nets right; its points about the parts' numbers and the layout are in here.
+**NOT FINAL (2026-12-28): do not order or build from it until the list ["Before an order"](#before-an-order) is done.** Circuit, drawing and layout have each been reviewed independently, the layout twice. The verdict: no critical fault, nets and separations right, and the files may be ordered once that list is done.
+The second review of the layout asked for one track to be moved (row 1's line of marks beside REF2); that is done, and the rule that would have found it is in KiCad's check and in the tests. Open is only what the list names. Nothing was measured on a board, for there is none.
 
 **WELFARE. A schematic and a layout: nothing ordered, built or measured.** The board limits infrared light at an animal's eyes. The circuit is
 [the lamp's circuit](../../docs/superpowers/specs/2026-12-27-lamp-circuit.md); what was found wrong or missing in it, and what is drawn beyond it, is in
@@ -56,7 +57,7 @@ Column `fitted_by` in `parts.csv` ("Fitted By" in the drawing); column `assembly
 - **The assembly house:** all else, the wire loops too. That it can fit those has not been asked; if not, they are the lab's.
 - **R19: its body 5 mm or more above the board.** It gets hot (the layout's review calculates 145 to 150 °C if it lies flat). No wire may touch it, those of J7 least of all.
 
-The lab's order, since C1 stands over the legs of U11 and U12:
+The lab's order. C1 stands 2 mm beside the pads of U11 and U12, no longer over them; it still comes last, so that there is room for the iron:
 
 1. Sleeves on the IN legs of U11 and U12 (leg 3, on N2).
 2. Clip the four parts in place on their pads, the board on its standoffs; the legs come up through the holes. Tack them from above.
@@ -154,7 +155,7 @@ On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The oth
 
 ## How the board is laid out
 
-**130 × 80 mm, four layers, parts on the front only. NOT FINAL until the layout has had its own review.** All distances here are read from the board file (CALCULATED); nothing was measured on a board.
+**130 × 80 mm, four layers, parts on the front only.** All distances here are read from the board file (CALCULATED); nothing was measured on a board.
 
 - **Seen from above:** the 24 V side on the right (J8, F1, D2, D5, D1, L1, R19), limit 2 and the store at the top right, both rows' drivers in the middle, the lamp's plugs at the left, the marks below, one block for each row. The four parts of the wall stand at the top edge.
   So what may never touch is 100 mm apart at the plugs, and one board serves all four variants, which differ only in what is fitted.
@@ -175,6 +176,8 @@ On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The oth
 |---|---|---|
 | P1, N1, ND, L1's far end and N2 apart from VC, LA, LB, LD | 3.1 mm or more on every layer; the nearest is C1's plus pad to U11's ADJ line | rule, `separation` |
 | **EN, 5 V, the trigger and the 24 V side apart from ON1, ON2, REF, REF2** and the last net before each ON; each row's switches apart from the other row's end | 1 mm or more on every layer; 0.85 mm between the pads of R90 and of R290, which stand between EN and ON on purpose | rule, `flaw` |
+| **The marks' line, S1_4 to S6_4, and its dividers** (MT, MIT, MIR, MHT, MLT, MHR, MLR of both rows) apart from REF, REF2, ON1, ON2 and the last net before each ON, across the rows and within them | 1 mm or more on every layer; the nearest is S3_4 to TP33 (REF2), 1.17 mm | rule, `flaw` |
+| Each hole, pad and opening of mask and paste as its library has it | all 184 footprints | `pads`, a comparison with the library |
 | LB and LD apart from LG and SRC; VC apart from N3A and N3B; EN and its like apart from the gates of Q1 and Q201 | 0.9, 0.9 and 0.6 mm or more; 0.89 mm between the legs' own pads | rule, `flaw` |
 | J8 not beside J9, J209, J11 to J16 | 101 mm | rule, `plugs` |
 | TP1 far from TP4 | 40 mm | rule, `points` |
@@ -203,17 +206,44 @@ On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The oth
 - **Which way the plugs and wires run in the housing** was estimated: about 45 mm are left for the sockets at the left, 25 mm for J8's plug at the right, 7 mm in depth. No housing was drawn.
 - **R19 stands 2.5 mm from J8, body to body,** as before the review. Farther away, R4 (24 V side) would come nearer than 3 mm to R21's VC pad. So its height, 5 mm or more, is printed under it and in the note, and J8's heat is read in the hour at 28.3 V.
 - **The pads of R3 and R203** (KiCad's 2512) are 1.2 mm long; the review read that the maker wants 2.45 mm below 1 Ω. Another footprint would be a change of the drawing.
-- Wires, clips, lid and the 3 mm to the wall are not on the board: the review and the build have to look at them.
+- Wires, clips, lid and the 3 mm to the wall are not on the board: the build has to look at them.
 - **3D:** KiCad's library has no model for F1 and for the wire loops (TP2 to TP7, TP10, TP25 to TP33 where fitted), so they are missing in model and pictures. The four parts on the wall lie in it as they should, tab down, legs up through the holes, but nearer to the board than with standoffs of 8 mm, and R19 lies flat.
 
 ### Files for the board house
 
-`python3 hardware/lamp-driver/fabricate.py` writes them into `hardware/lamp-driver/fabrication/`, each name with NOT-FINAL; it stops if KiCad's check finds an error. The lab orders five boards from PCBWay, one of them assembled. **Only the lab owner orders, after the review.** Before that:
+`python3 hardware/lamp-driver/fabricate.py` writes them into `hardware/lamp-driver/fabrication/`, each name with NOT-FINAL; it stops if KiCad's check finds an error. The house gets the gerbers' zip, `…-house-parts.csv`, `…-house-positions.csv` and `…-assembly.txt` of the chosen variant; `…-lab-parts.csv` is for the lab ("Who fits what", above). None of the lab's parts is in the house's files.
 
-- take "NOT FINAL" off the print (`silk.py`) and out of `fabricate.py`;
-- choose the variant. The house gets `…-house-parts.csv`, `…-house-positions.csv` and `…-assembly.txt`; `…-lab-parts.csv` is for the lab ("Who fits what", above). None of the lab's parts is in the house's files;
-- set the revision and its date (`places.py`): they are on the print and in the gerbers' job file;
-- ask PCBWay to keep the solder mask between the pads of U7, U8, U207 and U208 (0.15 mm), and whether three fiducials on the front, 1 mm in an opening of 2 mm, are what they want (UNVERIFIED).
+## Before an order
+
+The one list; the circuit points to it. **Only the lab owner orders.** Nothing on it is done yet.
+
+**The lab owner decides:**
+
+- [ ] **The marks: yes or no** (the circuit's sections 8b and 12, question 2). It chooses the variant, and with it R90, R290 and the parts lists.
+- [ ] Row 2: both rows' units from the start, or row 1 alone (section 12, question 4).
+- [ ] **The housing: 50 mm or more of height inside, better 52** (C2; "On the housing's wall", below). If less, C2 has to be another part on another footprint.
+- [ ] **H1:** the lamp's ground joined to the metal housing by this one screw, the housing insulated from the rig (the circuit's section 6a).
+- [ ] The spring clips and pads on the four live tabs ("On the housing's wall", below).
+
+**A person looks up:**
+
+- [ ] **D2, D5:** open the maker's sheet of the **S type** (Littelfuse, 5.0SMDJxxS) in a browser and compare the row of 5.0SMDJ36CAS with the circuit's section 5a: 36 V standoff, 58.1 V at 77.5 A (10/1000 µs), 75.1 V at 430.5 A (8/20 µs). If it differs or cannot be read, take **5.0SMDJ36CA**, same place on the board.
+- [ ] Stock and state of every part on the day of the order. The numbers were read on 2026-12-27 and 28.
+
+**Ask PCBWay:**
+
+- [ ] Does it fit R19 with its body 5 mm or more above the board?
+- [ ] Does it fit the wire loops (TP2 to TP7; with marks TP10 and TP25 to TP33 as well)? If not, they are the lab's.
+- [ ] Does it keep the solder mask of 0.15 mm between the pads of U7, U8, U207 and U208?
+- [ ] Are three fiducials on the front, 1 mm in an opening of 2 mm, what it wants?
+
+**Then, in the files:**
+
+- [ ] Revision and date (`places.py`), "NOT FINAL" off the print and the title (`silk.py`, `layout.py`) and out of `fabricate.py`; run `layout.py`, the tests, then `fabricate.py`.
+- [ ] Order: 130 × 80 mm, **four layers, 35 µm (1 oz) on all four, 1.6 mm FR4 (Tg 150), ENIG,** with the electrical test of the bare board; five boards, one assembled.
+- [ ] What the lab fits and what is not in the drawing: `…-lab-parts.csv` and `fittings.csv`.
+
+An order is not leave to use the lamp near an animal: the test at fitting (above) and the circuit's sections 6, 8b and 12 come first.
 
 ## Pins, from the makers' sheets (read 2026-12-27 and 28)
 
