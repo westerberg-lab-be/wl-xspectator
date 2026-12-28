@@ -41,6 +41,8 @@ AMPERE = {
 WIDE = 1.6  # mm
 TEXTS = ["HOUSING TO LG, THIS SCREW ONLY", "R90: NO MARKS ONLY. MARKS: TAKE OUT", "R290: NO MARKS ONLY. MARKS: TAKE OUT", "1-2 ROW 2 ON 2-3 ROW 2 OFF", "BODY 5 mm OR MORE ABOVE THE BOARD"]
 ON_WALL = ("Q201", "Q1", "U12", "U11")
+SIZE = (130.0, 80.0)  # mm, the board
+HOLE = {"C1": 1.2, "C2": 1.2, "R19": 1.2, "J8": 1.2, "J9": 1.0, "J209": 1.0, "JP2": 1.0, "H1": 3.2} | {f"J1{n}": 0.95 for n in range(1, 7)} | {r: 1.0 for r in LOOPS} | {r: 1.25 for r in ("Q201", "Q1", "U12", "U11")}  # mm, every plated hole of a part
 WALL_HOLE, WALL_PAD, WALL_GAP = 1.25, (1.65, 2.4), 0.88  # the largest leg is 1.18 mm across its corners
 
 
@@ -61,6 +63,7 @@ class Copper:
     smd: bool = False
     size: tuple = (0.0, 0.0)
     mask: frozenset = frozenset()
+    paste: bool = False
 
     @property
     def name(self) -> str:
@@ -163,7 +166,7 @@ def read(text: str) -> Board:
             on = one(p, "layers"), *every(p, "layers")[0][1:]
             layers = frozenset(CU if "*.Cu" in on else [n for n in CU if n in on])
             if layers:
-                out.copper.append(Copper(short(one(p, "net")), layers, pts, r, "pad", ref, p[1], mid, min(w, h), drill, p[2] == "smd", (w, h), frozenset({"F.Mask", "B.Mask"} if "*.Mask" in on else {n for n in on if n.endswith(".Mask")})))
+                out.copper.append(Copper(short(one(p, "net")), layers, pts, r, "pad", ref, p[1], mid, min(w, h), drill, p[2] == "smd", (w, h), frozenset({"F.Mask", "B.Mask"} if "*.Mask" in on else {n for n in on if n.endswith(".Mask")}), "F.Paste" in on))
     return out
 
 
@@ -527,6 +530,24 @@ def overlap_wrong(b: Board) -> list[str]:
     return [f"{r} and {s} overlap" for k, r in enumerate(refs) for s in refs[k + 1:] for p, q in [(b.yards[r], b.yards[s])] if p[0] < q[2] - 0.01 and q[0] < p[2] - 0.01 and p[1] < q[3] - 0.01 and q[1] < p[3] - 0.01 and apart(body(r), body(s)) <= 0]
 
 
+def outline_wrong(b: Board) -> list[str]:
+    return [f"the board is {b.size[0]:g} x {b.size[1]:g} mm"] * (b.size != SIZE)
+
+
+def pads_wrong(b: Board) -> list[str]:
+    """Each hole has the hand's size, each pad its openings: a hole on both sides, a flat pad on the front, with paste if a part is soldered to it."""
+    out = []
+    for c in b.copper:
+        if c.kind != "pad":
+            continue
+        if not c.smd:
+            out += [f"{c.name}: a hole of {c.drill} mm"] * (c.drill != HOLE.get(c.ref)) + [f"{c.name}: covered by {m}" for m in ("F.Mask", "B.Mask") if m not in c.mask]
+        else:
+            bare = c.ref.startswith(("TP", "FID"))
+            out += [f"{c.name}: covered by F.Mask"] * ("F.Mask" not in c.mask) + [f"{c.name}: {'paste' if bare else 'no paste'} on it"] * (c.paste == bare and (c.ref, c.pad) != ("U4", "7"))  # U4's middle has its paste in two pieces of their own
+    return out
+
+
 def flaw_wrong(b: Board) -> list[str]:
     """What one flaw must not join (the circuit's section 8b): 1 mm where it takes a row's marks away, 0.9 mm where it lights a row past its driver or shorts half of limit 2.
 
@@ -534,7 +555,8 @@ def flaw_wrong(b: Board) -> list[str]:
     net = lambda pin: b.pad(*pin.split(".")).net  # noqa: E731
     chains = [[net(p) for p in pins.split()] + [ref] for pins, ref in (("Q7.2 Q7.3 Q8.2 Q8.3 Q10.3", "REF"), ("Q207.2 Q207.3 Q208.2 Q208.3 Q210.3", "REF2"))]
     drives = FEED | {"EN", "V5", "V52", "T1", "T2", "P3", "N24"}
-    out = []
+    ends = {n for c in chains for n in c[3:]}  # QC, ON and REF of both rows; the marks' line and its dividers carry volts, onto either row's end
+    out = gap_wrong(b, {f"S{n}_4" for n in range(1, 7)} | {m + row for m in ("MT", "MIT", "MIR", "MHT", "MLT", "MHR", "MLR") for row in "12"}, ends, 1.0)
     for (en, qa, _, qc, on, ref), other in (chains, chains[::-1]):
         out += [f"{en}, {on}: not the ends of the marks' switches"] * ((en, on) not in (("EN", "ON1"), ("EN", "ON2")))
         out += gap_wrong(b, drives | set(other[1:]), {qc, on, ref}, 1.0, but={("R90", "R90"), ("R290", "R290")}) + gap_wrong(b, {qa}, {on, ref}, 1.0)
@@ -555,7 +577,7 @@ def fiducials_wrong(b: Board) -> list[str]:
     return out
 
 
-CHECKS = [flaw_wrong, fiducials_wrong, nets_wrong, open_wrong, plugs_wrong, points_wrong, legs_wrong, sense_wrong, lengths_wrong, ampere_wrong, heat_wrong, housing_wrong, turned_wrong, print_wrong, overlap_wrong]
+CHECKS = [outline_wrong, pads_wrong, flaw_wrong, fiducials_wrong, nets_wrong, open_wrong, plugs_wrong, points_wrong, legs_wrong, sense_wrong, lengths_wrong, ampere_wrong, heat_wrong, housing_wrong, turned_wrong, print_wrong, overlap_wrong]
 
 
 def separation_wrong(b: Board) -> list[str]:
@@ -585,7 +607,6 @@ def test_the_layout_list(board, check):
 
 def test_the_layers_are_as_the_readme_has_them(text, board):
     assert re.findall(r'\(layer "([^"]+\.Cu)" \(?\s*\(?type "copper"\)\s*\(thickness 0\.035\)', " ".join(text.split()).replace('" (type', '" (type')) == CU
-    assert board.size == (130.0, 80.0)
     planes = [c for c in board.copper if c.kind == "area" and c.layers <= {"In1.Cu", "In2.Cu"}]
     assert {c.net for c in planes} == {"LG"} and all(sum(area(c.pts) for c in planes if c.layers == {n}) > 0.85 * 130 * 80 for n in ("In1.Cu", "In2.Cu"))
     assert not [c.name for c in board.copper if c.kind == "track" and c.layers & {"In1.Cu", "In2.Cu"}]
@@ -635,7 +656,8 @@ def test_a_part_that_is_moved_is_named(text, ref, dx, dy, check, says):
 
 
 def beside(b: Board, net: str, gap: float, of: str) -> Copper:
-    """A short track of one net beside a track of another, where nothing else is near."""
+    """A short track of one net beside a track or a pad of another, where nothing else is near."""
+    clear = lambda new: not any(c.layers & new.layers and not far_apart(c, new, 1) and apart(c, new) < (gap - 1e-3 if c.net == of else 0.25) for c in b.copper)  # noqa: E731
     for t in sorted((c for c in b.copper if c.net == of and c.kind == "track"), key=lambda c: -math.dist(*c.pts)):
         (x1, y1), (x2, y2) = t.pts
         n = math.dist(*t.pts)
@@ -644,8 +666,19 @@ def beside(b: Board, net: str, gap: float, of: str) -> Copper:
             for k in range(1, int(n) - 1):
                 p = x1 + u[0] * k - u[1] * away * side, y1 + u[1] * k + u[0] * away * side
                 new = track(net, next(iter(t.layers)), 0.25, p, (p[0] + u[0] * 0.5, p[1] + u[1] * 0.5))
-                if not any(c.layers & new.layers and not far_apart(c, new, 1) and apart(c, new) < (gap - 1e-3 if c.net == of else 0.25) for c in b.copper):
+                if clear(new):
                     return new
+    for c in (c for c in b.copper if c.net == of and c.kind == "pad"):  # a net of short tracks: beside one of its pads
+        for k in range(48):
+            u = math.cos(k * math.pi / 24), math.sin(k * math.pi / 24)
+            at = lambda d: track(net, min(c.layers & {"F.Cu", "B.Cu"}), 0.25, (c.at[0] + u[0] * d - u[1] * 0.05, c.at[1] + u[1] * d + u[0] * 0.05), (c.at[0] + u[0] * d + u[1] * 0.05, c.at[1] + u[1] * d - u[0] * 0.05))  # noqa: E731,B023
+            low, high = 0.0, 5.0
+            for _ in range(30):
+                mid = (low + high) / 2
+                low, high = (mid, high) if apart(c, at(mid)) < gap else (low, mid)
+            new = at(high)
+            if clear(new):
+                return new
     raise AssertionError(f"no room beside {of}")
 
 
@@ -655,7 +688,8 @@ FLAWS = [
     ("T1", 0.8, "ON1", "a level's sources apart from row 1's end"), ("Net-(Q10-S)", 0.8, "EN", "a level's sources apart from row 1's end"), ("Net-(Q208-D)", 0.8, "V5", "a level's sources apart from row 2's end"),
     ("Net-(Q7-D)", 0.8, "ON1", "row 1's first switch apart from its end"), ("Net-(Q207-D)", 0.8, "ON2", "row 2's first switch apart from its end"),
     ("Net-(Q8-S)", 0.8, "ON2", "row 1 apart from row 2's end"), ("Net-(Q208-S)", 0.8, "ON1", "row 2 apart from row 1's end"),
-    ("G1", 0.4, "EN", "a level's sources apart from the gates"), ("SRC1", 0.7, "LD2", "the LEDs' lower ends apart from ground"), ("N3B", 0.7, "VC", "the store apart from the regulators' outputs")]
+    ("G1", 0.4, "EN", "a level's sources apart from the gates"), ("SRC1", 0.7, "LD2", "the LEDs' lower ends apart from ground"), ("N3B", 0.7, "VC", "the store apart from the regulators' outputs"),
+    *[(net, 0.8, of, "the marks' line apart from both rows' ends") for net, of in (*[(f"S{n}_4", ref) for n in range(1, 7) for ref in ("REF", "REF2")], ("S3_4", "ON2"), ("S4_4", "ON1"), ("S1_4", "Net-(Q10-S)"), ("MT1", "REF2"), ("MIR2", "ON1"), ("MHT1", "ON1"), ("MLR2", "Net-(Q208-D)"))]]
 
 
 @pytest.mark.parametrize("net, gap, of, rule", FLAWS, ids=[f"{f[0]}-{f[2]}" for f in FLAWS])
@@ -684,6 +718,12 @@ def test_kicads_rules_name_each_of_these_flaws(copy, text, board):
     assert silent == []
 
 
+def test_the_marks_line_straight_past_tp33_is_named(board):
+    """Where it ran until the layout's second review: 0.28 mm from REF2's loop."""
+    wrong = flaw_wrong(plus(board, track("S3_4", "B.Cu", 0.25, (33.7, 25.8), (33.7, 33.0))))
+    assert wrong == ["S3_4 to REF2: 0.28 mm, a track at 33.7, 25.8 and TP33.1"]
+
+
 def test_every_name_the_rules_speak_of_is_on_the_board(text):
     """A net that was renamed in the drawing would silence its rule without a word."""
     names = set(re.findall(r'\(net "([^"]+)"\)', text))
@@ -704,7 +744,61 @@ def test_a_changed_hole_pad_or_mask_on_the_wall_is_named(text, old, new, says):
     assert [w[:5] for w in legs_wrong(read(text[:a] + part.replace(old, new) + text[b:])) if says in w] == ["U11.1", "U11.2", "U11.3"]
 
 
+def part_of(text: str, ref: str) -> tuple[int, int]:
+    a = text.rindex("\t(footprint", 0, text.index(f'(property "Reference" "{ref}"'))
+    return a, text.index("\n\t)", a)
+
+
+# part, what stands in the file, what a fault makes of it, and what the layout list says
+SPOILED = [("C1", "(drill 1.2)", "(drill 0.7)", "C1.1: a hole of 0.7 mm"), ("R21", '"F.Mask" ', "", "R21.1: covered by F.Mask"), ("R21", ' "F.Paste"', "", "R21.1: no paste on it"), ("J11", '"*.Mask"', "", "J11.1: covered by F.Mask"), ("R21", "(size ", "(size 1", "")]
+
+
+@pytest.mark.parametrize("ref, old, new, says", SPOILED, ids=[f"{s[0]}-{k}" for k, s in enumerate(SPOILED)])
+def test_a_spoiled_hole_or_opening_is_named(text, ref, old, new, says):
+    a, z = part_of(text, ref)
+    assert old in text[a:z]
+    other = text[:a] + text[a:z].replace(old, new) + text[z:]
+    if says:
+        assert says in pads_wrong(read(other))
+    if KICAD:
+        assert {w.split(":")[0] for w in library_wrong(other)} == {ref}
+
+
+def library_wrong(text: str) -> list[str]:
+    """Each footprint on the board against its library's: place, turn, shape, size, hole and layers of every pad, and any margin of mask or paste."""
+    root = Path(KICAD).resolve().parents[1] / "SharedSupport/footprints"
+    root = root if root.is_dir() else Path("/usr/share/kicad/footprints")
+    if not root.is_dir():
+        pytest.skip("KiCad's footprints are not installed")
+    margins = ("solder_mask_margin", "solder_paste_margin", "solder_paste_margin_ratio", "solder_paste_ratio")
+
+    def pads(fp, turn: float) -> list:
+        out = [repr((k, num(fp, k))) for k in margins if every(fp, k)]
+        for p in every(fp, "pad"):
+            x, y, *own = num(p, "at")
+            out.append(repr((p[1:4], round(x, 4), round(y, 4), round(((own or [0.0])[0] - turn) % 360, 3) % 360, [num(p, k) for k in ("size", "drill", "roundrect_rratio", *margins) if every(p, k)], sorted(every(p, "layers")[0][1:]))))
+        return sorted(out)
+    out = []
+    for fp in every(sexpr(text), "footprint"):
+        lib, name = fp[1].split(":")
+        ref = next(p[2] for p in every(fp, "property") if p[1] == "Reference")
+        said = pads(sexpr(((BOARD if lib == "lamp-driver" else root) / f"{lib}.pretty/{name}.kicad_mod").read_text()), 0.0)
+        here = pads(fp, (num(fp, "at") + [0.0])[2])
+        out += [f"{ref}: on the board {a}, in the library {b}" for a, b in zip(here, said) if a != b] + [f"{ref}: {len(here)} pads, in the library {len(said)}"] * (len(here) != len(said))
+    return out
+
+
+@needs_kicad
+def test_every_footprint_is_its_librarys(text):
+    assert library_wrong(text) == []
+
+
+def test_a_board_of_another_size_is_named(board):
+    assert outline_wrong(Board(**{**board.__dict__, "size": (120.0, 80.0)})) == ["the board is 120 x 80 mm"]
+
+
 def test_another_outline_is_refused(text):
+    assert outline_wrong(read(re.sub(r"(\(gr_rect\s+\(start [\d.]+ [\d.]+\)\s+\(end )190 ", r"\g<1>180 ", text)))
     with pytest.raises(AssertionError, match="outline"):
         read(text.replace("\t(gr_rect", '\t(gr_line\n\t\t(start 60 130)\n\t\t(end 190 130)\n\t\t(layer "Edge.Cuts")\n\t)\n\t(gr_rect', 1))
 
