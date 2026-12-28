@@ -200,8 +200,8 @@ class Layout:
         self.zone("ND", (F,), (103.6, 52.0), (118.6, 52.0), (118.6, 56.4), (103.6, 56.4))
         self.zone("NL", (F,), (103.8, 42.2), (108.4, 42.2), (110.4, 40.2), (110.9, 35.4), (112.3, 33.9), (115.5, 33.9), (115.5, 37.0), (112.4, 37.6), (112.2, 41.8), (109.0, 45.1), (103.8, 45.1))
         self.zone("N2", (F,), (101.9, 1.7), (113.4, 1.7), (115.6, 10.6), (115.6, 14.0), (112.4, 14.0), (108.6, 12.4), (105.3, 12.4), (105.3, 8.0), (102.9, 4.3), (101.9, 4.3))
-        self.track("N2", B, 2.0, p("C1", "1"), (94.6, 9.8), (101.0, 9.8), (102.9, 7.4))
-        self.track("N2", B, 1.6, (102.9, 7.4), (102.9, 5.0), p("U11", "3"))
+        self.track("N2", B, 2.0, p("C1", "1"), (94.1, 8.5), (101.3, 8.5), (102.7, 7.1))
+        self.track("N2", B, 1.6, (102.7, 7.1), p("U11", "3"))
         self.track("N2", B, 2.0, p("C1", "1"), (88.0, 3.0))
         self.track("N2", B, 1.6, (88.0, 3.0), p("U12", "3"))
         # the clamps' own way to the planes
@@ -231,13 +231,13 @@ class Layout:
         self.track("LD2", B, w, p("Q201", "2"), (40.8, 5.8), (11.4, 5.8), (10.0, 7.2), (10.0, 17.4), (9.4, 18.0), p("J16", "2"))
         for s, q, r in (("SRC1", "Q1", "R3"), ("SRC2", "Q201", "R203")):
             (x, y), (u, v) = p(q, "3"), p(r, "1")
-            self.zone(s, (F,), (x - 0.7, y - 0.9), (x + 0.7, y - 0.9), (u + 1.7, v - 0.8), (u + 1.7, v + 0.1), (u - 1.7, v + 0.1), (x - 0.7, y + 1.4))
+            self.zone(s, (F,), (x - 0.7, y - 0.9), (x + 0.7, y - 0.9), (u + 1.7, v - 0.8), (u + 1.7, v - 0.05), (u - 1.7, v - 0.05), (x - 0.7, y + 1.4))  # the pad's inner side stays free: the sense line leaves there
             u, v = p(r, "2")
             self.zone("LG", (F,), (u - 1.8, v - 0.1), (u + 1.8, v - 0.1), (u + 1.8, v + 1.7), (u - 1.8, v + 1.7), name=f"LG at {r}")
             self.via("LG", *[(u + dx, v + 1.25) for dx in (-1.35, -0.45, 0.45, 1.35)])
 
     # ---- thin tracks
-    SENSE = [("R21", "1", "TP2", "1", 0.4), ("R22", "1", "TP3", "1", 0.4), ("R22", "2", "TP4", "1", 0.4), ("R3", "1", "R13", "1", 0.25), ("R203", "1", "R213", "1", 0.25)]
+    SENSE = [("R21", "1", "TP2", "1", 0.4), ("R22", "1", "TP3", "1", 0.4), ("R22", "2", "TP4", "1", 0.4), ("R3", "1", "R13", "SRC1", 0.4), ("R203", "1", "R213", "SRC2", 0.4)]  # a pad by its number, or by its net
     THIN = {"V5": 0.4, "V52": 0.4, "LG": 0.4, "N24": 0.4, "P3": 0.4, "SRC1": 0.4, "SRC2": 0.4}
 
     def route(self) -> int:
@@ -278,10 +278,13 @@ class Layout:
         jobs = []
         for a, i, b, j, w in self.SENSE:
             net = short(self.parts[a].FindPadByNumber(i).GetNetname())
+            j = next((p.GetNumber() for p in self.parts[b].Pads() if short(p.GetNetname()) == j), j)
+            assert short(self.parts[b].FindPadByNumber(j).GetNetname()) == net, f"{a}.{i} and {b}.{j} are not on one net"
             jobs.append((net, f"job {number[net]} {w} {index[a, i]} {index[b, j]}"))
         # a chip's 100 nF first, then the ways to the planes, then net by net, the short ones first
         for c, u, pin in (("C12", "U2", "8"), ("C13", "U4", "1"), ("C212", "U202", "8"), ("C14", "U7", "8"), ("C15", "U8", "8"), ("C214", "U207", "8"), ("C215", "U208", "8"), ("C6", "U4", "2")):
             net = short(self.parts[c].FindPadByNumber("1").GetNetname())
+            assert short(self.parts[u].FindPadByNumber(pin).GetNetname()) == net, f"{c}.1 and {u}.{pin} are not on one net"
             jobs.append((net, f"job {number[net]} 0.4 {index[c, '1']} {index[u, pin]}" if u != "U4" else f"job {number[net]} 0.3 {index[c, '1']} {index[u, pin]}"))
         small = {("U4", "5"), ("U4", "7")} | {(f"U{n}", str(k)) for n in (7, 8, 207, 208) for k in range(1, 9)}
         jobs += [("LG", f"job {number['LG']} {0.3 if k in small else 0.4} {index[k]} -2") for k in down if k[0] != "U4"]

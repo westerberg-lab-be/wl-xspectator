@@ -7,7 +7,7 @@ import pcbnew
 from places import H, HOLES, PLACE, W, WALL
 
 mm, um = pcbnew.FromMM, pcbnew.ToMM
-SMALL, NORMAL, LARGE = (0.8, 0.12), (1.0, 0.15), (1.4, 0.2)
+SMALL, NORMAL, LARGE = (0.8, 0.15), (1.0, 0.15), (1.4, 0.2)
 
 ONLY = "{}: NO MARKS ONLY.\nMARKS: TAKE OUT"
 TEXTS = [  # text, middle x, y, size, turn
@@ -28,7 +28,7 @@ TIGHT = {f"TP{n}" for n in range(13, 25)}
 
 
 def box(item, room=0.0):
-    b = item.GetBoundingBox()
+    b = item.GetEffectiveTextShape().BBox() if hasattr(item, "GetEffectiveTextShape") and item.GetText() else item.GetBoundingBox()  # a text's ink, not its line
     return um(b.GetLeft()) - room, um(b.GetTop()) - room, um(b.GetRight()) + room, um(b.GetBottom()) + room
 
 
@@ -117,7 +117,7 @@ def write(lay) -> int:
         x = 1.2 if x < 10 else 16.2
         t = lay.parts[ref].Reference()
         for t, dy in ((t, 1.0 if ref in ("J9", "J209") else 0.6), (text(use, x, y - 4, SMALL, 90), -4.6 if ref not in ("J9", "J209") else -3.6)):
-            t.SetLayer(pcbnew.F_SilkS), t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))), t.SetTextThickness(mm(0.12)), t.SetTextAngleDegrees(90)
+            t.SetLayer(pcbnew.F_SilkS), t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))), t.SetTextThickness(mm(0.15)), t.SetTextAngleDegrees(90)
             t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER), t.SetVertJustify(pcbnew.GR_TEXT_V_ALIGN_CENTER)
             t.SetPosition(pcbnew.VECTOR2I(mm(x0 + x), mm(y0 + y + dy)))
             if not free(t, ref):
