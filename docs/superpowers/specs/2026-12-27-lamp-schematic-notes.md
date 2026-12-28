@@ -1,47 +1,46 @@
 # The lamp's schematic: what the drawing found in the circuit
 
-**Status: 2026-12-28, for whoever keeps [the lamp's circuit](2026-12-27-lamp-circuit.md) (as at 75fb0c3). WELFARE.** The board is `hardware/lamp-driver/`. Nothing here was repaired in the circuit's document.
+**Status: 2026-12-28, for whoever keeps [the lamp's circuit](2026-12-27-lamp-circuit.md) (as at 3bb7598). WELFARE.** The board is `hardware/lamp-driver/`. Nothing here was repaired in the circuit's document.
 Where the drawing could not go on without an answer it has one, marked "drawn". Voltages here are calculated with ideal parts, not simulated and not measured.
 
-## Open: faults
+## Open
 
-**1. The test at fitting does not find R90 left in at the step that is said to find it.** §8b: "the first step of the test does (pull a unit: the lamp stays lit)". The three units stand in series, so with one pulled no current flows and the row is dark
-with R90 in or out. The same holds for "the lamp dark" in steps 2 and 3, unless the test plug also joins pins 1 and 2 through an LED. The gates over 4 V are right there with R90 in as well. **So steps 1 to 3 pass with the marks bridged;** only step 4 fails.
-Drawn: in steps 2 and 3 REF is read with the trigger on, at TP10, and for row 2 at a new pad, TP33 on REF2: 0 V is right, 0.33 V means the link is in. The pages "Marks" and the README say so.
+**1. R4 and R24 are 1.5 kΩ in the drawing, 1.3 kΩ in the document** (§2, §10; "2.6 kΩ" in §5 and §13). Changed on the word of the circuit's keeper after the review (its minor point 3); the number is CRCW25121K50FKEG, DigiKey 541-1.50KAFCT-ND, 13,381 in stock on 2026-12-28.
+The 5 V rail with it is the keeper's simulation, not repeated here.
 
-**2. What R290 is when only row 1 has marks is not said.** By §8b's words ("the board without marks has it") it would be fitted; then moving JP2 to 5 V lights row 2 unchecked beside a checked row 1. Drawn: in the variant `marks` both R90 and R290 are out, so row 2 is dark whatever JP2 says.
+**2. C4 and R5 were "not for new designs" at DigiKey.** Same values, size and ratings, current types: C4 is Murata GCM1885C1H101JA16D (490-4767-1-ND), R5 is Vishay CRCW120610K0FKEA (541-10.0KFCT-ND). The document names neither number, so nothing in it changes.
 
-**3. Two lost resistors can still light a wrong mark,** one in each way: R83, R85 or R86 with R94, R96 or R97 (an open input taken to say "good"). It takes two faults, and steps 2 and 3 find each alone, so this is for the fault table, not a wish for more parts.
+**3. The housing and LG.** Not decided. The page "Input" keeps a place for one net tie and says that it is open.
 
-## Open: gaps in the text
+**4. The fault table** is not of this circuit yet; §3, §4 and §5 still have "being simulated".
 
-**4. "D2 and D5 within 20 mm of the plug" (§5a) does not fit a plug in the wall.** J7 is on the housing's wall and wired to J8 on the board. Those wires count as track: either J7 sits at the board's edge, or the 20 mm are measured from J8 and the spike at the plug (115 V, F1 stands 125) is worked out with the wires in it.
+## The third set, on the circuit as at 75fb0c3
 
-**5. §2's diagram still has R19 straight on ND;** L1 is only in the lists, §5a and §13. Drawn between ND and R19, R17 ahead of it.
-
-**6. JP2's pins have no numbers.** Drawn: 1 = 5 V, 2 = V52, 3 = ground, so that no shunt can join 5 V to ground. U210 and R220 are "always" there by §2: drawn so, in all four variants.
-
-**7. The gates are read through 1 MΩ.** A meter of 10 MΩ shows 4.5 V of 5, one of 1 MΩ 2.5 V, and step 2 would fail a good board. The pages ask for 10 MΩ.
-
-**8. L1's sheet states no voltage** that it stands (Bourns SRR1260, rev. 03/26); in the parts table the field is empty.
-
-**9. The fault table is of the circuit at f6a660b,** before L1 and the new marks (§1 says so), and §3, §4 and §5 still have "being simulated".
+| Point | Now |
+|---|---|
+| 1. The test at fitting does not find R90 left in | answered: REF is read in steps 1 to 3, as drawn |
+| 2. R290 when only row 1 has marks | answered: out, as drawn |
+| 3. Two lost resistors light a wrong mark | answered: §4, with the reading that finds each |
+| 4. 20 mm from a plug in the wall | answered: counted from J8; the page "Input" and the README say so |
+| 5. to 7. §2's diagram, JP2's pins, the meter | answered |
+| 8. L1's voltage | answered: not stated by its maker |
+| 9. The fault table | open: point 4 above |
 
 ## The second set, on the circuit as at f6a660b
 
 | Point | Now |
 |---|---|
 | 1. V52 floats with JP2 open | answered: three pins, U210 and R220 |
-| 2. A half-fitted set lights unchecked | answered: missing parts are dark now. **What is left is R90 beside the marks:** told on the page at R90, in the silkscreen's text, in the README and in the test at fitting; no variant fits both (tested). Points 1 to 3 above |
+| 2. A half-fitted set lights unchecked | answered: missing parts are dark now. **What is left is R90 beside the marks:** told on the page at R90, in the silkscreen's text, in the README and in the test at fitting; no variant fits both (tested). The third set, 1 to 3 |
 | 3. The diodes' type | answered: BAS116LT1G |
-| 4. The yearly test | answered by the test at fitting, **but for point 1 above** |
+| 4. The yearly test | answered by the test at fitting, and corrected since: the third set, 1 |
 | 5. R81, R82 in a pinch | answered: 1206 |
 | 6. "Lost or shorted" | corrected |
 | 7. Names of the 100 nF | answered |
 | 8. Names of the test points | answered: the gates |
 | 9. What the ways share | corrected |
 | 10. Left from the old circuit | corrected |
-| 11. Tables | partly open: point 9 above |
+| 11. Tables | partly open: point 4 above |
 
 ## The first set, on the circuit as at 314503d
 

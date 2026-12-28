@@ -28,19 +28,36 @@ needs_kicad = pytest.mark.skipif(KICAD is None, reason="kicad-cli is not install
 
 VALUES = """
 F1 2 A | D1 B2100 | D2 D5 5.0SMDJ36CAS | D3 SMBJ36CA | D4 MMSD4148 | C1 330 µF | C2 1000 µF | U1A U1B LM317B | R1A R1B 3.3 Ω
-R2 R202 8.2 Ω | R3 R203 0.33 Ω | R4 R24 1.3 kΩ | R5 10 kΩ | R6 39 kΩ | R7 26.1 kΩ | R8 100 kΩ | R9 14.3 kΩ | R10 560 kΩ | R11 R211 14.3 kΩ | R12 R212 1 kΩ
+R2 R202 8.2 Ω | R3 R203 0.33 Ω | R4 R24 1.5 kΩ | R5 10 kΩ | R6 39 kΩ | R7 26.1 kΩ | R8 100 kΩ | R9 14.3 kΩ | R10 560 kΩ | R11 R211 14.3 kΩ | R12 R212 1 kΩ
 R13 R213 1 kΩ | R14 R214 330 kΩ | R15 R215 100 Ω | R16 R216 100 kΩ | R17 430 kΩ | R18 10 kΩ | R19 2 Ω | R20 100 kΩ | R90 R290 0 Ω | R220 10 kΩ | L1 10 µH
 C3 C12 C13 C212 100 nF | C4 100 pF | C6 1 nF | C5 C205 2.2 nF | C7 C207 10 nF | U2 U202 TLV9302 | U3 U9 U210 LM4040, 5.0 V | U4 TPS3808G01 | Q1 Q201 IRL540N
 R80 R280 10 kΩ | R81 R281 2.49 kΩ | R82 R282 1 kΩ | R83 R94 R283 R294 100 kΩ | R84 R86 R95 R97 R284 R286 R295 R297 100 kΩ | R85 R96 R285 R296 13.3 kΩ | R87 R98 R287 R298 9.76 kΩ
 R88 R99 R101 R103 R288 R299 R301 R303 1 kΩ | R89 R100 R102 R104 R289 R300 R302 R304 1 MΩ | Q7 Q8 Q9 Q10 Q207 Q208 Q209 Q210 BSS84 | D7 D8 D207 D208 BAS116
 R91 R92 R93 R291 R292 R293 0 Ω | C9 C11 C209 C211 1 nF | C14 C15 C214 C215 100 nF | U7 U8 U207 U208 TLV7042
 """
-BOUGHT = {"U1A": "LM317BTG", "R1A": "ERJ-1TRQF3R3U", "R2": "HS258R2J", "R3": "CRM2512-FX-R330ELF", "Q1": "IRL540NPBF", "U2": "TLV9302IDR", "U3": "LM4040D50IDBZR", "U4": "TPS3808G01QDRVRQ1",
-          "D1": "B2100-13-F", "D2": "5.0SMDJ36CAS", "D5": "5.0SMDJ36CAS", "R19": "AC05000002008JAC00", "D3": "SMBJ36CA", "D4": "MMSD4148T1G", "F1": "0451002.MRL", "C2": "UHE1J102MHD", "C1": "UHE1J331MHD", "R4": "CRCW25121K30FKEG", "R24": "CRCW25121K30FKEG", "U9": "LM4040D50IDBZR",
-          "J7": "219A-04MAF", "J1": "219A-04FAR", "U7": "TLV7042DGKR", "U8": "TLV7042DGKR", "U207": "TLV7042DGKR", "U208": "TLV7042DGKR",
-          "L1": "SRR1260-100M", "U210": "LM4040D50IDBZR", "R81": "CRCW12062K49FKEA", "R281": "CRCW12062K49FKEA", "R82": "CRCW12061K00FKEA", "R282": "CRCW12061K00FKEA",
-          **{f"Q{n + k}": "BSS84LT1G" for k in (0, 200) for n in (7, 8, 9, 10)}, **{f"D{n + k}": "BAS116LT1G" for k in (0, 200) for n in (7, 8)}}
-UNDER_36_V = {"U3": "it makes the 5 V rail itself, behind R4 and R24 (2.6 kohm)", "U9": "as U3, beside it", "U210": "as U3, on row 2's 5 V", "U4": "7 V at most: its supply is that rail, its SENSE is behind R17 (430 kohm)",
+# What is bought: every part that any variant fits, both halves, both rows. By hand; the values above say what each number has to be.
+BOUGHT_LIST = """
+0451002.MRL F1 | B2100-13-F D1 | 5.0SMDJ36CAS D2 D5 | SMBJ36CA D3 | MMSD4148T1G D4 | SRR1260-100M L1 | UHE1J331MHD C1 | UHE1J102MHD C2 | AC05000002008JAC00 R19
+LM317BTG U1A U1B | ERJ-1TRQF3R3U R1A R1B | HS258R2J R2 R202 | CRM2512-FX-R330ELF R3 R203 | IRL540NPBF Q1 Q201 | TLV9302IDR U2 U202
+CRCW25121K50FKEG R4 R24 | LM4040D50IDBZR U3 U9 U210 | TPS3808G01QDRVRQ1 U4 | CRCW120610K0FKEA R5 | CRCW12062K49FKEA R81 R281 | CRCW12061K00FKEA R82 R282
+ERJ-3EKF3902V R6 | ERJ-3EKF2612V R7 | ERJ-3EKF1432V R9 R11 R211 | ERJ-3EKF5603V R10 | ERJ-3EKF3303V R14 R214 | ERJ-3EKF1000V R15 R215 | ERJ-3EKF4303V R17
+ERJ-3EKF1001V R12 R212 R13 R213 R88 R99 R101 R103 R288 R299 R301 R303 | ERJ-3EKF1002V R18 R220 R80 R280 | ERJ-3EKF1332V R85 R96 R285 R296 | ERJ-3EKF9761V R87 R98 R287 R298
+ERJ-3EKF1003V R8 R16 R216 R20 R83 R84 R86 R94 R95 R97 R283 R284 R286 R294 R295 R297 | ERJ-3EKF1004V R89 R100 R102 R104 R289 R300 R302 R304
+ERJ-3GEY0R00V R90 R290 R91 R92 R93 R291 R292 R293
+C0603X104K5RACTU C3 C12 C13 C212 C14 C15 C214 C215 | GCM1885C1H101JA16D C4 | GRM1885C1H102JA01D C6 C9 C11 C209 C211 | GRM1885C1H222JA01D C5 C205 | GRM1885C1H103JA01D C7 C207
+TLV7042DGKR U7 U8 U207 U208 | BSS84LT1G Q7 Q8 Q9 Q10 Q207 Q208 Q209 Q210 | BAS116LT1G D7 D8 D207 D208
+219A-04MAF J7 | 219A-04FAR J1 J2 J3 J4 J5 J6 | 1803280 J8 | B2B-XH-A J9 J209 | B4B-XH-A J11 J12 J13 J14 J15 J16 | PREC003SAAN-RC JP2
+"""
+BOUGHT = {ref: number for item in re.split(r"[|\n]", BOUGHT_LIST) if item.strip() for number, *refs in [item.split()] for ref in refs}
+# The place on the board that each part number needs, by hand: the size or the case is in the number. None: on the housing's wall.
+PLACES = {
+    r"ERJ-3(EKF\d{4}|GEY0R00)V": "R_0603_1608Metric", r"CRCW1206.*": "R_1206_3216Metric", r"(ERJ-1T|CRCW2512|CRM2512-).*": "R_2512_6332Metric",
+    r"AC05000.*": "R_Axial_DIN0918_L18.0mm_D9.0mm_P22.86mm_Horizontal", r"G[RC]M188.*|C0603X.*": "C_0603_1608Metric", r"UHE1J331MHD": "CP_Radial_D12.5mm_P5.00mm",
+    r"UHE1J102MHD": "CP_Radial_D16.0mm_P7.50mm", r"SRR1260-.*": "L_Bourns_SRR1260", r"0451.*": "Fuse_Littelfuse-NANO2-451_453", r"B2100-13-F|SMBJ.*": "D_SMB", r"5\.0SMDJ.*": "D_SMC",
+    r"MMSD4148T1G": "D_SOD-123", r"LM317BTG|IRL540NPBF": "TO-220-3_Vertical", r"LM4040.*DBZR|BSS84LT1G|BAS116LT1G": "SOT-23", r"TLV9302IDR": "SOIC-8_3.9x4.9mm_P1.27mm",
+    r"TPS3808G01QDRVRQ1": "WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", r"TLV7042DGKR": "VSSOP-8_3x3mm_P0.65mm", r"1803280": "PhoenixContact_MC_1,5_3-G-3.81_1x03_P3.81mm_Horizontal",
+    r"B2B-XH-A": "JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical", r"B4B-XH-A": "JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical", r"PREC003SAAN-RC": "PinHeader_1x03_P2.54mm_Vertical", r"219A-04(MAF|FAR)|HS25.*": None}
+UNDER_36_V = {"U3": "it makes the 5 V rail itself, behind R4 and R24 (3.0 kohm)", "U9": "as U3, beside it", "U210": "as U3, on row 2's 5 V", "U4": "7 V at most: its supply is that rail, its SENSE is behind R17 (430 kohm)",
               **{u: "7 V at most: its supply is the 5 V rail, its input is behind 100 kohm with a diode to its supply" for u in ("U7", "U8", "U207", "U208")},
               "R19": "2 ohm in series: 0.9 A put 1.8 V over it; only a surge of under a millisecond puts more"}
 NO_VOLTS = {"L1"}  # its sheet states none; the README says so
@@ -254,7 +271,78 @@ def test_every_value_is_the_documents(drawing):
     want = {NAMES.get(r, r): v for r, v in by_ref(VALUES).items()}
     assert {r: (v, drawn.get(r)) for r, v in want.items() if drawn.get(r) != v} == {}
     assert {r for r in drawn if r not in want and not re.match(r"(J|JP|TP)\d", r)} == set(), "parts whose value nobody wrote down by hand"
-    assert {r: drawing[1][NAMES.get(r, r)]["Manufacturer Part Number"] for r in BOUGHT} == BOUGHT
+
+
+def power(digits: str) -> float:
+    """Digits, the last of them how many zeros follow: 1002 is 10000. A letter instead stands for the point: 3R3, 1K50."""
+    if digits.isdigit():
+        return int(digits[:-1]) * 10.0 ** int(digits[-1])
+    letter = re.fullmatch(r"\d*([RKM])\d*", digits).group(1)
+    return float("0" + digits.replace(letter, ".")) * {"R": 1, "K": 1e3, "M": 1e6}[letter]
+
+
+# How each maker writes ohms, farads or henries into the part number. Read in the makers' sheets 2026-12-28: Vishay CRCW (dcrcwe3) and AC (28730, p. 2: 7, 8, 9 as the
+# last digit are 10^-3, 10^-2, 10^-1), Bourns CRM. Panasonic, Ohmite, Murata, KEMET, Nichicon and SRR: from DigiKey's value for each number used here, sheets' tables not read.
+SCHEMES = [(r"ERJ-3EKF(\d{4})V", 1), (r"ERJ-3GEY(0R00)V", 1), (r"ERJ-1TRQF(\d*R\d+)U", 1), (r"CRCW(?:1206|2512)(\d+[RKM]\d+)FKE[AG]", 1), (r"CRM2512-FX-(R\d{3}|\d+R\d+|\d{4})ELF", 1),
+           (r"HS25(\d+R\d*)J", 1), (r"AC050000(\d{5})JAC00", 1), (r"G[RC]M1885C1H(\d{3})JA\d\dD", 1e-12), (r"C0603X(\d{3})K5RACTU", 1e-12), (r"UHE1J(\d{3})MHD", 1e-6), (r"SRR1260-(\d{3})M", 1e-6)]
+
+
+def in_the_number(number: str) -> float | None:
+    """What the part number says the part has, in ohms, farads or henries; None if no scheme reads it."""
+    for scheme, unit in SCHEMES:
+        if m := re.fullmatch(scheme, number):
+            digits = m.group(1)
+            if number.startswith("AC05") and digits[-1] in "789":
+                return int(digits[:-1]) * 10.0 ** (int(digits[-1]) - 10)
+            return power(digits) * unit
+    return None
+
+
+def in_the_text(value: str) -> float:
+    number, unit = value.split()
+    return float(number) * {"p": 1e-12, "n": 1e-9, "µ": 1e-6, "k": 1e3, "M": 1e6}.get(unit[0], 1)
+
+
+def bought_wrong(parts: dict[str, dict]) -> list[str]:
+    """WELFARE: who builds the board buys by the part number. Each against the hand's list, against the value written beside it, and against its place on the board."""
+    want = {NAMES.get(r, r): n for r, n in BOUGHT.items()}
+    out = [f"{r}: in the hand's list of what is bought, not in the drawing" for r in sorted(set(want) - set(parts))]
+    seller: dict[str, set[str]] = {}
+    for ref, p in sorted(parts.items()):
+        if ref.startswith("TP"):
+            continue
+        number = p["Manufacturer Part Number"]
+        if ref not in want:
+            out.append(f"{ref}: nobody wrote down by hand what is bought")
+        elif number != want[ref]:
+            out.append(f"{ref}: {number} is bought, the hand's list has {want[ref]}")
+        if re.match(r"[RCL]\d", ref):
+            has = in_the_number(number)
+            if has is None:
+                out.append(f"{ref}: no scheme reads the value in {number}")
+            elif abs(has - in_the_text(p["value"])) > 1e-6 * has:
+                out.append(f"{ref}: {number} is {has:g}, the drawing says {p['value']}")
+        places = [place for pattern, place in PLACES.items() if re.fullmatch(pattern, number)]
+        if len(places) != 1:
+            out.append(f"{ref}: nobody wrote down which place {number} needs")
+        elif p["footprint"].rsplit(":", 1)[-1] != (places[0] or ""):
+            out.append(f"{ref}: {number} needs {places[0]}, its place is {p['footprint'] or 'none'}")
+        seller.setdefault(number, set()).add(p["DigiKey Part Number"])
+    out += [f"{n}: more than one DigiKey number: {', '.join(sorted(d))}" for n, d in seller.items() if len(d) > 1]
+    numbers = [d for ds in seller.values() for d in ds]
+    return out + [f"{d}: one DigiKey number for two parts" for d in sorted(set(numbers)) if numbers.count(d) > 1]
+
+
+@needs_kicad
+def test_every_part_bought_is_the_hands_has_its_value_and_fits_its_place(drawing):
+    assert bought_wrong(drawing[1]) == []
+
+
+def test_the_part_numbers_are_read_as_their_makers_write_them():
+    for number, has in {"ERJ-1TRQF3R3U": 3.3, "CRM2512-FX-R330ELF": 0.33, "CRM2512-FX-8252ELF": 82500, "AC05000002008JAC00": 2, "AC05000001509JAC00": 15, "CRCW25121K50FKEG": 1500,
+                        "CRCW120610K0FKEA": 10e3, "ERJ-3EKF1002V": 10e3, "ERJ-3EKF1000V": 100, "ERJ-3GEY0R00V": 0, "HS258R2J": 8.2, "GCM1885C1H101JA16D": 100e-12, "UHE1J331MHD": 330e-6, "SRR1260-100M": 10e-6}.items():
+        assert in_the_number(number) == pytest.approx(has), number
+    assert in_the_number("ERJ-1TRQF3L3U") is None
 
 
 @needs_kicad
@@ -513,6 +601,31 @@ def test_q8s_gate_on_q10s_comparator_is_named(tmp_path):
     assert text.count('(global_label "GQ8" (shape passive) ' + at) == 1
     folder = broken(tmp_path, "marks1.kicad_sch", '(global_label "GQ8" (shape passive) ' + at, '(global_label "GQ10" (shape passive) ' + at)
     assert differences(export(folder, tmp_path)[0]) == ["joined and should not be: GQ10 (Q10.1 R103.2 R104.1 ...) with GQ8 (Q8.1)", "GQ8 is in pieces: cut off are Q8.1"]
+
+
+WRONG_PARTS = {  # the review's five, which the tests let through before: what is changed in the parts' table, and what has to be said
+    "R22 is a part of 0.33 ohm": ("R22", {"mpn": "CRM2512-FX-R330ELF"}, ["R22: CRM2512-FX-R330ELF is bought, the hand's list has ERJ-1TRQF3R3U", "R22: CRM2512-FX-R330ELF is 0.33, the drawing says 3.3 Ω"]),
+    "U12 is the small LM317L": ("U12", {"mpn": "LM317LBZ"}, ["U12: LM317LBZ is bought, the hand's list has LM317BTG", "U12: nobody wrote down which place LM317LBZ needs"]),
+    "U202 is the 5 V amplifier": ("U202", {"mpn": "TLV9002IDR"}, ["U202: TLV9002IDR is bought, the hand's list has TLV9302IDR", "U202: nobody wrote down which place TLV9002IDR needs"]),
+    "R12 is a part of 10 kohm": ("R12", {"mpn": "ERJ-3EKF1002V"}, ["R12: ERJ-3EKF1002V is bought, the hand's list has ERJ-3EKF1001V", "R12: ERJ-3EKF1002V is 10000, the drawing says 1 kΩ"]),
+    "R21 has a place of 0603": ("R21", {"footprint": "Resistor_SMD:R_0603_1608Metric"}, ["R21: ERJ-1TRQF3R3U needs R_2512_6332Metric, its place is Resistor_SMD:R_0603_1608Metric"]),
+    "R22 has R3's number at the seller": ("R22", {"digikey": "118-CRM2512-FX-R330ELFCT-ND"}, ["ERJ-1TRQF3R3U: more than one DigiKey number: 118-CRM2512-FX-R330ELFCT-ND, PT3.3YCT-ND", "118-CRM2512-FX-R330ELFCT-ND: one DigiKey number for two parts"]),
+}
+
+
+@needs_kicad
+@pytest.mark.parametrize("what", WRONG_PARTS)
+def test_a_wrong_part_is_named(what, draw, tmp_path):
+    ref, change, said = WRONG_PARTS[what]
+    rows = {r: dict(row) for r, row in table().items()}
+    assert all(rows[ref][k] != v for k, v in change.items())
+    rows[ref] |= change
+    files, _ = draw.draw(rows)
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    found = bought_wrong(export(tmp_path, tmp_path)[1])
+    assert [f for f in said if f not in found] == [], found
+    assert all(f in said or "one DigiKey number" in f or "more than one" in f for f in found), found  # and nothing else is
 
 
 def test_the_hands_list_counts_each_pin_once():

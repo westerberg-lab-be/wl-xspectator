@@ -142,6 +142,9 @@ def page_input(p: Page) -> None:
     p.rail("LG", 37, 20)
     p.text("J7 is on the housing's wall, three wires go to J8.\nPin 2 of J7 stays without a wire, for good.\n1 = +24 V, 2 = open, 3 = trigger, 4 = ground.", 40, 13)
 
+    p.block("For the layout and the wiring: what could bypass limit 2", 69, 8, 158, 27)
+    p.text("24 V on the LED string, or N2 on VC, puts limit 2 out of action, and a flashing lamp does not show it. So:\n- P1, N1, ND, N2 and the wires of J7 on one side, apart from VC, LA and LB of both rows. All wires tied down.\n- J8 not beside J9, J209 or J11 to J16.\n- TP1 (N2) well away from TP4 (VC): one slipped probe joins them.\n- U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, solder mask between them.\n- R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.\n- R21, R22 and R3, R203 are all of size 2512: print the value beside each.", 72, 13, 1.4)
+
     p.block("Limit 2: two current sources side by side", 7, 30, 82, 82)
     p.port("P1", 11, 50, "l")
     p.wire((11, 50), (13, 50))
@@ -222,9 +225,9 @@ def page_input(p: Page) -> None:
         p.put(t, "PAD", x, 92)
     p.flag(28, 92)
     p.rail("LG", 32, 92)
-    p.block("For the layout (the circuit's section 5a)", 69, 85, 158, 98)
-    p.text("Each 100 nF within 5 mm of its chip's supply pin.\nD2 and D5 within 20 mm of the plug, F1 between them counted.\nC1 within 10 mm of where the legs of U11 and U12 meet the board; those legs and their tracks at most 30 mm.\nL1 stands between the clamps and C1.", 72, 90, 1.4)
-    p.text("LG is the lamp's ground. It is not joined to the housing:\nkeep it off the housing and off the M8 shells.", 36, 89.5, 1.3)
+    p.block("For the layout: lengths (the circuit's section 5a) and heat", 69, 85, 158, 98)
+    p.text("Each 100 nF within 5 mm of its chip's supply pin.\nF1, D2 and D5 at J8: from J8's track through D2 or D5 to ground at most 20 mm. The wires from J7 to J8 short and twisted.\nC1 within 10 mm of where the legs of U11 and U12 meet the board; those legs and their tracks at most 30 mm.\nL1 stands between the clamps and C1.\nCopper for the heat of D1 (its pads), R3, R203 and R19.", 72, 90, 1.4)
+    p.text("LG is the lamp's ground. STILL OPEN: whether one named\nscrew joins it to the housing. The place for that one joint\n(a net tie) is kept here. Until then LG stays off the housing\nand off the M8 shells; never at two places.", 36, 89.5, 1.3)
 
 
 def page_trigger(p: Page) -> None:
@@ -593,13 +596,13 @@ def page_root(p: Page, pages: list[Page]) -> None:
         ["Q1", "its own legs, soldered to the board", "tab LIVE: LD1. Insulating pad"],
         ["Q201", "its own legs, soldered to the board", "tab LIVE: LD2. Insulating pad"],
         ["R2, R202", "two wires each to J9, J209", "case not joined to its wire"],
-        ["J7, plug", "three wires to J8 (1, 3, 4)", "shell on the housing, not on LG"],
-        ["J1 to J6, sockets", "four wires each to J11 to J16", "shells on the housing, not on LG"]], 1.3)
+        ["J7, plug", "three wires to J8 (1, 3, 4)", "shell on the housing, no wire to LG"],
+        ["J1 to J6, sockets", "four wires each to J11 to J16", "shells on the housing, no wire to LG"]], 1.3)
     p.text("Four live tabs, four different nets: each has its own pad and an insulated screw.\nR2 and R202 stand apart from the four others, since they may be hotter.", 89, 60.5, 1.3)
     p.block("Text for the silkscreen", 8, 71, 84, 97)
     p.text("At J8:  24 V, BEHAVIOR LAMP", 11, 76, 1.8, bold=True)
     p.text("At J11 to J16:  BARE LED 940 nm, BEHAVIOR LAMP, 1 A MAX", 11, 79.5, 1.8, bold=True)
-    p.text("At R90:  R90: NO MARKS ONLY. MARKS: TAKE OUT        At R290:  R290: NO MARKS ONLY. MARKS: TAKE OUT\nAt JP2:  1-2 ROW 2 ON    2-3 ROW 2 OFF\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test pad:  its net's name", 11, 83.5, 1.5)
+    p.text("At R90:  R90: NO MARKS ONLY. MARKS: TAKE OUT        At R290:  R290: NO MARKS ONLY. MARKS: TAKE OUT\nAt R21, R22:  3.3 OHM        At R3, R203:  0.33 OHM\nAt JP2:  1-2 ROW 2 ON    2-3 ROW 2 OFF\nBeside each row's marks:  ROW 1 MARKS FITTED [ ]    ROW 2 MARKS FITTED [ ]\nAt U11, U12, Q1, Q201:  TAB LIVE\nAt each test pad:  its net's name", 11, 83.5, 1.5)
     p.block("Test pads", 87, 71, 158, 97)
     p.table(89, 76, [17, 50], [
         ["Pad", "What it shows"],

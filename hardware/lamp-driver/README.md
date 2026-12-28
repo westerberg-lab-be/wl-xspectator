@@ -1,6 +1,6 @@
 # The behavior lamp's driver board
 
-**NOT FINAL (2026-12-28): do not lay out, order or build from it.** The fault table for this circuit and an independent review are still to come.
+**NOT FINAL (2026-12-28): do not lay out, order or build from it.** The fault table for this circuit is still to come, and so is the decision about the housing and the lamp's ground. An independent review of the drawing (at 68b27ec) found circuit, pins and nets right; its points about the parts' numbers and the layout are in here.
 
 **WELFARE. A schematic only: no layout, nothing ordered, built or measured.** The board limits infrared light at an animal's eyes. The circuit is
 [the lamp's circuit](../../docs/superpowers/specs/2026-12-27-lamp-circuit.md); what was found wrong or missing in it, and what is drawn beyond it, is in
@@ -13,9 +13,10 @@ Open `lamp-driver.kicad_pro` in KiCad 10. The files are written by a script, so 
 | `parts.csv` | every part: value, maker, numbers, footprint, volts it stands, fitted or not in each variant. The only place for a value |
 | `draw.py`, `kicad_sheet.py` | the drawing, and the writer it uses. `python hardware/lamp-driver/draw.py` writes all KiCad files here |
 | `../../tests/lamp_driver/connections.txt`, `pins.txt` | the circuit's connections and pin numbers, written by hand from the circuit and the makers' sheets |
-| `../../tests/test_lamp_schematic.py` | compares the two through KiCad, runs its rule check, and shows that it names a cut wire, a wrong joint, a bridged part, a part left out, a gate on the wrong comparator, swapped pins, a wrong value, and R90 fitted beside the marks |
+| `../../tests/test_lamp_schematic.py` | compares the two through KiCad, runs its rule check, and shows that it names a cut wire, a wrong joint, a bridged part, a part left out, a gate on the wrong comparator, swapped pins, a wrong value, a wrong part number or size, and R90 fitted beside the marks |
 
-A change of the circuit goes into `connections.txt` **by hand first**, then into the drawing.
+A change of the circuit goes into `connections.txt` **by hand first**, then into the drawing. A change of a part goes into the test's `BOUGHT_LIST` by hand as well:
+the board is bought by part number, and R22 with the number of a 0.33 Ω part would remove limit 2. The test compares each number with that list, with the value beside it and with its place on the board.
 
 ## States of the board
 
@@ -49,10 +50,25 @@ After any work on the lamp, and once a year, with the marks fitted; the steps st
 
 ## For the layout
 
+**What could bypass limit 2.** 24 V on the LED string, or N2 on VC, leaves only limit 1, and a flashing lamp does not show it. So:
+
+- P1, N1, ND, N2 and the wires of J7 on one side, **apart from VC, LA and LB of both rows**; all wires in the housing tied down. **J8 not beside J9, J209 or J11 to J16.**
+- **TP1 (N2) well away from TP4 (VC):** one slipped probe joins them.
+- U11 and U12: IN and OUT are neighboring legs. Widen the gap between their pads, with solder mask between them.
+- R21 and R22 away from hot parts; TP2, TP3, TP4 and the ADJ pins sense at the resistors' own pads.
+- **R21, R22 (3.3 Ω) and R3, R203 (0.33 Ω) are all of size 2512:** print "3.3 OHM" and "0.33 OHM" beside them.
+
+**Lengths** (the circuit's section 5a):
+
 - Each 100 nF within **5 mm** of its chip's supply pin.
-- D2 and D5 within **20 mm** of the plug, F1 between them counted. J7 is in the wall and wired to J8: see the notes, 4.
+- F1, D2 and D5 at J8; from J8's track through D2 or D5 to ground at most **20 mm**. The wires from J7 to J8 as short as they can be, twisted.
 - C1 within **10 mm** of where the legs of U11 and U12 meet the board; those legs and their tracks at most **30 mm**. L1 between the clamps and C1.
-- On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The other texts are on the first page.
+
+**Heat:** copper for D1 (at its pads), R3, R203 and R19.
+
+**Still open: the housing and LG.** Whether one named screw joins them is not decided. The place for that one joint (a net tie) is kept in the block "Ground" of the page "Input"; nothing is drawn there. Decide it before the mounting holes.
+
+On the silkscreen, at R90 and at R290: "NO MARKS ONLY. MARKS: TAKE OUT". The other texts are on the first page.
 
 ## Pins, from the makers' sheets (read 2026-12-27 and 28)
 
@@ -64,7 +80,7 @@ After any work on the lamp, and once a year, with the marks fitted; the steps st
 | U3, U9, U210: LM4040D50IDBZR | 1 K, 2 A, 3 open or to A | TI, p. 4, DBZ |
 | U4: TPS3808G01QDRVRQ1 | 1 VDD, 2 SENSE, 3 CT, 4 MR, 5 GND, 6 RESET, pad to GND. **Not the SOT-23's order** | TI TPS3808-Q1, p. 3; 7 V p. 4 |
 | U7, U8, U207, U208: TLV7042DGKR | 1 OUTA, 2 INA−, 3 INA+, 4 VEE, 5 INB+, 6 INB−, 7 OUTB, 8 VCC | TI SLVSE13J, p. 4, table 4-2, DGK; 7 V p. 6 |
-| D1: B2100-13-F, D4: MMSD4148T1G | 1 = cathode, the ring | Diodes ds30022, p. 1; onsemi, p. 1 and 5 |
+| D1: B2100-13-F, D4: MMSD4148T1G | 1 = cathode, the ring | Diodes DS30021 Rev. 13, p. 1 (cathode band); onsemi, p. 1 and 5 |
 | Q7 to Q10, Q207 to Q210: BSS84LT1G | 1 G, 2 S, 3 D | onsemi BSS84LT1/D Rev. 14, p. 1; 50 V, gate 20 V p. 1 |
 | D7, D8, D207, D208: BAS116LT1G | 1 anode, 2 not joined, 3 cathode | onsemi BAS116LT1/D Rev. 14, p. 1; 75 V p. 1 |
 | JP2 | 1 = 5 V, 2 = V52, 3 = ground | chosen here |
@@ -80,7 +96,7 @@ J8, pin to pin. These nine (J1 to J7, R2, R202) have no footprint on purpose, so
 
 ## Not verified
 
-- DigiKey: all numbers were read there (column `digikey_read`). C4 and R5 are marked there as not for new designs.
+- DigiKey: all numbers were read there (column `digikey_read`). Every part's status was read again on 2026-12-28: all are active. For ERJ-3EKF1002V, C5 and C7 no stock figure came back.
 - L1's sheet states no voltage that it stands, so its field is empty.
 - R19's size (7.5 × 18 mm) is the seller's, not read in the maker's sheet, nor was the pulse it stands. The M8 parts' voltage is the seller's.
 - That it works. This compares a drawing with a list; it does not judge the circuit.
